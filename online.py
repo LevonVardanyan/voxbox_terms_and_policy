@@ -107,7 +107,7 @@ def pages(head, FOOT, stores, tool_row, icon, ver, top_rows=""):
                    for slug, key, title, h1, lead, ic, acc, rel, tut in TOOLS)
     idx = head("Free online audio tools — VoxBox", "Free tools that work in your browser: trim audio, convert to MP3, video to MP3, change volume and speed, reverse, record, metronome.", "/online/", "/online/")
     idx += (f'<div class="page-head"><div class="wrap narrow"><h1 class="page-title">Free online tools</h1><p class="lead">Quick jobs you can do right here, in your browser. No sign-up. Your files never leave your device.</p></div></div>'
-            f'<section style="padding-top:6px"><div class="wrap narrow">' + (f'<div class="group-head">Play and create</div><div class="rows">{top_rows}</div><div class="group-head" style="margin-top:24px">Quick tools</div>' if top_rows else '') + f'<div class="rows">{rows}</div>'
+            f'<section style="padding-top:6px"><div class="wrap narrow">' + top_rows + f'<div class="rows">{rows}</div>'
             f'<div class="cta rv" style="margin-top:28px"><img class="app-icon" src="/media/icon-256.png" alt=""><h2 class="sec-title">Need more?</h2><p class="lead">Remove vocals, AI songs and video, multitrack mixing and a full video editor are in the app.</p>{stores()}</div></div></section>')
     out["online/index.html"] = idx + FOOT
     for slug, key, title, h1, lead, ic, acc, rel, tut in TOOLS:

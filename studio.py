@@ -11,6 +11,21 @@ APPS = [
      "Play twelve drum sounds with your fingers or your keyboard. Record a beat and save it.", "svg:drum_pad_tool", "drum.js",
      ["drumPad", "aiMusic", "record"], "/tutorials/drum-pad/"),
 ]
+VIDEO = [
+    ("video-trimmer", "Online video trimmer — cut a video, free", "Trim video online",
+     "Keep the part of a video you need and save it. The picture quality stays the same.", "content_cut", "video.js",
+     ["captions", "collage", "videoToMp3"], "/tutorials/video-editor/"),
+    ("mute-video", "Mute video online — remove the sound from a video, free", "Mute video online",
+     "Take the sound off a video and save it silent.", "volume_off", "video.js",
+     ["captions", "dubVideo", "videoToMp3"], "/tutorials/video-editor/"),
+    ("add-music-to-video", "Add music to a video online — free", "Add music to a video",
+     "Put a song under your video. Replace its sound, or keep both.", "music_note", "video.js",
+     ["aiMusic", "captions", "collage"], "/tutorials/video-editor/add-music-and-sound/"),
+    ("video-to-gif", "Video to GIF online — free", "Video to GIF",
+     "Turn a few seconds of a video into a GIF you can share.", "image", "video.js",
+     ["collage", "captions", "aiVideo"], "/tutorials/video-editor/"),
+]
+VKEY = {"video-trimmer": "vtrim", "mute-video": "vmute", "add-music-to-video": "vmusic", "video-to-gif": "vgif"}
 WIDE = {"mixer"}
 
 PLAY = ('<svg viewBox="0 0 24 24" fill="currentColor" class="i-play"><path d="M8 5v14l11-7z"/></svg>'
@@ -48,15 +63,47 @@ def mixer_body():
             '</div><p class="small mx-status" data-status></p><a class="dl" data-dl href="#" hidden></a>'
             '<input type="file" accept="audio/*,video/*" multiple hidden></div>')
 
+def vsl(k, label, lo, hi, val, out):
+    return f'<div class="ctl"><div class="ctl-h"><b>{label}</b><span {out}></span></div><input type="range" min="{lo}" max="{hi}" value="{val}" data-k="{k}" aria-label="{label}"></div>'
+
+def video_body(key):
+    c = ""
+    if key == "vtrim":
+        c = vsl("start", "Start", 0, 1000, 0, "data-start") + vsl("end", "End", 0, 1000, 1000, "data-end") + '<div class="ctl-h out"><b>Result</b><span data-len></span></div><div class="chips" style="margin-top:10px"><button class="chip on" data-pick="cut" data-v="exact">Exact cut</button><button class="chip" data-pick="cut" data-v="fast">Fast cut</button></div><p class="small" style="margin-top:8px">Exact cuts where you set it and takes longer. Fast keeps the original quality, but can start a moment earlier.</p>'
+    elif key == "vmute":
+        c = '<p class="small" style="margin-top:12px">The sound will be removed. The picture stays the same.</p>'
+    elif key == "vmusic":
+        c = ('<label class="filecard pickm"><span class="sq"><i class="ms">music_note</i></span><span class="t"><b>Choose music</b><span data-mname></span></span><input type="file" accept="audio/*" hidden data-music></label>'
+             '<div class="chips" style="margin-top:10px"><button class="chip on" data-pick="mode" data-v="replace">Replace the sound</button><button class="chip" data-pick="mode" data-v="mix">Keep both</button></div>'
+             + vsl("vol", "Music volume", 0, 200, 100, "data-vol"))
+    elif key == "vgif":
+        c = (vsl("gstart", "Start", 0, 100, 0, "data-gstart") + vsl("glen", "Length", 1, 10, 4, "data-glen")
+             + '<div class="chips" style="margin-top:10px"><button class="chip" data-pick="gw" data-v="320">Small</button><button class="chip on" data-pick="gw" data-v="480">Medium</button></div>')
+    return (f'<div id="vlab" class="lab" data-tool="{key}" data-state="empty">'
+            '<div class="s-empty"><label class="drop"><input type="file" accept="video/*" hidden data-video><span class="ms">upload_file</span><b>Choose a video</b>'
+            '<span class="small">or drop it here. It stays on your device.</span></label><p class="err" data-err></p></div>'
+            '<div class="s-loading"><span class="spin"></span><p data-msg>Opening…</p></div>'
+            '<div class="s-ready"><div class="filecard"><span class="sq"><i class="ms">movie</i></span><span class="t"><b data-name></b><span data-dur></span></span><button class="chip" data-again>Change</button></div>'
+            f'<video class="vprev" controls playsinline preload="metadata"></video>{c}<p class="err" data-err></p>'
+            '<div class="lab-actions" style="margin-top:14px"><button class="btn btn-grad" data-save>Save</button></div></div>'
+            '<div class="s-saving"><span class="spin"></span><p><span data-msg>Working…</span> <b data-prog></b></p><p class="small" style="margin-top:8px">Keep this page open.</p></div>'
+            '<div class="s-done"><span class="ms ok">check_circle</span><b>Saved</b><div class="pv"></div><a class="dl" data-dl href="#"><span></span></a>'
+            '<div class="lab-actions"><button class="btn btn-white" data-again>Do another</button></div></div>'
+            '</div><p class="small" style="margin-top:12px;display:flex;gap:8px;align-items:center"><span class="ms" style="font-size:18px">lock</span>Works in your browser. Your video is not uploaded anywhere.</p>')
+
 BODIES = {"drum-pad": drum_body, "mixer": mixer_body}
+for _s, _k in VKEY.items(): BODIES[_s] = (lambda k: (lambda: video_body(k)))(_k)
 
 def rows(icon):
-    return "".join(f'<a class="row" href="/online/{slug}/"><span class="sq">{icon(ic)}</span><span class="t"><b>{html.escape(h1)}</b><span>{html.escape(lead)}</span></span><span class="need">Free</span></a>'
-                   for slug, title, h1, lead, ic, js, rel, tut in APPS)
+    def grp(name, items, top=0):
+        return (f'<div class="group-head" style="margin-top:{top}px">{name}</div><div class="rows">' +
+                "".join(f'<a class="row" href="/online/{slug}/"><span class="sq">{icon(ic)}</span><span class="t"><b>{html.escape(h1)}</b><span>{html.escape(lead)}</span></span><span class="need">Free</span></a>'
+                        for slug, title, h1, lead, ic, js, rel, tut in items) + '</div>')
+    return grp("Play and create", APPS) + grp("Video tools", VIDEO, 24) + '<div class="group-head" style="margin-top:24px">Audio tools</div>' 
 
 def pages(head, FOOT, stores, tool_row, icon, ver):
     out = {}
-    for slug, title, h1, lead, ic, js, rel, tut in APPS:
+    for slug, title, h1, lead, ic, js, rel, tut in APPS + VIDEO:
         pg = head(title, lead + " Free, in your browser.", f"/online/{slug}/", "/online/")
         tl = f'<p style="margin-top:14px"><a href="{tut}">How to do this in the app, step by step →</a></p>' if tut else ""
         wrap = "wrap" if slug in WIDE else "wrap narrow"
