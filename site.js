@@ -6,6 +6,9 @@
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
 
+  // signed-in mark in the top bar (set by the account page; no sign-in code loads elsewhere)
+  window.vbUser = function () { var b = $('.acct-btn'), u = null; try { u = JSON.parse(localStorage.getItem('vb_user')); } catch (e) {} if (b) { b.classList.toggle('in', !!u); b.querySelector('b').textContent = u ? u.n : ''; } };
+  window.vbUser();
   var top = $('.top'), nav = $('.nav'), menu = $('.menu');
   if (menu && nav) {
     menu.addEventListener('click', function () { var o = nav.classList.toggle('open'); menu.setAttribute('aria-expanded', o); });

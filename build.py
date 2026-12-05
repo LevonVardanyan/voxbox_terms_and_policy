@@ -160,6 +160,7 @@ def head(title, desc, path, current=None):
     {WORD}
     <nav class="nav" aria-label="Main">{links}</nav>
     <a class="pill get" data-get href="/#download"><span class="ms" style="font-size:20px">download</span>Get the app</a>
+    <a class="acct-btn" href="/account/" aria-label="Account" title="Account"><span class="ms">person</span><b></b></a>
     <button class="menu" aria-label="Menu" aria-expanded="false"><span class="ms">menu</span></button>
   </div>
 </header>
@@ -604,6 +605,8 @@ PAGES.update(_tut.pages(head, FOOT, stores, icon))
 import online as _online, studio as _studio
 PAGES.update(_online.pages(head, FOOT, stores, tool_row, icon, ver, _studio.rows(icon)))
 PAGES.update(_studio.pages(head, FOOT, stores, tool_row, icon, ver))
+import account as _account
+PAGES.update(_account.pages(head, FOOT, ver))
 # stale tutorial pages (a tutorial was renamed or dropped): remove their folders
 import shutil
 for _d, _sub, _f in os.walk(os.path.join(ROOT, "tutorials"), topdown=False):
