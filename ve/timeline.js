@@ -20,8 +20,9 @@
   var ADDLBL = { audio: '+ Add audio', text: '+ Add text', overlay: '+ Add overlay' };
 
   function ppm() { return st.zoom * 0.1; }   // 25 px per 250 ms at zoom 1
-  function X(t) { return W / 2 + (t - st.pos) * ppm(); }
-  function T(x) { return st.pos + (x - W / 2) / ppm(); }
+  var shiftPx = 0;   // while a main clip is trimmed from the left everything is drawn shifted, so its right side stays where it is
+  function X(t) { return W / 2 + (t - st.pos) * ppm() + shiftPx; }
+  function T(x) { return st.pos + (x - W / 2 - shiftPx) / ppm(); }
   VE.tl = { ppm: ppm, X: X, T: T, draw: req, hits: function () { return hits; }, layout: layout, size: function () { return { w: W, h: H }; } };
   function req() { if (need) return; need = true; requestAnimationFrame(function () { need = false; draw(); }); }
 
@@ -287,7 +288,7 @@
     var now = performance.now(), h = itemAt(p.x, p.y), handle = h && h.sel ? handleOf(h, p.x) : null;
     drag = { kind: 'pending', x0: p.x, y0: p.y, x: p.x, y: p.y, t0: now, hit: h, handle: handle, pos0: st.pos, sy0: scrollY, vx: 0, lt: now, id: e.pointerId, moved: false };
     // one-hand zoom: tap, then tap again within 300 ms / 40 px and hold, then slide
-    if (lastTap && now - lastTap.t < 300 && Math.hypot(p.x - lastTap.x, p.y - lastTap.y) < 40 && !handle) { drag.kind = 'ohz'; drag.z0 = st.zoom; lastTap = null; return; }
+    if (lastTap && now - lastTap.t < 300 && Math.hypot(p.x - lastTap.x, p.y - lastTap.y) < 40 && !handle) { drag.kind = 'ohz'; drag.z0 = st.zoom; drag.dbl = lastTap.hit; lastTap = null; return; }
     if (reo) { var tl = at(p.x, p.y, ['tile']); if (tl) { drag.kind = 'tilewait'; drag.tile = tl.id; lpT = setTimeout(function () { if (drag && drag.kind === 'tilewait') startTile(); }, 180); } return; }
     if (st.slip) { if (at(p.x, p.y, ['slip'])) { drag.kind = 'slip'; var c = VE.clipById(st.slip.id); drag.a0 = c.a; drag.b0 = c.b; } return; }
     if (h && !st.playing) lpT = setTimeout(longPress, 300);
@@ -302,7 +303,7 @@
     drag.kind = 'move'; drag.active = true; drag.type = h.type; drag.it = f.it; drag.track = f.track; drag.track0 = f.track; drag.dy = 0; drag.grab = T(drag.x) - f.it.start; drag.pts = VE.snapPoints(f.it.id); req();
   }
   function startTile() { reo.id = drag.tile; reo.x = drag.x; reo.y = drag.y; drag.kind = 'tile'; req(); }
-  function cancelDrag() { if (!drag) return; if (drag.kind === 'trim' || drag.kind === 'move') VE.dragCancel(); if (drag.kind === 'tile' && reo) { reo.id = null; if (!reo.persistent) { reo = null; st.reorder = false; VE.emit('sel'); } } drag = null; snapLine = null; st.peek = null; clearInterval(autoT); autoT = 0; req(); }
+  function cancelDrag() { shiftPx = 0; if (!drag) return; if (drag.kind === 'trim' || drag.kind === 'move') VE.dragCancel(); if (drag.kind === 'tile' && reo) { reo.id = null; if (!reo.persistent) { reo = null; st.reorder = false; VE.emit('sel'); } } drag = null; snapLine = null; st.peek = null; clearInterval(autoT); autoT = 0; req(); }
 
   cv.addEventListener('pointermove', function (e) {
     var p = pt(e); if (!ptrs[e.pointerId]) return; ptrs[e.pointerId] = p;
@@ -329,8 +330,8 @@
     clearTimeout(lpT); clearInterval(autoT); autoT = 0; var d = drag; drag = null; if (!d || d.id !== e.pointerId) return;
     snapLine = null;
     if (e.type === 'pointercancel') { drag = d; cancelDrag(); return; }
-    if (d.kind === 'pending' || d.kind === 'tilewait') { if (performance.now() - d.t0 < 250) lastTap = { t: performance.now(), x: d.x0, y: d.y0 }; tap(d.x0, d.y0, d); }
-    else if (d.kind === 'ohz') { if (Math.hypot(d.x - d.x0, d.y - d.y0) < 8) { var hh = itemAt(d.x0, d.y0); if (hh && hh.type === 'text') { if (!hh.sel) VE.select('text', hh.id); VE.emit('edittext'); } else tap(d.x0, d.y0, d); } }
+    if (d.kind === 'pending' || d.kind === 'tilewait') { if (performance.now() - d.t0 < 250) lastTap = { t: performance.now(), x: d.x0, y: d.y0, hit: d.hit }; tap(d.x0, d.y0, d); }
+    else if (d.kind === 'ohz') { if (Math.hypot(d.x - d.x0, d.y - d.y0) < 8) { var hh = d.dbl && d.dbl.type === 'text' ? d.dbl : itemAt(d.x0, d.y0); if (hh && hh.type === 'text' && VE.find('text', hh.id)) { VE.select('text', hh.id); VE.emit('edittext'); } else tap(d.x0, d.y0, d); } }
     else if (d.kind === 'scroll') { if (Math.abs(d.vx) > 200 && performance.now() - d.lt < 80) startFling(-d.vx); }
     else if (d.kind === 'trim') trimEnd(d);
     else if (d.kind === 'move') moveEnd(d);
@@ -343,7 +344,7 @@
 
   function startFling(v) {   // friction 0.135 (per second: velocity * 0.135^t)
     var last = performance.now();
-    (function step() { var now = performance.now(), dt = (now - last) / 1000; last = now; v *= Math.pow(0.135, dt); var before = st.pos; setPos(st.pos + v * dt / ppm()); VE.seek(st.pos); if (Math.abs(v) > 20 && st.pos !== before) fling = requestAnimationFrame(step); else fling = 0; })();
+    (function step() { var now = performance.now(), dt = (now - last) / 1000; last = now; v *= Math.pow(0.135, dt); var before = st.pos; setPos(st.pos + v * dt / ppm()); VE.seek(st.pos); if (Math.abs(v) > 20 && (st.pos !== before || dt < 0.004)) fling = requestAnimationFrame(step); else fling = 0; })();
   }
   function zoomTo(z) { st.zoom = VE.clamp(z, 0.02, 4); req(); VE.emit('zoom'); }   // the playhead time stays under the centre
   VE.tl.zoomTo = zoomTo;
@@ -415,7 +416,7 @@
         var da = (d.x - d.x0) / px * sp, prevDur = VE.dur(it);
         if (photo) { it.a = 0; it.b = VE.clamp(d.b0 - da, mn, 1e9); }
         else { var a = VE.clamp(d.a0 + da, 0, it.b - mn); if (a !== d.a0 + da) d.limit = true; it.a = a; }
-        st.pos = Math.max(0, st.pos - (prevDur - VE.dur(it))); st.peek = VE.spans()[d.index].start + 1;
+        d.cut = (d.cut || 0) + (prevDur - VE.dur(it)); shiftPx = d.cut * px; st.peek = VE.spans()[d.index].start + 1;
       }
     } else {
       var t = T(d.x) - d.grab, s2 = VE.snapTo(t, d.pts); if (s2 != null) { t = s2; snapLine = s2; }
@@ -439,6 +440,7 @@
   function trimEnd(d) {
     st.peek = null; var name = d.main ? 'Trim clip' : d.type === 'audio' ? 'Trim audio' : d.type === 'text' ? 'Trim text' : 'Trim overlay';
     if (d.main) { var it = d.it, half = VE.dur(it) / 2; it.fadeIn = Math.min(it.fadeIn, half); it.fadeOut = Math.min(it.fadeOut, half); }
+    if (d.main && d.handle === 'l') { shiftPx = 0; if (st.pos > d.cstart) st.pos = Math.max(d.cstart, st.pos - (d.cut || 0)); }   // one trim event at the end; the playhead keeps its frame when it can
     VE.dragEnd(name);
     if (d.main && d.handle === 'r') { var e = VE.spans()[d.index]; if (e && st.pos > e.e) st.pos = Math.max(0, e.e - 1); }   // playhead past the new end jumps to it
     VE.seek(st.pos, true);

@@ -43,7 +43,8 @@
   }
   VE.drawText = function (c, W, H, t, alpha) {
     var k = W / 700 * t.scale, L = layoutText(c, t), padH = t.bgc.on ? t.bgc.padH : 0, padV = t.bgc.on ? t.bgc.padV : 0;
-    c.save(); c.translate(t.x * W, t.y * H); c.rotate(t.rot * Math.PI / 180); c.scale(k, k); c.globalAlpha = alpha * t.opacity; c.textBaseline = 'middle'; c.lineJoin = 'round';
+    var an = alpha && alpha.masks ? alpha : REST;
+    c.save(); c.translate(t.x * W, t.y * H); animApply(c, an, W, H); c.rotate(t.rot * Math.PI / 180); c.scale(k, k); c.globalAlpha = an.a * t.opacity; animMask(c, an, L.w + padH * 2, L.h + padV * 2); c.textBaseline = 'middle'; c.lineJoin = 'round';
     if (t.bgc.on) { c.fillStyle = rgba(t.bgc.color, t.bgc.opacity); c.beginPath(); if (c.roundRect) c.roundRect(-L.w / 2 - padH, -L.h / 2 - padV, L.w + padH * 2, L.h + padV * 2, t.bgc.radius); else c.rect(-L.w / 2 - padH, -L.h / 2 - padV, L.w + padH * 2, L.h + padV * 2); c.fill(); }
     c.textAlign = t.align; var ax = t.align === 'left' ? -L.w / 2 : t.align === 'right' ? L.w / 2 : 0;
     var fill = t.color;
@@ -74,14 +75,48 @@
     var cr = it.crop, tf = it.tf, B = VE.visualBox(W, H, it, sw, sh, main);
     var fr = VE.fxFrame(src, sw, sh, it.fx, maxSide), fk = fr === src ? 1 : fr.width / sw, fh = fr === src ? 1 : fr.height / sh;
     if (main && it.bgBlur > 0) { var bs = it.bgFx ? fr : src, bk = it.bgFx ? fk : 1, bh = it.bgFx ? fh : 1; blurDraw(c, W, H, bs, sw, sh, cr.l * sw * bk, cr.t * sh * bh, B.cw * bk, B.ch * bh, VE.BLUR[it.bgBlur] * Math.min(W, H)); }
-    c.save(); c.translate(B.cx, B.cy); c.scale(tf.flipH ? -1 : 1, tf.flipV ? -1 : 1); c.rotate((tf.rot + (it.rot || 0)) * Math.PI / 180); c.globalAlpha = alpha * it.opacity;
-    var dw = B.cw * B.k, dh = B.ch * B.k;
+    var an = alpha && alpha.masks ? alpha : REST, dw = B.cw * B.k, dh = B.ch * B.k;
+    c.save(); c.translate(B.cx, B.cy); animApply(c, an, W, H); c.scale(tf.flipH ? -1 : 1, tf.flipV ? -1 : 1); c.rotate((tf.rot + (it.rot || 0)) * Math.PI / 180); c.globalAlpha = an.a * it.opacity; animMask(c, an, dw, dh);
     c.drawImage(fr, cr.l * sw * fk, cr.t * sh * fh, B.cw * fk, B.ch * fh, -dw / 2, -dh / 2, dw, dh);
     if (it.fx.vignette > 0) c.drawImage(VE.vignette(it.fx.vignette, B.cw / B.ch), -dw / 2, -dh / 2, dw, dh);
     c.restore();
     return { cx: B.cx, cy: B.cy, w: B.w, h: B.h, rot: it.rot || 0 };
   }
-  function animAlpha(it, local, len) { var a = 1; if (it.animIn && local < it.animIn.dur) a = Math.min(a, local / it.animIn.dur); if (it.animOut && local > len - it.animOut.dur) a = Math.min(a, (len - local) / it.animOut.dur); return VE.clamp(a, 0, 1); }
+  VE.ANIMS = [['', 'None', 'block'], ['fade', 'Fade', 'gradient'], ['slideleft', 'Slide Left', 'arrow_back'], ['slideright', 'Slide Right', 'arrow_forward'], ['slideup', 'Slide Up', 'arrow_upward'], ['slidedown', 'Slide Down', 'arrow_downward'],
+    ['zoomin', 'Zoom In', 'zoom_in'], ['zoomout', 'Zoom Out', 'zoom_out'], ['bounce', 'Bounce', 'animation'], ['spincw', 'Spin Right', 'rotate_right'], ['spinccw', 'Spin Left', 'rotate_left'], ['spinzoom', 'Spin Zoom', 'restart_alt'],
+    ['spinup', 'Spin Up', 'arrow_upward'], ['spindown', 'Spin Down', 'arrow_downward'], ['wiperight', 'Wipe Right', 'arrow_forward'], ['wipeleft', 'Wipe Left', 'arrow_back'], ['wipeup', 'Wipe Up', 'arrow_upward'], ['wipedown', 'Wipe Down', 'arrow_downward'],
+    ['blur', 'Blur', 'blur_on'], ['circle', 'Circle', 'circle'], ['flip', 'Flip', 'flip'], ['openhor', 'Open Hor', 'unfold_more'], ['openvert', 'Open Vert', 'unfold_more'], ['closehor', 'Close Hor', 'unfold_less'], ['closevert', 'Close Vert', 'unfold_less']];
+  function animOne(A, p, o) {   // p: 1 = at rest (already smoothstepped), t: displacement
+    var t = 1 - p, ty = A.type, PI2 = Math.PI * 2;
+    if (ty === 'fade' || A.fade !== false) o.a *= /^(zoomin|zoomout|spinzoom|bounce)$/.test(ty) ? Math.min(p * 3, 1) : ty === 'flip' ? Math.min(p * 4, 1) : p;
+    if (ty === 'slideleft') o.dx -= t; else if (ty === 'slideright') o.dx += t; else if (ty === 'slideup') o.dy -= t; else if (ty === 'slidedown') o.dy += t;
+    else if (ty === 'zoomin') o.s *= Math.max(p, 0.01); else if (ty === 'zoomout') o.s *= 1 + t;
+    else if (ty === 'spincw') { o.rot += t * PI2; o.s *= Math.max(p, 0.01); } else if (ty === 'spinccw') { o.rot -= t * PI2; o.s *= Math.max(p, 0.01); }
+    else if (ty === 'spinzoom') { o.rot += t * PI2; o.s *= 1 + t; }
+    else if (ty === 'flip') o.sx *= Math.abs(Math.cos(t * Math.PI));
+    else if (ty === 'bounce') o.s *= Math.max(p < 0.6 ? p / 0.6 * 1.2 : 1.2 - (p - 0.6) / 0.4 * 0.2, 0.01);
+    else if (ty === 'spinup') { o.rot += t * PI2; o.s *= Math.max(p, 0.01); o.dy += t * 0.5; } else if (ty === 'spindown') { o.rot += t * PI2; o.s *= Math.max(p, 0.01); o.dy -= t * 0.5; }
+    else if (ty === 'blur') o.blur = Math.max(o.blur, Math.sqrt(t) * 15);
+    else if (/^(wipe|circle|open|close)/.test(ty)) o.masks.push([ty, p]);
+  }
+  function animAlpha(it, local, len) {
+    var o = { a: 1, dx: 0, dy: 0, s: 1, rot: 0, sx: 1, blur: 0, masks: [] }, r;
+    if (it.animIn && it.animIn.type && local < it.animIn.dur) { r = VE.clamp(local / it.animIn.dur, 0, 1); animOne(it.animIn, r * r * (3 - 2 * r), o); }
+    if (it.animOut && it.animOut.type && len - local < it.animOut.dur) { r = VE.clamp((len - local) / it.animOut.dur, 0, 1); animOne(it.animOut, r * r * (3 - 2 * r), o); }
+    return o;
+  }
+  var REST = { a: 1, dx: 0, dy: 0, s: 1, rot: 0, sx: 1, blur: 0, masks: [] };
+  function animApply(c, an, W, H) { c.translate(an.dx * W, an.dy * H); c.rotate(an.rot); c.scale(an.s * an.sx, an.s); if (an.blur > 0 && hasFilter) c.filter = 'blur(' + (an.blur * W / 1000).toFixed(2) + 'px)'; }
+  function animMask(c, an, w, h) {   // in the item's own picture coordinates, centred
+    an.masks.forEach(function (m) {
+      var ty = m[0], p = m[1]; c.beginPath();
+      if (ty === 'wiperight') c.rect(-w / 2, -h / 2, w * p, h); else if (ty === 'wipeleft') c.rect(w / 2 - w * p, -h / 2, w * p, h); else if (ty === 'wipeup') c.rect(-w / 2, h / 2 - h * p, w, h * p); else if (ty === 'wipedown') c.rect(-w / 2, -h / 2, w, h * p);
+      else if (ty === 'circle') c.arc(0, 0, p * Math.hypot(w / 2, h / 2), 0, 7);
+      else if (ty === 'openhor') c.rect(-w * p / 2, -h / 2, w * p, h); else if (ty === 'openvert') c.rect(-w / 2, -h * p / 2, w, h * p);
+      else if (ty === 'closehor') { c.rect(-w / 2, -h / 2, w * p / 2, h); c.rect(w / 2 - w * p / 2, -h / 2, w * p / 2, h); } else { c.rect(-w / 2, -h / 2, w, h * p / 2); c.rect(-w / 2, h / 2 - h * p / 2, w, h * p / 2); }
+      c.clip();
+    });
+  }
   function paintBg(c, W, H) {
     var bg = VE.P.bg; c.fillStyle = '#000'; c.fillRect(0, 0, W, H);
     if (bg.type === 'color') { c.fillStyle = bg.color; c.fillRect(0, 0, W, H); }
@@ -226,7 +261,7 @@
   }
   function req() { if (need) return; need = true; requestAnimationFrame(function () { need = false; paint(); }); }
   function paint() {
-    if (!VE.P.clips.length || !cv.width || st.playing) return;   // while playing, tick() paints
+    if (!VE.P.clips.length || !cv.width || st.playing || st.exporting) return;   // while playing, tick() paints
     var t = st.peek != null && !st.playing ? st.peek : st.pos;
     if (!st.playing) sync(t, false);
     boxes = VE.render(g, cv.width, cv.height, t, { raw: st.compare });
@@ -256,6 +291,25 @@
   }
   VE.on('seek', function () { if (st.playing && clock && Math.abs(clock.t0 + (performance.now() - clock.w0) - st.pos) > 40) clock = { t0: st.pos, w0: performance.now() }; });
 
+  // one exact frame for the export: the players are moved to t and the painter runs when they have arrived
+  VE.frameAt = function (c, W, H, t) {
+    return new Promise(function (ok) {
+      var t0 = performance.now(), kicked = false, fin = false, timer = 0;
+      function busyList() { return wanted(t).filter(function (w) { if (!w.video || w.hold) return false; var p = players[w.key]; return !p || p.want != null || p.el.seeking || p.el.readyState < 2 || Math.abs(p.el.currentTime - w.s) > 0.03; }); }
+      function wait() {   // driven by the players' own events (timers are slowed down in a background tab)
+        if (fin) return; clearTimeout(timer); sync(t, false);
+        var busy = busyList(), el = performance.now() - t0;
+        if (busy.length && el > 1200 && !kicked) { kicked = true; busy.forEach(function (w) { var p = players[w.key]; if (p) { p.want = null; try { p.el.currentTime = w.s + 0.001; } catch (e) {} } }); }   // a seek that never landed is sent again
+        if (busy.length && el < 4000) {
+          busy.forEach(function (w) { var p = players[w.key]; if (p) ['seeked', 'canplay', 'loadeddata'].forEach(function (n) { p.el.addEventListener(n, wait, { once: true }); }); });
+          timer = setTimeout(wait, 300); return;
+        }
+        if (busy.length) (VE.frameStalls = VE.frameStalls || []).push(Math.round(t));
+        fin = true; VE.render(c, W, H, t, { maxSide: 1920 }); ok();
+      }
+      wait();
+    });
+  };
   // saved frame at the export size
   VE.saveFrame = function () {
     var s = VE.exportSize(), c = document.createElement('canvas'); c.width = s.w; c.height = s.h; VE.render(c.getContext('2d'), s.w, s.h, st.pos, { maxSide: 1920 });
@@ -316,5 +370,5 @@
     else if (d.kind === 'tap') { if (st.playing) return VE.pause(); if (d.hit) { if (st.sel && st.sel.id === d.hit.id && st.sel.type === d.hit.type) { if (d.hit.type === 'text') VE.emit('edittext'); } else VE.select(d.hit.type, d.hit.id); } else if (st.sel) VE.select(null); else VE.toggle(); }
   }
   giz.addEventListener('pointerup', gend); giz.addEventListener('pointercancel', gend);
-  giz.addEventListener('wheel', function (e) { var it = VE.selItem(); if (!it || !selBox()) return; e.preventDefault(); var f = Math.exp(-e.deltaY / 400); if (it.a == null) it.scale = VE.clamp(it.scale * f, 0.1, 8); else it.tf.scale = VE.clamp(it.tf.scale * f, 0.1, 8); req(); VE.emit('wheelscale'); }, { passive: false });
+  giz.addEventListener('wheel', function (e) { var it = VE.selItem(); if (!it || !selBox()) return; e.preventDefault(); VE.emit('wheelscale'); var f = Math.exp(-e.deltaY / 400); if (it.a == null) it.scale = VE.clamp(it.scale * f, 0.1, 8); else it.tf.scale = VE.clamp(it.tf.scale * f, 0.1, 8); req(); }, { passive: false });
 })();

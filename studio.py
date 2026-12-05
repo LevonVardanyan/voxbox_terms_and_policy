@@ -157,10 +157,14 @@ BODIES = {"drum-pad": drum_body, "mixer": mixer_body, "video-collage": collage_b
 # with body() -> html, SCRIPTS (js paths, loaded in order after lab.js and video.js) and CSS (one path).
 # When a module is present it replaces the simple version above.
 PORTS = {}
-for _slug, _mod in (("video-editor", "ve"), ("mixer", "mx")):
+for _slug, _mod in (("video-editor", "ve"), ("mixer", "mx"), ("drum-pad", "dp")):
     try:
-        PORTS[_slug] = __import__(_mod)
-        BODIES[_slug] = PORTS[_slug].body
+        _m = __import__(_mod)
+        import os as _os
+        _here = _os.path.dirname(_os.path.abspath(__file__))
+        if all(_os.path.exists(_os.path.join(_here, f)) for f in list(_m.SCRIPTS) + [_m.CSS]):   # a port still being written is not plugged in
+            PORTS[_slug] = _m
+            BODIES[_slug] = _m.body
     except ImportError:
         pass
 for _s, _k in VKEY.items(): BODIES[_s] = (lambda k: (lambda: video_body(k)))(_k)
@@ -186,6 +190,6 @@ def pages(head, FOOT, stores, tool_row, icon, ver):
         if slug in PORTS:   # app-exact editor: its own stylesheet and scripts
             p = PORTS[slug]
             pg = pg[:pg.rindex(f'<script src="{ver(js)}" defer></script>')] + f'<script src="{ver("video.js")}" defer></script>' * (js != "editor.js") + "".join(f'<script src="{ver(x)}" defer></script>' for x in p.SCRIPTS)
-            pg = pg.replace('<div class="page-head tool-head">', f'<link rel="stylesheet" href="{ver(p.CSS)}"><div class="page-head tool-head">', 1)
+            pg = pg.replace('<div class="page-head tool-head">', f'<link rel="stylesheet" href="{ver(p.CSS)}"><div class="page-head tool-head port-head">', 1)
         out[f"online/{slug}/index.html"] = pg + FOOT
     return out

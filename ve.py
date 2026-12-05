@@ -13,7 +13,8 @@ ICONS = {"close", "tune", "fullscreen", "fullscreen_exit", "photo_camera", "grid
          "fit_screen", "block", "palette", "blur_on", "audiotrack", "phone_android", "mic", "remove", "content_paste", "image", "movie", "play_circle", "chevron_left",
          "chevron_right", "text_fields", "border_color", "filter_none", "format_color_fill", "format_align_left", "format_align_center", "format_align_right", "download",
          "exposure", "contrast", "water_drop", "device_thermostat", "change_history", "vignette", "wb_sunny", "tonality", "colorize", "brightness_high", "brightness_low",
-         "add_photo_alternate", "open_in_full"}
+         "add_photo_alternate", "open_in_full",
+         "arrow_upward", "arrow_downward", "arrow_forward", "zoom_in", "zoom_out", "rotate_right", "rotate_left", "unfold_more", "unfold_less", "circle"}
 
 
 def _site_icons():

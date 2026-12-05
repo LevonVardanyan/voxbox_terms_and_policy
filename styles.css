@@ -773,3 +773,11 @@ a.card { color: var(--white); display: block; } a.card:hover { background: var(-
 .ved .s-saving, .ved .s-done { text-align: center; padding: 50px 10px; } .ved .s-done .pv video { max-height: 420px; margin: 12px auto; border-radius: 14px; }
 .mx-lanes { padding-bottom: 92px; } .mx-heads { padding-bottom: 92px; }
 @media (max-width: 560px) { .dp-tools { flex-wrap: nowrap; gap: 2px; } .dp-tools .tl { flex: 1; min-width: 0; padding: 0 2px; font-size: 12px; } .dp-tools .tl .ti { width: 52px; height: 52px; } }
+
+/* Editor pages (app ports): a slim page header so the editor gets the window height */
+.port-head { padding: 10px 0 8px; }
+.port-head .wrap { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.port-head .kicker { margin: 0; } .port-head h1 { margin: 0; }
+.port-head .page-title { font-size: 20px; letter-spacing: 0; }
+.port-head .lead { font-size: 14px; flex-basis: 100%; }
+@media (min-width: 1000px) { .port-head .lead { display: none; } }

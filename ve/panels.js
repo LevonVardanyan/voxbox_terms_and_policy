@@ -167,24 +167,40 @@
       b.appendChild(grid); b.appendChild(holder); dur();
     } });
   };
-  // ── Animation (In / Out) ──
-  var ANIMS = [['', 'None', 'block'], ['fade', 'Fade', 'gradient']];
+  // ── Animation (In / Out): the app's 24 types, "With Fade", one bar for both lengths ──
+  function animUI(holder, it, len, tab0) {
+    var tab = tab0, grid = h('<div class="ve-grid4 anim"></div>'), msg = h('<p class="ve-info">This item is too short for an animation here.</p>'), bar = h('<div class="ve-abar"><i class="in"></i><i class="out"></i><b class="hi"></b><b class="ho"></b></div>'), ft = h('<p class="ve-info two"><span></span><span></span></p>');
+    var fadeSw = sw('With Fade', true, function (v) { if (it[tab]) { it[tab].fade = v; upd(); } }), tabs = seg([['animIn', 'In'], ['animOut', 'Out']], tab, function (v) { tab = v; paint(); }, 'half');
+    function room() { var o = tab === 'animIn' ? it.animOut : it.animIn; return len - (o ? o.dur : 0); }
+    function paint() {
+      var cur = it[tab] ? it[tab].type : '', ok = room() >= 500 || !!it[tab];
+      grid.hidden = !ok; msg.hidden = ok; fadeSw.hidden = !it[tab] || cur === 'fade'; fadeSw.querySelector('input').checked = !it[tab] || it[tab].fade !== false;
+      Array.prototype.forEach.call(grid.children, function (x, i) { x.classList.toggle('on', VE.ANIMS[i][0] === cur); });
+      bar.querySelector('.in').style.width = bar.querySelector('.hi').style.left = (it.animIn ? it.animIn.dur / len * 100 : 0) + '%'; bar.querySelector('.out').style.width = bar.querySelector('.ho').style.right = (it.animOut ? it.animOut.dur / len * 100 : 0) + '%';
+      bar.querySelector('.hi').hidden = !it.animIn; bar.querySelector('.ho').hidden = !it.animOut;
+      ft.firstChild.textContent = 'In: ' + (it.animIn ? (it.animIn.dur / 1000).toFixed(1) + 's' : 'off'); ft.lastChild.textContent = 'Out: ' + (it.animOut ? (it.animOut.dur / 1000).toFixed(1) + 's' : 'off');
+    }
+    VE.ANIMS.forEach(function (a) {
+      var t = tile(a[1], ic(a[2]), false); t.setAttribute('data-anim', a[0]);
+      t.addEventListener('click', function () { it[tab] = a[0] ? { type: a[0], dur: Math.min(it[tab] ? it[tab].dur : 500, Math.max(100, room())), fade: it[tab] ? it[tab].fade !== false : true } : null; paint(); upd(); preview(); });
+      grid.appendChild(t);
+    });
+    function preview() {   // play the animation once
+      var s = VE.sel(); if (!s || !it[tab]) return; var start = s.type === 'clip' ? VE.starts()[s.index] : it.start, from = tab === 'animIn' ? start : start + len - it[tab].dur - 300;
+      VE.seek(Math.max(0, from), true); VE.play(); clearTimeout(preview.t); preview.t = setTimeout(VE.pause, it[tab].dur + 500);
+    }
+    var d = null;
+    bar.addEventListener('pointerdown', function (e) { var k = e.target.classList.contains('hi') ? 'animIn' : e.target.classList.contains('ho') ? 'animOut' : null; if (!k) return; bar.setPointerCapture(e.pointerId); d = k; e.preventDefault(); });
+    bar.addEventListener('pointermove', function (e) { if (!d) return; var r = bar.getBoundingClientRect(), f = VE.clamp((e.clientX - r.left) / r.width, 0, 1), o = d === 'animIn' ? it.animOut : it.animIn, mx = Math.max(100, len - (o ? o.dur : 0)); it[d].dur = VE.clamp(Math.round((d === 'animIn' ? f : 1 - f) * len / 50) * 50, 100, mx); paint(); upd(); });
+    ['pointerup', 'pointercancel'].forEach(function (n) { bar.addEventListener(n, function () { d = null; }); });
+    [tabs, fadeSw, grid, msg, bar, ft].forEach(function (x) { holder.appendChild(x); }); paint();
+    return { stop: function () { clearTimeout(preview.t); } };
+  }
   P.animation = function () {
-    var s = VE.sel(); if (!s) return; var it = s.it, len = VE.idur(it), tab = st.pos - (s.type === 'clip' ? VE.starts()[s.index] : it.start) > len / 2 ? 'animOut' : 'animIn';
-    open({ title: 'Animation', name: 'Animation', hint: 'How the ' + (s.type === 'text' ? 'text' : 'clip') + ' comes in and how it leaves.', body: function (b) {
-      b.innerHTML = ''; var holder = h('<div></div>');
-      function body() {
-        holder.innerHTML = ''; var other = tab === 'animIn' ? it.animOut : it.animIn, room = len - (other ? other.dur : 0);
-        if (room < 500) { holder.appendChild(h('<p class="ve-info">This item is too short for an animation here.</p>')); return; }
-        var strip = h('<div class="ve-strip"></div>');
-        ANIMS.forEach(function (a) { var t = tile(a[1], ic(a[2]), (it[tab] ? it[tab].type : '') === a[0]); t.addEventListener('click', function () { it[tab] = a[0] ? { type: a[0], dur: Math.min(it[tab] ? it[tab].dur : 500, room) } : null; body(); upd(); }); strip.appendChild(t); });
-        holder.appendChild(strip);
-        if (it[tab]) holder.appendChild(slider({ label: tab === 'animIn' ? 'In' : 'Out', min: 100, max: Math.max(100, Math.floor(room / 100) * 100), step: 100, val: it[tab].dur, fmt: function (v) { return (v / 1000).toFixed(1) + 's'; }, on: function (v) { it[tab].dur = v; upd(); foot(); } }));
-        foot();
-      }
-      var ft = h('<p class="ve-info two"><span></span><span></span></p>'); function foot() { ft.firstChild.textContent = 'In: ' + (it.animIn ? (it.animIn.dur / 1000).toFixed(1) + 's' : 'off'); ft.lastChild.textContent = 'Out: ' + (it.animOut ? (it.animOut.dur / 1000).toFixed(1) + 's' : 'off'); }
-      b.appendChild(seg([['animIn', 'In'], ['animOut', 'Out']], tab, function (v) { tab = v; body(); }, 'half')); b.appendChild(holder); b.appendChild(ft); body();
-    } });
+    var s = VE.sel(); if (!s) return; var it = s.it, len = VE.idur(it), ui = null;
+    if (s.type === 'text') return P.text(false, 'anim');
+    var tab = st.pos - (s.type === 'clip' ? VE.starts()[s.index] : it.start) > len / 2 ? 'animOut' : 'animIn';
+    open({ title: 'Animation', name: 'Animation', hint: 'How the clip comes in and how it leaves.', onClose: function () { if (ui) ui.stop(); }, body: function (b) { b.innerHTML = ''; ui = animUI(b, it, len, tab); } });
   };
   // ── Ratio ──
   P.ratio = function () {
@@ -296,8 +312,8 @@
   };
   // ── Text editor: Style (Text / Stroke / Shadow / Background) and Fonts ──
   var textTab = 'style', styleTab = 'text', fontCat = 'All';
-  P.text = function (focus) {
-    var s = VE.sel(); if (!s || s.type !== 'text') return; var it = s.it;
+  P.text = function (focus, tab) {
+    var s = VE.sel(); if (!s || s.type !== 'text') return; var it = s.it; if (tab) textTab = tab;
     open({ title: 'Text', name: 'Edit text', onClose: function () { if (!it.text.trim()) { VE.dragCancel(); var f = VE.find('text', it.id); if (f) VE.P.texts[f.track].splice(f.index, 1); var u = VE.hist.undo; if (u.length && u[u.length - 1].name === 'Add text') u.pop(); st.sel = null; VE.prune(); VE.changed(); } }, body: function (b) {
       b.innerHTML = ''; var holder = h('<div></div>');
       var ta = h('<textarea class="ve-tin wide" rows="1" placeholder="Enter text..." aria-label="Text"></textarea>'); ta.value = it.text;
@@ -348,8 +364,10 @@
         }
         q.addEventListener('input', list); holder.appendChild(q); holder.appendChild(seg(cats.map(function (c) { return [c, c]; }), fontCat, function (v) { fontCat = v; list(); }, 'scroll')); holder.appendChild(grid); list();
       }
-      b.appendChild(seg([['style', 'Style'], ['fonts', 'Fonts']], textTab, function (v) { textTab = v; v === 'style' ? style() : fonts(); }));
-      b.appendChild(ta); b.appendChild(holder); textTab === 'style' ? style() : fonts();
+      function anims() { holder.innerHTML = ''; animUI(holder, it, it.dur, st.pos - it.start > it.dur / 2 ? 'animOut' : 'animIn'); }
+      function show() { ta.hidden = textTab === 'anim'; textTab === 'style' ? style() : textTab === 'fonts' ? fonts() : anims(); }
+      b.appendChild(seg([['style', 'Style'], ['fonts', 'Fonts'], ['anim', 'Animations']], textTab, function (v) { textTab = v; show(); }));
+      b.appendChild(ta); b.appendChild(holder); show();
       var ps = [].concat.apply([], VE.P.texts);
       if (ps.length > 1) b.appendChild(row(applyAll(function () { ps.forEach(function (o) { if (o === it) return; ['size', 'color', 'opacity', 'weight', 'align', 'spacing', 'lineH', 'font'].forEach(function (k) { o[k] = it[k]; }); ['grad', 'stroke', 'shadow', 'bgc'].forEach(function (k) { o[k] = JSON.parse(JSON.stringify(it[k])); }); }); })));
       if (focus) setTimeout(function () { ta.focus(); }, 60);

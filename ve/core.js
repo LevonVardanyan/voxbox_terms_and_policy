@@ -93,6 +93,7 @@
   VE.hist = { undo: [], redo: [] };
   VE.snap = function () { return JSON.stringify(VE.P); };
   function push(name, before) { VE.hist.undo.push({ name: name, s: before, pos: VE.st.pos }); if (VE.hist.undo.length > 50) VE.hist.undo.shift(); VE.hist.redo = []; }
+  VE.pushHist = function (name) { push(name, VE.snap()); };
   VE.act = function (name, fn) { var b = VE.snap(); if (fn() === false) return false; VE.prune(); push(name, b); VE.changed(); return true; };
   var dragBefore = null;
   VE.dragBegin = function () { dragBefore = VE.snap(); };

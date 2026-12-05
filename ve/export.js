@@ -54,7 +54,7 @@
   function atempo(sp) { var out = []; while (sp < 0.5) { out.push('atempo=0.5'); sp /= 0.5; } while (sp > 100) { out.push('atempo=100'); sp /= 100; } out.push('atempo=' + f3(sp)); return out.join(','); }
 
   // ── the render ──
-  function build(W, H, F, hasAudio, names, is709) {
+  function build(W, H, F, hasAudio, names, is709, wins) {
     is709 = is709 || {};   // sources coded with the HD matrix are brought to the one ffmpeg uses for pictures and text (BT.601); the file is tagged so
     var P = VE.P, a = ['-hide_banner'], fl = [], files = [], idx = 0, T = VE.total() / 1000, stt = VE.starts(), ov = VE.overlaps(), aud = [], seq = 0;
     function input(args) { Array.prototype.push.apply(a, args); return idx++; }
@@ -91,7 +91,8 @@
       }
       return { src: src, chain: chain.concat(post), B: B, w: tf.rot % 180 ? dh : dw, h: tf.rot % 180 ? dw : dh, bg: bg };
     }
-    function fades(it, dur) { var o = []; if (it.animIn) o.push('fade=t=in:st=0:d=' + f3(it.animIn.dur / 1000) + ':alpha=1'); if (it.animOut) o.push('fade=t=out:st=' + f3(dur - it.animOut.dur / 1000) + ':d=' + f3(it.animOut.dur / 1000) + ':alpha=1'); return o; }
+    function fades() { return []; }   // In/Out animations are drawn by the preview's painter (see windows)
+    function fadesOld(it, dur) { var o = []; if (it.animIn) o.push('fade=t=in:st=0:d=' + f3(it.animIn.dur / 1000) + ':alpha=1'); if (it.animOut) o.push('fade=t=out:st=' + f3(dur - it.animOut.dur / 1000) + ':d=' + f3(it.animOut.dur / 1000) + ':alpha=1'); return o; }
     function sound(label, it, len, start, pitchFollows) {   // len in s on the timeline
       if (P.exp.mute) return;
       var c = ['aformat=sample_rates=44100:channel_layouts=stereo', 'asetpts=PTS-STARTPTS'], sp = it.speed || 1;
@@ -123,7 +124,7 @@
       if (acc == null) { acc = seg; accDur = dur; }
       else {
         var o = ov[k - 1] / 1000, x = 'x' + k;
-        if (o > 0.001) { fl.push('[' + acc + '][' + seg + ']xfade=transition=' + P.clips[k - 1].trans.type + ':duration=' + f3(o) + ':offset=' + f3(accDur - o) + '[' + x + ']'); accDur += dur - o; }
+        if (o > 0.001) { fl.push('[' + acc + '][' + seg + ']xfade=transition=' + (VE.XFADE[P.clips[k - 1].trans.type] ? P.clips[k - 1].trans.type : 'fade') + ':duration=' + f3(o) + ':offset=' + f3(accDur - o) + '[' + x + ']'); accDur += dur - o; }
         else { fl.push('[' + acc + '][' + seg + ']concat=n=2:v=1:a=0[' + x + ']'); accDur += dur; }
         acc = x;
       }
@@ -153,6 +154,13 @@
         fl.push('[' + acc + '][' + lab + "]overlay=0:0:eof_action=pass:enable='between(t," + f3(s) + ',' + f3(s + dur) + ")'[" + lab + 'm]'); acc = lab + 'm';
       });
     }
+    // windows: stretches the graph cannot express (animations, masks, keyframes, special transitions) are painted
+    // frame by frame by the preview's own painter and laid over the graph's picture
+    (wins || []).forEach(function (w, k) {
+      var i = input(['-framerate', String(F), '-start_number', '0', '-i', 'w' + k + '_%05d.jpg']), lab = 'w' + k;
+      fl.push('[' + i + ':v]setpts=PTS-STARTPTS+' + f3(w.s) + '/TB[' + lab + ']');
+      fl.push('[' + acc + '][' + lab + "]overlay=0:0:eof_action=pass:enable='between(t," + f3(w.s) + ',' + f3(w.s + w.n / F - 0.5 / F) + ")'[" + lab + 'm]'); acc = lab + 'm';
+    });
     // audio items
     P.audio.forEach(function (tr, ti) {
       if (st.amuted[ti]) return;
@@ -177,6 +185,33 @@
     return { args: a, files: files, graph: graph };
   }
   VE.buildExport = build;
+  VE.XFADE = { fade: 1, slideleft: 1, slideright: 1, slideup: 1, slidedown: 1, wipeleft: 1, wiperight: 1, wipeup: 1, wipedown: 1 };   // transitions ffmpeg draws exactly like the preview
+  function needsPainter(it) { return !!(it.mask && it.mask.type) || !!(it.kf && it.kf.length) || !!it.painter; }
+  VE.exportWindows = function (F) {   // [{s (seconds, on the frame grid), n frames}]
+    var P = VE.P, r = [], stt = VE.starts(), ov = VE.overlaps(), T = VE.total();
+    function add(a, b) { if (b > a) r.push([Math.max(0, a), Math.min(T, b)]); }
+    function item(it, start, len) { if (needsPainter(it)) return add(start, start + len); if (it.animIn && it.animIn.type) add(start, start + it.animIn.dur); if (it.animOut && it.animOut.type) add(start + len - it.animOut.dur, start + len); }
+    P.clips.forEach(function (c, i) { item(c, stt[i], VE.dur(c)); if (ov[i] > 0 && c.trans && !VE.XFADE[c.trans.type]) add(stt[i + 1], stt[i + 1] + ov[i]); });
+    P.overlays.forEach(function (tr, ti) { if (!st.hidden.overlay[ti]) tr.forEach(function (o) { item(o, o.start, VE.idur(o)); }); });
+    P.texts.forEach(function (tr, ti) { if (!st.hidden.text[ti]) tr.forEach(function (o) { item(o, o.start, o.dur); }); });
+    (P.shapes || []).forEach(function (tr, ti) { tr.forEach(function (o) { item(o, o.start, o.dur); }); });
+    r.sort(function (a, b) { return a[0] - b[0]; }); var m = [];
+    r.forEach(function (x) { var l = m[m.length - 1]; if (l && x[0] <= l[1] + 250) l[1] = Math.max(l[1], x[1]); else m.push(x.slice()); });
+    return m.map(function (x) { var f0 = Math.floor(x[0] / 1000 * F), f1 = Math.ceil(x[1] / 1000 * F); return { s: f0 / F, n: Math.max(1, f1 - f0) }; });
+  };
+  function paintWindows(ff, wins, W, H, F, job, written, onP) {
+    var c = document.createElement('canvas'); c.width = W; c.height = H; var g = c.getContext('2d'), total = wins.reduce(function (n, w) { return n + w.n; }, 0), done = 0, seq = Promise.resolve();
+    st.exporting = true;
+    wins.forEach(function (w, k) {
+      for (var i = 0; i < w.n; i++) (function (i) {
+        seq = seq.then(function () { if (job.cancelled) throw new Error('cancelled'); return VE.frameAt(g, W, H, (w.s + (i + 0.5) / F) * 1000); })
+          .then(function () { return new Promise(function (ok) { c.toBlob(function (b) { b.arrayBuffer().then(function (ab) { ok(new Uint8Array(ab)); }); }, 'image/jpeg', 0.93); }); })
+          .then(function (d) { var n = 'w' + k + '_' + ('0000' + i).slice(-5) + '.jpg'; written.push(n); onP(++done / total); return ff.writeFile(n, d); });
+      })(i);
+    });
+    return seq.then(function () { st.exporting = false; VE.pv.req(); }, function (e) { st.exporting = false; VE.pv.req(); throw e; });
+  }
+
 
   function reload(ff) {   // after a cancel the engine has to be started again
     function blobUrl(u, type) { return fetch(u).then(function (r) { return r.arrayBuffer(); }).then(function (ab) { return URL.createObjectURL(new Blob([ab], { type: type })); }); }
@@ -191,7 +226,7 @@
     scr.querySelector('.ve-xframe').appendChild(thumb);
     var pc = scr.querySelector('.pc'), stt = scr.querySelector('.stt'), pg = scr.querySelector('.pg'), ff = null, logs = [], names = {}, hasAudio = {}, is709 = {}, written = [], lastP = 0;
     function prog(p, msg) { if (running !== job) return; p = Math.max(lastP, Math.min(99, Math.round(p))); lastP = p; pc.textContent = p + '%'; stt.textContent = msg || statusFor(p); pg.style.strokeDasharray = p + ' 100'; job.p = p; }
-    var onLog = function (e) { var m = e.message || ''; logs.push(m); if (logs.length > 400) logs.splice(0, 200); var x = /time=(\d+):(\d+):(\d+\.\d+)/.exec(m); if (x && job.render) prog(5 + (+x[1] * 3600 + +x[2] * 60 + +x[3]) / T * 95); };
+    var onLog = function (e) { var m = e.message || ''; logs.push(m); if (logs.length > 400) logs.splice(0, 200); var x = /time=(\d+):(\d+):(\d+\.\d+)/.exec(m); if (x && job.render) prog(job.base + (+x[1] * 3600 + +x[2] * 60 + +x[3]) / T * (100 - job.base)); };
     scr.onclick = function (e) {
       if (!e.target.closest('[data-c="cancel"]')) return;
       VE.dialog({ title: 'Cancel Export?', text: 'The video made so far will be lost.', buttons: [{ t: 'Keep exporting' }, { t: 'Cancel export', red: 1, fn: function () { job.cancelled = true; if (running === job) running = null; if (ff) { try { ff.terminate(); } catch (er) {} dead = true; } hide(); } }] });
@@ -210,8 +245,8 @@
       }, Promise.resolve());
     }).then(function () { return fontsReady; }).then(function () {
       if (job.cancelled) throw new Error('cancelled'); prog(3);
-      var b = build(W, H, F, hasAudio, names, is709); job.graph = b.graph; VE.lastGraph = b.args;
-      return b.files.reduce(function (p, f) { return p.then(function () { return typeof f[1] === 'string' ? new TextEncoder().encode(f[1]) : pngBytes(f[1]); }).then(function (d) { written.push(f[0]); return ff.writeFile(f[0], d); }); }, Promise.resolve()).then(function () { prog(5); job.render = true; logs.length = 0; return ff.exec(b.args); });
+      var wins = VE.exportWindows(F), b = build(W, H, F, hasAudio, names, is709, wins), base = wins.length ? 35 : 5; job.graph = b.graph; VE.lastGraph = b.args; job.base = base;
+      return paintWindows(ff, wins, W, H, F, job, written, function (q) { prog(5 + q * 30, 'Rendering video...'); }).then(function () { return b.files.reduce(function (p, f) { return p.then(function () { return typeof f[1] === 'string' ? new TextEncoder().encode(f[1]) : pngBytes(f[1]); }).then(function (d) { written.push(f[0]); return ff.writeFile(f[0], d); }); }, Promise.resolve()).then(function () { prog(base); job.render = true; logs.length = 0; return ff.exec(b.args); }); });
     }).then(function (code) { if (job.cancelled) throw new Error('cancelled'); if (code !== 0) throw new Error('ffmpeg ' + code + '\n' + logs.slice(-12).join('\n')); return ff.readFile('out.mp4'); })
       .then(function (data) {
         var blob = new Blob([data.buffer], { type: 'video/mp4' }); if (blob.size < 1000) throw new Error('empty'); running = null; doneScreen(blob);

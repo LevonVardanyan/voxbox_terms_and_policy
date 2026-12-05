@@ -197,3 +197,11 @@
 .ve-cropbox i { position: absolute; width: 28px; height: 28px; margin: -14px; touch-action: none; } .ve-cropbox i::after { content: ""; position: absolute; inset: 8px; background: #fff; border-radius: 50%; }
 .ve-cropbox [data-h="nw"] { left: 0; top: 0; cursor: nwse-resize; } .ve-cropbox [data-h="ne"] { left: 100%; top: 0; cursor: nesw-resize; } .ve-cropbox [data-h="sw"] { left: 0; top: 100%; cursor: nesw-resize; } .ve-cropbox [data-h="se"] { left: 100%; top: 100%; cursor: nwse-resize; }
 .ve-cropfoot { flex: none; padding: 12px 16px 18px; display: flex; flex-direction: column; gap: 12px; width: min(720px, 100%); margin: 0 auto; box-sizing: border-box; }
+
+/* animation picker */
+.ve-grid4.anim { max-height: 176px; overflow-y: auto; grid-template-columns: repeat(5, 1fr); gap: 10px 4px; } .ve-grid4.anim .ve-opt span { width: 48px; height: 48px; aspect-ratio: auto; border-radius: 12px; } .ve-grid4.anim .ve-opt em { font-size: 11px; }
+@media (min-width: 701px) { .ve-grid4.anim { grid-template-columns: repeat(13, 1fr); max-height: none; } }
+.ve-abar { position: relative; height: 22px; margin: 4px 9px 0 !important; touch-action: none; }
+.ve-abar::before { content: ""; position: absolute; left: 0; right: 0; top: 9px; height: 4px; border-radius: 2px; background: var(--control); }
+.ve-abar i { position: absolute; top: 9px; height: 4px; border-radius: 2px; } .ve-abar .in { left: 0; background: #00E5FF; } .ve-abar .out { right: 0; background: #FF4081; }
+.ve-abar b { position: absolute; top: 1px; width: 20px; height: 20px; margin: 0 -10px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.4); cursor: ew-resize; }

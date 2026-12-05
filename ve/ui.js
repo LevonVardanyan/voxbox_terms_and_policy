@@ -328,7 +328,7 @@
   VE.on('addfor', function (type) { if (type === 'audio') { VE.setMode('audio'); } else if (type === 'text') ops.addText(); else pick('overlay'); });
   VE.on('edittext', function () { VE.panels.text(); });
   VE.on('gizmo', function (a) { if (a === 'del') ops.del(); else if (a === 'dup') ops.dup(); else if (a === 'edit') VE.panels.text(true); });
-  var wheelT = 0; VE.on('wheelscale', function () { if (!wheelT) VE.dragBegin(); clearTimeout(wheelT); wheelT = setTimeout(function () { wheelT = 0; VE.dragEnd('Resize'); }, 500); });
+  var wheelT = 0; VE.on('wheelscale', function () { if (!wheelT) { VE.pushHist('Resize'); ctl(); } clearTimeout(wheelT); wheelT = setTimeout(function () { wheelT = 0; }, 500); });   // the undo step is recorded before the first wheel tick
 
   // ── top bar + control row ──
   function ctl() {
