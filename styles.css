@@ -520,3 +520,62 @@ a.card { color: var(--white); display: block; } a.card:hover { background: var(-
 .drum-save { margin-top: 18px; padding: 16px; background: var(--raised); border-radius: var(--r-card); text-align: center; }
 .drum-save .lab-actions { margin-top: 10px; }
 .drum-save [data-status] { margin-top: 10px; min-height: 1.4em; }
+
+/* ── Mixer ── */
+.mx { background: var(--surface); border-radius: var(--r-hero); padding: 14px; }
+.mx .mx-main, .mx[data-state="main"] .mx-empty { display: none; }
+.mx[data-state="main"] .mx-main { display: block; }
+.mx .dot, .recchip .dot { width: 11px; height: 11px; border-radius: 50%; background: #ff4d6a; display: inline-block; flex: none; }
+.mx.recording .dot { border-radius: 3px; animation: pulse 1s infinite; }
+.mx-top { display: flex; align-items: center; gap: 6px; margin-bottom: 12px; }
+.mx-top .play { width: 46px; height: 46px; }
+.mx .play .i-stop, .mx .play.on .i-play { display: none; }
+.mx .play.on .i-stop { display: block; }
+.mx-time { display: flex; flex-direction: column; line-height: 1.2; margin-left: 6px; font-variant-numeric: tabular-nums; }
+.mx-time b { font-size: 19px; } .mx-time span { font-size: 12.5px; color: var(--label); }
+.grow { flex: 1; }
+.ib { width: 40px; height: 40px; border-radius: 50%; border: 0; background: var(--raised); color: var(--white); display: grid; place-items: center; cursor: pointer; flex: none; }
+.ib .ms { font-size: 21px; } .ib:disabled { opacity: .35; cursor: default; } .ib:hover:not(:disabled) { background: var(--item); }
+.mx-body { display: grid; grid-template-columns: 108px minmax(0, 1fr); background: var(--screen); border-radius: 14px; overflow: hidden; }
+@media (min-width: 760px) { .mx-body { grid-template-columns: 180px minmax(0, 1fr); } .mx { padding: 20px; } }
+@media (max-width: 420px) { .mx-top .ib { width: 34px; height: 34px; } .mx-top { gap: 4px; } }
+.mx-corner { height: 28px; }
+.mx-th { height: 64px; margin-bottom: 6px; padding: 6px 8px 6px 10px; display: flex; flex-direction: column; justify-content: center; gap: 4px; background: var(--surface-high); cursor: pointer; border-left: 3px solid transparent; min-width: 0; }
+.mx-th.sel { border-left-color: var(--accent); background: var(--raised); }
+.mx-th b { font-size: 13.5px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mx-th span { display: flex; gap: 5px; }
+.tb { width: 28px; height: 22px; border-radius: 7px; border: 0; background: var(--item); color: var(--label); font-size: 11.5px; font-weight: 700; cursor: pointer; padding: 0; }
+.tb.on { background: #ff6489; color: var(--on-white); } .tb.on.solo { background: #ffd24a; }
+.mx-scroll { overflow-x: auto; overflow-y: hidden; min-width: 0; overscroll-behavior-x: contain; }
+.mx-inner { position: relative; min-width: 100%; }
+.mx-ruler { height: 28px; position: relative; border-bottom: 1px solid var(--hairline); cursor: pointer; }
+.mx-ruler span { position: absolute; top: 6px; font-size: 11.5px; color: var(--faint); padding-left: 5px; border-left: 1px solid var(--control); height: 22px; pointer-events: none; }
+.mx-lane { height: 64px; margin-bottom: 6px; position: relative; background: var(--surface); }
+.mx-lane.muted .clip { opacity: .4; }
+.clip { position: absolute; top: 4px; height: 56px; border-radius: 10px; background: var(--mixer); overflow: hidden; cursor: grab; touch-action: pan-x pan-y; user-select: none; -webkit-user-select: none; }
+.clip canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.clip b { position: absolute; left: 8px; top: 3px; font-size: 11px; font-weight: 500; white-space: nowrap; pointer-events: none; text-shadow: 0 1px 2px rgba(0,0,0,.6); }
+.clip.sel { box-shadow: inset 0 0 0 2px var(--white); touch-action: none; z-index: 1; }
+.clip.sel b { left: 20px; }
+.clip .hl, .clip .hr { display: none; position: absolute; top: 0; bottom: 0; width: 14px; cursor: ew-resize; background: var(--white); }
+.clip.sel .hl, .clip.sel .hr { display: block; }
+.clip .hl { left: 0; border-radius: 10px 0 0 10px; } .clip .hr { right: 0; border-radius: 0 10px 10px 0; }
+.clip .hl::after, .clip .hr::after { content: ""; position: absolute; left: 6px; top: 20px; bottom: 20px; width: 2px; border-radius: 2px; background: var(--on-white); pointer-events: none; }
+.mx-playhead { position: absolute; top: 0; left: 0; width: 2px; margin-left: -1px; background: var(--white); pointer-events: none; z-index: 2; }
+.mx-playhead::before { content: ""; position: absolute; top: 0; left: -5px; width: 12px; height: 12px; border-radius: 0 0 6px 6px; background: var(--white); }
+.mx-add { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+.mx .chip { gap: 6px; } .mx .chip .ms { font-size: 18px; } .mx .chip:disabled { opacity: .4; cursor: default; }
+.mx-panel { margin-top: 12px; background: var(--raised); border-radius: var(--r-card); padding: 14px; }
+.mx-panel .chip { background: var(--item); } .mx-panel .chip.on { background: var(--white); }
+.mx-panel .ctl { background: var(--item); margin-top: 10px; }
+.mx-panel input[type=range] { width: 100%; margin: 10px 0 2px; accent-color: var(--accent); height: 28px; }
+.pn-h { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 10px; }
+.pn-h b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .pn-h span { color: var(--label); font-variant-numeric: tabular-nums; }
+.pn-row { display: flex; gap: 6px; flex-wrap: wrap; }
+.mx-panel .small { margin-top: 8px; }
+.mx-panel > .small:only-child { margin: 0; text-align: center; }
+.tname { flex: 1; min-width: 0; height: 40px; border-radius: 12px; border: 0; background: var(--item); color: var(--white); font: inherit; padding: 0 12px; }
+.mx-save { margin-top: 12px; padding: 16px; background: var(--raised); border-radius: var(--r-card); display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.mx-status { text-align: center; margin-top: 10px; min-height: 1.4em; }
+.mx .dl, .drum .dl { display: block; text-align: center; margin: 6px 0 0; }
+.mx .dl[hidden], .drum .dl[hidden] { display: none; }

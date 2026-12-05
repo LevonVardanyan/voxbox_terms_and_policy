@@ -84,7 +84,7 @@ def cover_media(cover, cls="cv", lazy=True, crop=True):
 SLUGS = {"splitParts": "remove-vocals", "aiVideo": "ai-video-generator", "captions": "auto-captions", "aiSong": "ai-song-generator", "textToSpeech": "text-to-speech", "cleanNoise": "noise-remover", "talkingPhoto": "talking-photo"}
 
 ICON_NAMES = sorted({t[4] for t in TOOLS if not t[4].startswith("svg:")} |
-                    {"search", "arrow_forward", "school", "check_circle", "menu", "auto_awesome", "block", "tune", "4k", "library_music", "cloud_sync", "play_arrow", "language", "devices", "download", "video_call", "upload_file", "lock", "qr_code_2"})
+                    {"search", "arrow_forward", "school", "check_circle", "menu", "auto_awesome", "block", "tune", "4k", "library_music", "cloud_sync", "play_arrow", "language", "devices", "download", "video_call", "upload_file", "lock", "qr_code_2", "pause", "stop", "undo", "redo", "zoom_in", "zoom_out", "content_cut", "delete", "content_copy", "mic", "add", "volume_up", "skip_previous", "person", "logout", "close", "volume_off", "image", "videocam"})
 FONTS = ("https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700&display=swap",
          "https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0&icon_names=" + ",".join(ICON_NAMES) + "&display=block")
 
@@ -324,7 +324,7 @@ home += f'''
 <section id="free-tools">
   <div class="wrap">
     <div class="sec-head"><h2 class="sec-title">Try it here, free</h2><p class="lead">Small tools that work right in your browser. No sign-up, and your files never leave your device.</p></div>
-    <div class="cards">{"".join(f'<a class="card rv" href="/online/{sl}/"><h3>{h}</h3><p>{l}</p></a>' for sl, h, l in [("audio-trimmer", "Trim audio", "Cut a song to the part you need."), ("video-to-mp3", "Video to MP3", "Save the sound of a video."), ("audio-converter", "Convert to MP3 or WAV", "Change the format of a sound."), ("voice-recorder", "Voice recorder", "Record and save as MP3.")])}</div>
+    <div class="cards">{"".join(f'<a class="card rv" href="/online/{sl}/"><h3>{h}</h3><p>{l}</p></a>' for sl, h, l in [("mixer", "Audio mixer", "Mix songs and your voice on tracks."), ("drum-pad", "Drum pad", "Play and record a beat."), ("audio-trimmer", "Trim audio", "Cut a song to the part you need."), ("video-to-mp3", "Video to MP3", "Save the sound of a video."), ("audio-converter", "Convert to MP3 or WAV", "Change the format of a sound."), ("voice-recorder", "Voice recorder", "Record and save as MP3.")])}</div>
     <p style="margin-top:16px"><a href="/online/">All free online tools →</a></p>
   </div>
 </section>
