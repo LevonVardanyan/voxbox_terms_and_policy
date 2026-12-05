@@ -152,6 +152,17 @@ def collage_body():
             '</div><p class="small" style="margin-top:12px;display:flex;gap:8px;align-items:center"><span class="ms" style="font-size:18px">lock</span>Works in your browser. Your files are not uploaded anywhere.</p>')
 
 BODIES = {"drum-pad": drum_body, "mixer": mixer_body, "video-collage": collage_body, "video-editor": editor_body}
+
+# The app-exact editors live in their own modules (ve.py = Video Editor, mx.py = Audio Mixer), each
+# with body() -> html, SCRIPTS (js paths, loaded in order after lab.js and video.js) and CSS (one path).
+# When a module is present it replaces the simple version above.
+PORTS = {}
+for _slug, _mod in (("video-editor", "ve"), ("mixer", "mx")):
+    try:
+        PORTS[_slug] = __import__(_mod)
+        BODIES[_slug] = PORTS[_slug].body
+    except ImportError:
+        pass
 for _s, _k in VKEY.items(): BODIES[_s] = (lambda k: (lambda: video_body(k)))(_k)
 
 def rows(icon):
@@ -172,5 +183,9 @@ def pages(head, FOOT, stores, tool_row, icon, ver):
                f'<div class="group-head" style="margin-top:32px">Do more in the VoxBox app</div><div class="rows cols">{"".join(tool_row(r) for r in rel)}</div>{tl}'
                f'<div class="cta rv" style="margin-top:28px"><img class="app-icon" src="/media/icon-256.png" alt=""><h2 class="sec-title">Get VoxBox</h2><p class="lead">Free on the App Store and Google Play.</p>{stores()}</div>'
                f'</div></section><script src="{ver("lab.js")}" defer></script>' + (f'<script src="{ver("video.js")}" defer></script>' if js in ("collage.js", "editor.js") else "") + f'<script src="{ver(js)}" defer></script>')
+        if slug in PORTS:   # app-exact editor: its own stylesheet and scripts
+            p = PORTS[slug]
+            pg = pg[:pg.rindex(f'<script src="{ver(js)}" defer></script>')] + f'<script src="{ver("video.js")}" defer></script>' * (js != "editor.js") + "".join(f'<script src="{ver(x)}" defer></script>' for x in p.SCRIPTS)
+            pg = pg.replace('<div class="page-head tool-head">', f'<link rel="stylesheet" href="{ver(p.CSS)}"><div class="page-head tool-head">', 1)
         out[f"online/{slug}/index.html"] = pg + FOOT
     return out
