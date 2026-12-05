@@ -141,7 +141,7 @@
 .mx-busy { position: absolute; inset: 0; z-index: 15; background: rgba(0,0,0,.55); display: none; place-items: center; } .mx-busy.on { display: grid; } .mx-busy div { background: #161618; border-radius: 22px; padding: 18px 22px; display: flex; align-items: center; gap: 12px; font-weight: 600; max-width: 86%; } .mx-busy i { width: 22px; height: 22px; border-radius: 50%; border: 3px solid #2B2B30; border-top-color: #5DB3E3; animation: mxspin .8s linear infinite; flex: none; } @keyframes mxspin { to { transform: rotate(360deg); } }
 .mx.floating .mx-top, .mx.floating .mx-tools { filter: brightness(.2); pointer-events: none; } .mx.floating .mx-fabs { display: none; }
 .mx-over { outline: 2px dashed #5DB3E3; outline-offset: -6px; }
-@media (max-width: 700px) { .wrap:has(> .toolbox #mixer) { padding-left: 0; padding-right: 0; } .mx { border-radius: 0; } }
+@media (max-width: 760px) { .wrap:has(> .toolbox #mixer) { padding-left: 0; padding-right: 0; } .mx { border-radius: 0; } }
 
 /* tool row: Customize / Done reorder */
 .mx-tools.reo .row { touch-action: none; }
@@ -151,7 +151,26 @@
 .mx-tools.reo .cz .ic { background: rgba(93,179,227,.15); color: #5DB3E3; } .mx-tools.reo .cz { color: #5DB3E3 !important; font-weight: 600 !important; }
 @keyframes mxwig { from { transform: rotate(-2.2deg); } to { transform: rotate(2.2deg); } }
 
-/* desktop: the whole mixer drawn at 1.25 (uniform) */
-@media (min-width: 1280px) {
-  .mx.land { --z: 1.25; width: calc(100% / var(--z)); height: calc(clamp(560px, 100vh - 84px, 1000px) / var(--z)); transform: scale(var(--z)); transform-origin: 0 0; margin-bottom: calc(clamp(560px, 100vh - 84px, 1000px) * (1 - 1 / var(--z))); }
-}
+/* ── desktop (1000 px and wider): an audio editor in the app's style — top bar with the transport, tool bar, track headers, timeline, docked inspector ── */
+.mx-zoom, .mx-time { display: none; }
+.mx.desk { display: grid; grid-template: "top top" auto "tools tools" auto "stage insp" minmax(0, 1fr) / minmax(0, 1fr) 380px; height: calc(100vh - 150px); border-radius: 14px; scroll-margin-top: 70px; }
+.mx.desk .mx-top { grid-area: top; height: 60px; flex-wrap: nowrap; padding: 10px 14px; align-content: center; gap: 8px; }
+.mx.desk .mx-top .brk { display: none; } .mx.desk .mx-top .g1 { order: 1; } .mx.desk .mx-fabs { order: 2; } .mx.desk .mx-top .g2 { order: 3; }
+.mx.desk [data-a="metro"], .mx.desk [data-a="settings"] { order: 4; } .mx.desk .mx-add { order: 5; } .mx.desk .mx-exp { order: 6; }
+.mx.desk .mx-fabs { position: static; gap: 10px; pointer-events: auto; } .mx.desk .mx-fab { width: 40px; height: 40px; box-shadow: none; } .mx.desk .mx-fab.play .mi { font-size: 26px; } .mx.desk .mx-fab.rec .mi { font-size: 20px; } .mx.desk .mx-fab.rec { order: 1; } .mx.desk .mx-fab.play { order: 2; }
+.mx.desk .mx-time { display: block; order: 3; margin-left: 6px; font-weight: 600; font-size: 19px; font-variant-numeric: tabular-nums; color: rgba(255,255,255,.9); letter-spacing: .2px; } .mx.desk .mx-pill { order: 4; background: #222226; }
+.mx.desk .mx-tools { grid-area: tools; position: static; height: auto; width: auto; border-top: 1px solid #222226; } .mx.desk .mx-tools .row { flex-wrap: wrap; overflow: visible; justify-content: center; gap: 0 2px; padding: 4px 10px; } .mx.desk .mx-tools .chev { display: none; }
+.mx.desk .mx-tool { min-width: 64px; padding: 5px 6px 4px !important; font-size: 11.5px; } .mx.desk .mx-tool:hover .ic { background: #2B2B30; } .mx.desk .mx-tool.act:hover .ic { background: rgba(93,179,227,.22); }
+.mx.desk .mx-stage { grid-area: stage; }
+.mx.desk .mx-zoom { display: flex; position: absolute; right: 6px; top: 1px; height: 23px; gap: 4px; align-items: center; padding-left: 14px; background: linear-gradient(90deg, rgba(34,34,38,0), #222226 12px); }
+.mx.desk .mx-zoom button { height: 21px; min-width: 21px; padding: 0 6px !important; border-radius: 11px; background: #3A3A41 !important; font-size: 11.5px; font-weight: 600 !important; display: grid; place-items: center; } .mx.desk .mx-zoom .mi { font-size: 15px; } .mx.desk .mx-zoom button:hover { background: #4a4a53 !important; }
+.mx.desk .mx-demo { left: 190px; top: 50px; }
+.mx.desk .mx-sheet, .mx.desk .mx-sheet.on, .mx.desk .mx-sheet.fix { grid-area: insp; position: static; transform: none; visibility: visible; width: auto; height: auto; max-height: none; min-height: 0; border-radius: 0; box-shadow: none; border-left: 1px solid #222226; transition: none; }
+.mx.desk .mx-sheet .hd { display: none; } .mx.desk .mx-sheet .sh { padding-top: 14px; }
+.mx-idle { margin: auto; padding: 24px; text-align: center; color: #ABABB3; display: flex; flex-direction: column; align-items: center; gap: 8px; font-size: 13.5px; } .mx-idle .mi { font-size: 30px; width: 60px; height: 60px; border-radius: 50%; background: #222226; display: grid; place-items: center; color: #5DB3E3; } .mx-idle b { color: #fff; font-size: 16px; }
+.mx-dot { width: 14px; height: 14px; border-radius: 50%; flex: none; }
+.mx-qlist { background: #222226; border-radius: 18px; overflow: hidden; } .mx-qlist button { display: flex; width: 100%; align-items: center; gap: 12px; padding: 9px 14px !important; font-size: 14.5px; font-weight: 500 !important; } .mx-qlist button:hover { background: #2B2B30 !important; } .mx-qlist button.off { opacity: .35; } .mx-qlist .ic { width: 34px; height: 34px; border-radius: 50%; background: #2B2B30; display: grid; place-items: center; }
+.mx.desk .mx-set { width: 380px; } .mx.desk .mx-dlg { width: min(420px, 100%); }
+.mx.desk .mx-export { inset: auto; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(560px, 94%); max-height: 92%; border-radius: 28px; background: #0C0C0E; box-shadow: 0 0 0 200vmax rgba(0,0,0,.6), 0 12px 50px rgba(0,0,0,.6); }
+.mx.desk .mx-rb:hover { background: #2B2B30 !important; } .mx.desk .mx-rb.on:hover { background: #5DB3E3 !important; }
+.mx .mx-sheet { margin: 0; padding: 0; }   /* the site's old .mx-sheet rule (simple mixer) must not reach this one */

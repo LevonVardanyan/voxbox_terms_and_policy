@@ -6,14 +6,14 @@
   var TYPE = { file: ['#426B95', 'rgba(56,81,131,.56)', '#5DB3E3'], beat: ['#77A5A1', 'rgba(103,145,144,.56)', '#A3E3DE'], record: ['#48A0A0', 'rgba(56,140,140,.56)', '#70C8C8'], merge: ['#575BA3', 'rgba(77,80,145,.56)', '#7F82C6'],
     videoExtract: ['#50A080', 'rgba(64,140,108,.56)', '#78C8A8'], audioSeparator: ['#8860A0', 'rgba(112,80,144,.56)', '#A880C8'], aiGen: ['#7E62A7', 'rgba(109,83,148,.56)', '#C298FF'], soundsLibrary: ['#4A82C4', 'rgba(64,112,176,.56)', '#7AB0E4'] };
   var vs = MX.vs, dur = MX.dur, endOf = MX.endOf, px = MX.px, ms = MX.ms;
-  var addR = null, readW = 90, drag = null, snapAt = -1, lastTap = { x: -99, y: -99, t: 0, i: 0 }, anim = 0, fling = 0;
+  var UR = {}, quickAt = null, addR = null, readW = 90, drag = null, snapAt = -1, lastTap = { x: -99, y: -99, t: 0, i: 0 }, anim = 0, fling = 0;
   MX.preview = null;   // { id, ms } : the Speed sheet's new length, drawn as an amber dashed outline
 
   // ── geometry ──
   function G() {
-    var land = root.clientWidth > 700, mult = S.settings.trackSize, th = 72 * mult, b = (th - 6) / 2, lane = S.recording ? 72 : 0, n = S.tracks.length;
-    var o = { land: land, off: land ? 280 : 170, th: th, b: b, colW: 4 + b + 2 + b + 4, top: 25 + lane, lane: lane, n: n, right: land ? 60 : 0 };
-    o.underY = o.top + n * th + (land ? 0 : 34); o.contentH = o.underY + 48 + 44; return o;
+    var w = root.clientWidth, desk = w >= 1000, land = !desk && w > 760, mult = S.settings.trackSize, th = 72 * mult, b = desk ? Math.min(32, th - 14) : (th - 6) / 2, lane = S.recording ? 72 : 0, n = S.tracks.length;
+    var o = { desk: desk, land: land, off: desk ? 150 : land ? 280 : 170, th: th, b: b, colW: desk ? 150 : 4 + b + 2 + b + 4, top: 25 + lane, lane: lane, n: n, right: land ? 60 : 0 };
+    o.underY = o.top + n * th + (land || desk ? 0 : 34); o.contentH = o.underY + 48 + (desk ? 12 : 44); return o;
   }
   MX.geom = G;
   function X(t) { return G().off + px(t) - S.scrollX; }
@@ -61,7 +61,7 @@
   }
   // one clip with its loop repeats; ox/oy = drag offset in px; mode: '' | 'drag' | 'float'
   function drawClip(c, yTrack, q, sel, mode, ox, oy) {
-    var col = TYPE[c.type] || TYPE.file, d = dur(c), w = Math.max(2, px(d)), y = yTrack + 4 + (oy || 0), h = q.th - 8, playing = S.playing, ph = q.off;
+    var col = TYPE[c.type] || TYPE.file, d = dur(c), w = Math.max(2, px(d)), y = yTrack + 4 + (oy || 0), h = q.th - 8, playing = S.playing, ph = q.desk ? X(S.ph || 0) : q.off;
     for (var i = 0; i <= c.rep; i++) {
       var x = X(vs(c) + i * (d + c.repInt)) + (ox || 0); if (x > W || x + w < 0) continue;
       if (c.failed) {   // could not be decoded: red tint, hatch, the text and a red X
@@ -110,17 +110,18 @@
     }
     if (snapAt >= 0) { var sx = X(snapAt); g.fillStyle = '#FFA726'; g.fillRect(sx - 1, q.top, 2, q.n * q.th); g.beginPath(); g.moveTo(sx - 6, q.top); g.lineTo(sx + 6, q.top); g.lineTo(sx, q.top + 8); g.closePath(); g.fill(); }
     // the row under the tracks
-    var uy = y0 + q.n * q.th + (q.land ? 0 : 34), cy = uy + 24;
-    circle(15, cy, 13, '#3A3A41'); icon('first_page', 15, cy, 18, 'rgba(255,255,255,.8)'); circle(45, cy, 13, '#3A3A41'); icon('last_page', 45, cy, 18, 'rgba(255,255,255,.8)');
-    circle(81, cy, 13, S.multi ? '#5DB3E3' : '#3A3A41'); icon('check', 81, cy, 18, S.multi ? '#0C0C0E' : 'rgba(255,255,255,.55)');
-    text('Multi-select', 100, cy, (S.multi ? '600 ' : '') + '12px Roboto, sans-serif', S.multi ? '#5DB3E3' : 'rgba(255,255,255,.8)', 'middle');
-    g.font = '600 14px Roboto, sans-serif'; var aw = g.measureText('Add track').width + 32 + 26, ax = q.off + 2; addR = [ax, cy - 18, aw, 36];
+    var uy = y0 + q.n * q.th + (q.land || q.desk ? 0 : 34), cy = uy + 24, bx = q.desk ? q.off + 8 : 2;
+    circle(bx + 13, cy, 13, '#3A3A41'); icon('first_page', bx + 13, cy, 18, 'rgba(255,255,255,.8)'); circle(bx + 43, cy, 13, '#3A3A41'); icon('last_page', bx + 43, cy, 18, 'rgba(255,255,255,.8)');
+    circle(bx + 79, cy, 13, S.multi ? '#5DB3E3' : '#3A3A41'); icon('check', bx + 79, cy, 18, S.multi ? '#0C0C0E' : 'rgba(255,255,255,.55)');
+    text('Multi-select', bx + 98, cy, (S.multi ? '600 ' : '') + '12px Roboto, sans-serif', S.multi ? '#5DB3E3' : 'rgba(255,255,255,.8)', 'middle'); var mw = g.measureText('Multi-select').width;
+    g.font = '600 14px Roboto, sans-serif'; var aw = g.measureText('Add track').width + 32 + 26, ax = q.desk ? bx + 98 + mw + 18 : q.off + 2; addR = [ax, cy - 18, aw, 36];
     rr(ax, cy - 18, aw, 36, 18); g.fillStyle = '#3A3A41'; g.fill(); icon('add', ax + 25, cy, 20, '#fff'); text('Add track', ax + 42, cy, '600 14px Roboto, sans-serif', '#fff', 'middle');
-    icon('mail', 14, uy + 48 + 18, 15, '#5DB3E3'); text('Problem? Contact us', 26, uy + 48 + 18, '600 13px Roboto, sans-serif', '#5DB3E3', 'middle');
+    var cxx = q.desk ? ax + aw + 22 : 6, cyy = q.desk ? cy : uy + 48 + 18; icon('mail', cxx + 8, cyy, 15, '#5DB3E3'); text('Problem? Contact us', cxx + 20, cyy, '600 13px Roboto, sans-serif', '#5DB3E3', 'middle');
+    UR = { y: uy, bx: bx, multi: [bx + 66, q.desk ? bx + 98 + mw + 8 : Math.min(q.off, bx + 66 + 26 + 76)], contact: [cxx, cxx + 190, cyy - 18, cyy + 18] };
     // the fixed button column
     for (i = 0; i < q.n; i++) {
       var tr = S.tracks[i], y = y0 + i * q.th; g.fillStyle = '#1C1C1F'; g.fillRect(0, y, q.colW, q.th - 1);
-      [['mute', 'volume_off', 4, 2], ['lock', tr.lock ? 'lock' : 'lock_open', 4 + q.b + 2, 2], ['solo', 'headphones', 4, 2 + q.b + 2]].forEach(function (bt) {
+      (q.desk ? [['mute', 'volume_off', 14, (q.th - q.b) / 2], ['lock', tr.lock ? 'lock' : 'lock_open', 14 + q.b + 10, (q.th - q.b) / 2], ['solo', 'headphones', 14 + 2 * (q.b + 10), (q.th - q.b) / 2]] : [['mute', 'volume_off', 4, 2], ['lock', tr.lock ? 'lock' : 'lock_open', 4 + q.b + 2, 2], ['solo', 'headphones', 4, 2 + q.b + 2]]).forEach(function (bt) {
         var on = tr[bt[0]], cx = bt[2] + q.b / 2, cy2 = y + bt[3] + q.b / 2; circle(cx, cy2, q.b / 2 - 1, on ? '#5DB3E3' : '#2B2B30'); icon(bt[1], cx, cy2, q.b * 0.5, on ? '#0C0C0E' : 'rgba(255,255,255,.8)');
       });
       if (!tr.clips.length && q.n > 1) icon('delete', q.colW + 32 + 12 * S.settings.trackSize, y + q.th / 2, 24 * S.settings.trackSize, 'rgba(255,255,255,.59)');
@@ -131,11 +132,13 @@
     g.fillStyle = '#222226'; g.fillRect(0, 0, W, 25); if (S.scrollY > 0) { var sh = g.createLinearGradient(0, q.top, 0, q.top + 8); sh.addColorStop(0, 'rgba(0,0,0,.45)'); sh.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = sh; g.fillRect(0, q.top, W, 8); }
     g.fillStyle = '#D9D9D9'; var first = Math.max(0, Math.floor(ms(S.scrollX - q.off) / mj.minor) * mj.minor);
     for (t = first; X(t) < W; t += mj.minor) { var xx = Math.round(X(t)), big = t % mj.major === 0; if (big && t === 0) { text('0', xx + 4, 2, '12px Roboto, sans-serif', '#D9D9D9'); continue; } g.fillRect(xx, 24 - (big ? 10 : 5), 1, big ? 10 : 5); if (big) text(fmtRuler(t), xx + 4, 2, '12px Roboto, sans-serif', '#D9D9D9'); }
-    var rd = mmss(MX.playhead()) + ' / ' + mmss(MX.end()); g.font = '600 12px Roboto, sans-serif'; var rw = Math.max(q.colW, g.measureText('00:00 / 00:00').width + 18); readW = rw;
+    var rd = mmss(MX.playhead()) + ' / ' + mmss(MX.end()); g.font = '600 12px Roboto, sans-serif'; var rw = Math.max(q.colW, g.measureText('00:00 / 00:00').width + 18); readW = rw; if (q.desk) rw = q.off;
     if (S.scrollX > 1) { var gr = g.createLinearGradient(rw, 0, rw + 8, 0); gr.addColorStop(0, 'rgba(0,0,0,.5)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(rw, 0, 8, 25); }
-    g.fillStyle = '#1C1C1F'; g.fillRect(0, 0, rw, 25); text(rd, 8, 13, '600 12px Roboto, sans-serif', 'rgba(255,255,255,.8)', 'middle');
+    if (q.desk) { readW = q.off; g.fillStyle = '#1C1C1F'; g.fillRect(0, 0, q.off, 25); if (timeEl && timeEl.textContent !== rd) timeEl.textContent = rd; }
+    else { g.fillStyle = '#1C1C1F'; g.fillRect(0, 0, rw, 25); text(rd, 8, 13, '600 12px Roboto, sans-serif', 'rgba(255,255,255,.8)', 'middle'); }
     // playhead: fixed on screen
-    g.fillStyle = '#D9D9D9'; g.fillRect(q.off - 0.75, 0, 1.5, H - 14); g.beginPath(); g.moveTo(q.off - 5, 0); g.lineTo(q.off + 5, 0); g.lineTo(q.off + 5, 21); g.quadraticCurveTo(q.off + 5, 24, q.off, 27); g.quadraticCurveTo(q.off - 5, 24, q.off - 5, 21); g.closePath(); g.fill();
+    var hx = q.desk ? X(S.ph || 0) : q.off;   // phone: fixed at the content offset; desktop: at its time
+    if (!q.desk || hx >= q.off - 0.5) { g.fillStyle = '#D9D9D9'; g.fillRect(hx - 0.75, 0, 1.5, q.desk ? H : H - 14); g.beginPath(); g.moveTo(hx - 5, 0); g.lineTo(hx + 5, 0); g.lineTo(hx + 5, 21); g.quadraticCurveTo(hx + 5, 24, hx, 27); g.quadraticCurveTo(hx - 5, 24, hx - 5, 21); g.closePath(); g.fill(); }
     // floating clips over the dark mask
     if (S.floating) {
       g.fillStyle = 'rgba(0,0,0,.8)'; g.fillRect(0, 0, W, H); var fd = drag && drag.mode === 'float' ? drag : null;
@@ -152,20 +155,34 @@
   }
   function placeQuick(q, y0) {   // the Quick-actions toolbar under the selected clip
     var c = S.sel.length === 1 && MX.find(S.sel[0]), show = !!c && S.settings.quick && !drag && !S.floating && !S.recording && !S.playing;
-    if (show) { var top = y0 + c.ti * q.th + q.th - 4 + 6; show = top > q.top - 10 && top < H - 30; if (show) { quick.style.top = top + 'px'; quick.style.left = Math.max(4, Math.min(W - q.right - quick.offsetWidth - 4, q.off + 8)) + 'px'; } }
+    if (show) { var top = y0 + c.ti * q.th + q.th - 4 + 6; show = top > q.top - 10 && top < H - 30; if (show) { quick.style.top = top + 'px'; var ql = q.desk ? Math.max(q.off + 6, X(vs(c.c)) + 6) : q.off + 8; if (q.desk && quickAt && quickAt.id === c.c.id) { ql = quickAt.x; quick.style.top = Math.min(H - 40, quickAt.y + 6) + 'px'; } quick.style.left = Math.max(4, Math.min(W - q.right - quick.offsetWidth - 4, ql)) + 'px'; } }
     quick.classList.toggle('on', show);
   }
   function ask() { if (!need) { need = true; requestAnimationFrame(draw); } }
-  function size() { var r = stage.getBoundingClientRect(); W = stage.clientWidth; H = stage.clientHeight; MX.scale = W ? r.width / W : 1; dpr = Math.min(4, (window.devicePixelRatio || 1) * MX.scale); cv.width = W * dpr; cv.height = H * dpr; cv.style.width = W + 'px'; cv.style.height = H + 'px'; root.classList.toggle('land', root.clientWidth > 700); ask(); }
+  function size() { var r = stage.getBoundingClientRect(); W = stage.clientWidth; H = stage.clientHeight; MX.scale = W ? r.width / W : 1; dpr = Math.min(4, (window.devicePixelRatio || 1) * MX.scale); cv.width = W * dpr; cv.height = H * dpr; cv.style.width = W + 'px'; cv.style.height = H + 'px'; var rw = root.clientWidth, desk = rw >= 1000; if (desk !== wasDesk) { if (desk) { S.ph = ms(S.scrollX); S.scrollX = 0; } else S.scrollX = px(S.ph || 0); wasDesk = desk; } root.classList.toggle('desk', desk); root.classList.toggle('land', !desk && rw > 760); if (MX.layout) MX.layout(desk); ask(); }
+  var wasDesk = false, timeEl = null; MX.setTimeEl = function (e) { timeEl = e; };
   MX.on(ask); window.addEventListener('resize', size); if (window.ResizeObserver) new ResizeObserver(size).observe(stage);
   if (document.fonts && document.fonts.load) Promise.all([document.fonts.load('20px "Material Symbols Rounded"', 'lock'), document.fonts.load('12px Roboto'), document.fonts.load('600 12px Roboto')]).then(function () { fontOk = true; ask(); }, function () { fontOk = true; ask(); }); else fontOk = true;
   setTimeout(function () { fontOk = true; ask(); }, 2500);
 
   // ── scrolling, zoom ──
   function stopMotion() { cancelAnimationFrame(anim); cancelAnimationFrame(fling); }
-  function userScroll() { MX.seekPos = null; if (S.playing) MX.stop(); }
-  MX.animateTo = function (t) { MX.seekPos = null; stopMotion(); var a = S.scrollX, z = px(Math.max(0, t)), t0 = performance.now(); (function step() { var k = Math.min(1, (performance.now() - t0) / 300), e = 1 - Math.pow(1 - k, 3); S.scrollX = a + (z - a) * e; MX.changed('scroll'); if (k < 1) anim = requestAnimationFrame(step); })(); };
-  MX.zoomTo = function (z) { MX.seekPos = null; var t = MX.ms(S.scrollX); S.zoom = Math.max(0.015, Math.min(8, z)); S.scrollX = MX.px(t); MX.changed('scroll'); };
+  function userScroll() { if (G().desk) return; MX.seekPos = null; if (S.playing) MX.stop(); }
+  MX.animateTo = function (t) { MX.seekPos = null; stopMotion(); if (G().desk) { S.ph = Math.max(0, t); MX.follow(true); MX.changed('scroll'); return; } var a = S.scrollX, z = px(Math.max(0, t)), t0 = performance.now(); (function step() { var k = Math.min(1, (performance.now() - t0) / 300), e = 1 - Math.pow(1 - k, 3); S.scrollX = a + (z - a) * e; MX.changed('scroll'); if (k < 1) anim = requestAnimationFrame(step); })(); };
+  // phone: zoom keeps the playhead time. Desktop: it keeps the time under the given x (the mouse), or the playhead / view centre
+  MX.zoomTo = function (z, ax) {
+    MX.seekPos = null; var q = G();
+    if (q.desk) { var vw = W - q.off; if (ax == null) { var pxh = px(S.ph || 0) - S.scrollX; ax = pxh >= 0 && pxh <= vw ? pxh : vw / 2; } var t0 = ms(ax + S.scrollX); S.zoom = Math.max(0.015, Math.min(8, z)); S.scrollX = Math.max(0, px(t0) - ax); }
+    else { var t = MX.ms(S.scrollX); S.zoom = Math.max(0.015, Math.min(8, z)); S.scrollX = MX.px(t); }
+    MX.changed('scroll');
+  };
+  MX.zoomFit = function () { var q = G(), e = Math.max(1000, MX.end()); S.zoom = Math.max(0.015, Math.min(8, (W - q.off - 40) / (e * 0.1))); S.scrollX = 0; MX.changed('scroll'); };
+  // desktop: the view follows the moving playhead — it stays around 35 % of the width once it gets there
+  MX.follow = function (force) {
+    var q = G(); if (!q.desk) return; var vw = W - q.off, x = px(S.ph || 0) - S.scrollX;
+    if (S.playing || S.recording) { if (x > vw * 0.35) S.scrollX = px(S.ph) - vw * 0.35; else if (x < 0) S.scrollX = Math.max(0, px(S.ph) - vw * 0.1); }
+    else if (force && (x < 0 || x > vw - 24)) S.scrollX = Math.max(0, px(S.ph) - vw * 0.35);
+  };
 
   // ── hit testing ──
   function pt(e) { var r = cv.getBoundingClientRect(), k = r.width / (cv.offsetWidth || 1) || 1; return { x: (e.clientX - r.left) / k, y: (e.clientY - r.top) / k }; }   // k: the desktop scale
@@ -185,7 +202,7 @@
 
   // ── tap ──
   function tap(p) {
-    var q = G(), uy = q.top - S.scrollY + q.n * q.th + (q.land ? 0 : 34), i;
+    var q = G(), uy = q.top - S.scrollY + q.n * q.th + (q.land || q.desk ? 0 : 34), i, bx = UR.bx || 2; quickAt = null;
     if (S.floating) {
       if (Math.hypot(p.x - (W - q.right - 28), p.y - 28) < 22) return MX.cancelFloating();
       if (S.floating.items.some(function (it) { return it.c._fx && Math.hypot(p.x - it.c._fx[0], p.y - it.c._fx[1]) < 16; })) return MX.cancelFloating();
@@ -193,15 +210,17 @@
     }
     if (p.y < 25) { if (p.x > readW && !S.playing) MX.seekPos = Math.max(0, Math.round(ms(p.x - q.off + S.scrollX))); return; }   // as on the phone: nothing moves, the next Play starts here
     if (p.y >= uy && p.y < uy + 48) {
-      if (p.x < 30) { userScroll(); return MX.animateTo(0); } if (p.x < 60) { userScroll(); return MX.animateTo(MX.end()); }
-      if (p.x >= 68 && p.x < 68 + 26 + 76 && p.x < q.off) return MX.setMulti(!S.multi);
+      if (p.x >= bx && p.x < bx + 28) { userScroll(); return MX.animateTo(0); } if (p.x >= bx + 28 && p.x < bx + 58) { userScroll(); return MX.animateTo(MX.end()); }
+      if (UR.multi && p.x >= UR.multi[0] && p.x < UR.multi[1]) return MX.setMulti(!S.multi);
+      if (q.desk && UR.contact && p.x >= UR.contact[0] && p.x <= UR.contact[1]) { window.open('/support/', '_blank'); return; }
       if (addR && p.x >= addR[0] && p.x <= addR[0] + addR[2]) { if (S.playing || S.recording) return; if (S.tracks.length >= 2 && !MX.gate('Extra Tracks', 'queue_music')) return; return MX.addTrack(); }
       return MX.deselect();
     }
-    if (p.y >= uy + 48 && p.y < uy + 48 + 36 && p.x < 190) { window.open('/support/', '_blank'); return; }
+    if (!q.desk && p.y >= uy + 48 && p.y < uy + 48 + 36 && p.x < 190) { window.open('/support/', '_blank'); return; }
     var ti = trackAt(p.y, q);
     if (ti >= 0 && p.x < q.colW) {
       var ly = (p.y - q.top + S.scrollY) - ti * q.th, col = p.x < 4 + q.b + 1 ? 0 : 1, row = ly < 2 + q.b + 1 ? 0 : 1, k = col === 0 ? (row === 0 ? 'mute' : 'solo') : (row === 0 ? 'lock' : '');
+      if (q.desk) { var bi = Math.floor((p.x - 9) / (q.b + 10)); k = p.x >= 9 && bi < 3 ? ['mute', 'lock', 'solo'][bi] : ''; }
       if (k) MX.toggle(ti, k); return;
     }
     if (ti >= 0 && !S.tracks[ti].clips.length && q.n > 1 && Math.abs(p.x - (q.colW + 32 + 12 * S.settings.trackSize)) < 20) { if (!S.playing && !S.recording) MX.removeTrack(ti); return; }
@@ -221,6 +240,7 @@
     var d = { id: e.pointerId, x0: p.x, y0: p.y, x: p.x, y: p.y, t0: performance.now(), mode: '', sx: S.scrollX, sy: S.scrollY, oy: 0, dTrack: 0, vx: 0, vy: 0, lt: performance.now(), lx: p.x, ly: p.y };
     if (performance.now() - lastUp.t < 300 && Math.hypot(p.x - lastUp.x, p.y - lastUp.y) < 40 && e.pointerType !== 'mouse') { d.mode = 'zoom'; d.z0 = S.zoom; return d; }   // tap, then tap and hold: one-hand zoom
     if (S.floating) { if (S.floating.items.some(function (it) { var a = X(vs(it.c)), z = X(endOf(it.c)), ty = q.top - S.scrollY + it.ti * q.th; return p.x >= a && p.x <= z && p.y >= ty && p.y <= ty + q.th; })) { d.cand = 'float'; d.orig = S.floating.items.map(function (it) { return { pos: it.c.pos, ti: it.ti }; }); } else d.cand = 'scroll'; return d; }
+    if (q.desk && p.y < 25 && p.x >= q.off && !S.recording) { d.mode = 'seek'; S.ph = Math.max(0, ms(p.x - q.off + S.scrollX)); MX.changed('scroll'); return d; }   // desktop: click or drag on the ruler moves the playhead
     var h = !S.recording && handleAt(p, q);
     if (h) { d.cand = 'trim'; d.clip = h.c; d.side = h.side; d.o = { so: h.c.so, eo: h.c.eo }; d.pts = snapPoints([h.c.id]); return d; }
     var hits = S.playing || S.recording ? [] : clipsAt(p, q).filter(function (c) { return S.sel.indexOf(c.id) >= 0; });
@@ -233,6 +253,7 @@
     if (now > d.lt) { var dt = (now - d.lt) / 1000; d.vx = 0.6 * d.vx + 0.4 * (p.x - d.lx) / dt; d.vy = 0.6 * d.vy + 0.4 * (p.y - d.ly) / dt; d.lt = now; d.lx = p.x; d.ly = p.y; }
     d.x = p.x; d.y = p.y;
     if (d.mode === 'zoom') { MX.zoomTo(d.z0 * Math.exp(dy / 180)); return; }
+    if (d.mode === 'seek') { S.ph = Math.max(0, ms(Math.max(q.off, p.x) - q.off + S.scrollX)); MX.changed('scroll'); return; }
     if (!d.mode) { if (Math.hypot(dx, dy) < 8) return; d.mode = d.cand; if (d.mode === 'scroll') { userScroll(); d.axis = Math.abs(dx) > 1.5 * Math.abs(dy) ? 'x' : Math.abs(dy) > 1.5 * Math.abs(dx) ? 'y' : ''; } if (d.mode === 'drag') MX.stop(); }
     if (d.mode === 'scroll') { if (d.axis !== 'y') S.scrollX = d.sx - dx; if (d.axis !== 'x') S.scrollY = d.sy - dy; clampScroll(); MX.changed('scroll'); return; }
     var dms = ms(dx + (S.scrollX - d.sx));
@@ -252,12 +273,13 @@
     }
   }
   function autoScroll(d, p, q) {   // near the edges the view scrolls 10 or 20 px every 16 ms
-    clearInterval(auto); var right = W - q.right - p.x, v = right < 30 ? 20 : right < 60 ? 10 : p.x < 75 ? -20 : p.x < 150 ? -10 : 0; if (!v || (v < 0 && S.scrollX <= 0)) return;
+    clearInterval(auto); var right = W - q.right - p.x, lx = q.desk ? p.x - q.off : p.x, v = right < 30 ? 20 : right < 60 ? 10 : lx < (q.desk ? 20 : 75) ? -20 : lx < (q.desk ? 50 : 150) ? -10 : 0; if (!v || (v < 0 && S.scrollX <= 0)) return;
     auto = setInterval(function () { if (!drag || drag !== d) return clearInterval(auto); S.scrollX = Math.max(0, S.scrollX + v); move(d, { x: d.x, y: d.y }); }, 16);
   }
   function finish(d, cancel) {
     clearInterval(auto); snapAt = -1; var q = G();
     if (!d.mode) { if (!cancel && performance.now() - d.t0 <= (MX.TAP_MS || 300)) { lastUp = { t: performance.now(), x: d.x, y: d.y }; tap({ x: d.x0, y: d.y0 }); } return; }
+    if (d.mode === 'seek') { if (S.playing) MX.play(); return; }
     if (d.mode === 'trim') { MX.hist.push('Cut Sample'); MX.changed(); }
     else if (d.mode === 'drag') {
       var mv = d.orig.map(function (o) { return MX.find(o.c.id); }), ok = d.dTrack !== 0 && !mv.some(function (x) { var t = S.tracks[x.ti + d.dTrack]; return !t || t.lock; });
@@ -289,13 +311,17 @@
   cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
   cv.addEventListener('wheel', function (e) {
     e.preventDefault(); stopMotion();
-    if (e.ctrlKey || e.metaKey) { MX.zoomTo(S.zoom * Math.exp(-e.deltaY / 180)); return; }
-    var q = G(), canY = q.contentH > H; userScroll();
+    var q = G(), canY = q.contentH > H;
+    if (e.ctrlKey || e.metaKey) { MX.zoomTo(S.zoom * Math.exp(-e.deltaY / 180), q.desk ? Math.max(0, pt(e).x - q.off) : null); return; }
+    userScroll();
     if (e.shiftKey || !canY) S.scrollX += e.deltaX + e.deltaY; else { S.scrollX += e.deltaX; S.scrollY += e.deltaY; }
     clampScroll(); MX.changed('scroll');
   }, { passive: false });
-  cv.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+  cv.addEventListener('contextmenu', function (e) {   // desktop: right-click selects the clip and opens the quick actions at the pointer
+    e.preventDefault(); var q = G(); if (!q.desk || S.playing || S.recording || S.floating) return; var p = pt(e), hits = clipsAt(p, q), c = hits[hits.length - 1]; if (!c || MX.find(c.id).t.lock) return;
+    drag = null; ptrs = {}; S.sel = [c.id]; quickAt = { id: c.id, x: p.x, y: p.y }; MX.changed('sel');
+  });
 
-  MX.tl = { stop: stopMotion, size: size, draw: draw, state: function () { return { W: W, H: H, drag: drag && drag.mode, geom: G() }; }, X: X };
+  MX.TYPE = TYPE; MX.tl = { stop: stopMotion, size: size, draw: draw, state: function () { return { W: W, H: H, drag: drag && drag.mode, geom: G() }; }, X: X };
   size();
 })();

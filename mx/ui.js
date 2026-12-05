@@ -95,10 +95,24 @@
   }
   function closeSheet() {
     if (!sheet) return; var d = sheet; sheet = null; MX.preview = null; sheetEl.classList.remove('on');
-    if (d.label && (d.dirty || (d.live && JSON.stringify(clipsOf(d)) !== d.before))) MX.hist.push(d.label); MX.changed();
+    if (d.label && (d.dirty || (d.live && JSON.stringify(clipsOf(d)) !== d.before))) MX.hist.push(d.label); renderIdle(); MX.changed();
   }
   // the sheet sits at the bottom of the mixer: bring the whole mixer on screen when part of it is scrolled away
-  function inView() { var r = root.getBoundingClientRect(); if (r.bottom > innerHeight + 4 || r.top < 0) root.scrollIntoView({ block: 'start', behavior: 'smooth' }); }
+  function inView() { if (root.classList.contains('desk')) return; var r = root.getBoundingClientRect(); if (r.bottom > innerHeight + 4 || r.top < 0) root.scrollIntoView({ block: 'start', behavior: 'smooth' }); }
+  // desktop: the sheet is a docked inspector. With no tool open it shows a hint, or the selected clip and its quick actions
+  var TYPE_NAME = { file: 'Audio file', record: 'Recording', merge: 'Merged', videoExtract: 'Sound of a video', beat: 'Beat', audioSeparator: 'Separated part', aiGen: 'AI sound', soundsLibrary: 'Sound' };
+  function renderIdle() {
+    if (sheet || !root.classList.contains('desk')) return; var cs = MX.selClips(), c = cs[0];
+    if (!c) { sheetEl.innerHTML = '<div class="mx-idle">' + mi('tune') + '<b>Select a clip, then pick a tool</b><span>Click a clip on the timeline. Its tools open here.</span></div>'; return; }
+    var col = (MX.TYPE[c.type] || MX.TYPE.file)[2];
+    sheetEl.innerHTML = '<div class="sh"><h3>' + (cs.length > 1 ? cs.length + ' clips selected' : 'Clip') + '</h3></div><div class="sb">' + (cs.length > 1 ? '' : '<div class="mx-card"><div class="mx-row"><i class="mx-dot" style="background:' + col + '"></i><div class="t"><b>' + esc(c.name) + '</b><span>' + (c.failed ? 'Could not load' : MX.fmtDur(MX.dur(c)) + ' · ' + (TYPE_NAME[c.type] || 'Audio')) + '</span></div></div></div>') +
+      '<div class="mx-sub">Quick actions</div><div class="mx-qlist">' + S.quick.map(function (id) { return '<button data-qt="' + id + '"' + (id === 'split' && !MX.canSplit() ? ' class="off"' : '') + '><span class="ic">' + tic(TI[id]) + '</span>' + (id === 'reverse' && c.isReverse ? 'Reversed' : TI[id][1]) + '</button>'; }).join('') + '<button data-qt="customize"><span class="ic">' + mi('tune') + '</span>Customize</button></div></div>';
+  }
+  MX.layout = function (desk) {   // desktop: Record, Play and the time readout sit in the top bar; the workspace fills the window under the page header
+    var fabs = $('.mx-fabs'), top = $('.mx-top'); if (desk && fabs.parentNode !== top) top.insertBefore(fabs, top.querySelector('.g2')); else if (!desk && fabs.parentNode === top) $('.mx-stage').appendChild(fabs);
+    if (desk) { var y = root.getBoundingClientRect().top + window.scrollY, h = Math.max(520, Math.round(innerHeight - y - 10)); if (root.style.height !== h + 'px') root.style.height = h + 'px'; renderIdle(); } else if (root.style.height) { root.style.height = ''; if (!sheet) sheetEl.innerHTML = ''; }
+  };
+  MX.setTimeEl($('.mx-time'));
   MX.closeSheet = closeSheet; MX.sheet = function () { return sheet; };
   function renderSheet() {
     var d = sheet; if (!d) return; var sb = sheetEl.querySelector('.sb'), st = sb ? sb.scrollTop : 0, n = d.ids.length, sw = d.sw && d.sw.show();
@@ -141,7 +155,8 @@
   }
   // sheet events
   sheetEl.addEventListener('click', function (e) {
-    var d = sheet; if (!d) return; var b = e.target.closest('[data-k],[data-act],[data-type]'); if (!b) return;
+    var d = sheet; if (!d) { var qb = e.target.closest('[data-qt]'); if (qb) { var qt = qb.getAttribute('data-qt'); if (qt === 'customize') openSheet(customizeSheet()); else if (!(qt === 'split' && !MX.canSplit())) runTool(qt); } return; }
+    var b = e.target.closest('[data-k],[data-act],[data-type]'); if (!b) return;
     if (b.hasAttribute('data-type')) return typeDialog(b.getAttribute('data-type'), b.getAttribute('data-label'));
     if (b.hasAttribute('data-act')) { var f = d.act[b.getAttribute('data-act')]; if (f) { f(b.getAttribute('data-v'), b); if (d.live) { MX.changed('clip'); replay(); } if (d.onChange) d.onChange(); if (sheet === d) renderSheet(); } return; }
     var k = b.getAttribute('data-k');
@@ -445,6 +460,7 @@
     else if (a === 'add') { if (S.playing || S.recording) return MX.toast(why, 'warn'); file.click(); }
     else if (a === 'demo') MX.demo(); else if (a === 'demo-x') root.classList.remove('fresh');
     else if (a === 'play') { if (S.recording) return MX.toast('Stop recording first', 'warn'); MX.playToggle(); } else if (a === 'rec') { if (S.playing && !S.recording) return MX.toast('Stop playback first', 'warn'); closeSheet(); MX.record(); }
+    else if (a === 'zin' || a === 'zout') MX.zoomTo(S.zoom * (a === 'zin' ? 1.5 : 1 / 1.5)); else if (a === 'zfit') MX.zoomFit();
     else if (a === 'reorder') { reo = !reo; closeSheet(); paintTools(); }
     else if (a === 'chev') { var r = rowEl; if (root.classList.contains('land')) r.scrollBy({ top: r.scrollTop + r.clientHeight >= r.scrollHeight - 4 ? -r.scrollHeight : 180, behavior: 'smooth' }); else r.scrollBy({ left: r.scrollLeft + r.clientWidth >= r.scrollWidth - 4 ? -r.scrollWidth : 220, behavior: 'smooth' }); }
   });
@@ -458,9 +474,9 @@
 
   // repaint on every change; a sheet closes itself when the selection is cleared or becomes a different set
   MX.on(function (what) {
-    if (what === 'scroll') { if (sheet && sheet.title === 'Beats') renderSheet(); if (S.sel.length === 1) paintQuick(); return; }
+    if (what === 'scroll') { if (sheet && sheet.title === 'Beats') renderSheet(); if (S.sel.length === 1) { paintQuick(); if (!sheet && !S.playing) renderIdle(); } return; }
     if (sheet && !sheet.keep && S.sel.join(',') !== sheet.sig) closeSheet(); else if (sheet && sheet.keep && !S.sel.length) closeSheet();
-    paintTop(); paintTools(); paintQuick(); if (sheet && (what === 'play' || what === 'all')) renderSheet();
+    paintTop(); paintTools(); paintQuick(); if (sheet && (what === 'play' || what === 'all')) renderSheet(); if (!sheet) renderIdle();
   });
   paintTop(); paintTools(); paintQuick();
 

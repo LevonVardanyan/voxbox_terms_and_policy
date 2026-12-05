@@ -22,8 +22,10 @@
 
   // ── time ──
   MX.px = function (ms) { return ms * 0.1 * S.zoom; }; MX.ms = function (px) { return px / (0.1 * S.zoom); };
-  MX.playhead = function () { return Math.max(0, Math.round(MX.ms(S.scrollX))); };
-  MX.setPlayhead = function (ms) { S.scrollX = MX.px(Math.max(0, ms)); };
+  // phone: the playhead is fixed and its time is the scroll position. Desktop (1000 px and wider): the playhead moves, S.ph is its time.
+  MX.desk = function () { return root.clientWidth >= 1000; };
+  MX.playhead = function () { return MX.desk() ? Math.max(0, Math.round(S.ph || 0)) : Math.max(0, Math.round(MX.ms(S.scrollX))); };
+  MX.setPlayhead = function (ms) { ms = Math.max(0, ms); if (MX.desk()) { S.ph = ms; if (MX.follow) MX.follow(); } else S.scrollX = MX.px(ms); };
   MX.seekPos = null;   // a tap on the ruler only stores a position (SeekEvent): the next Play starts there; any scroll replaces it
   var vs = MX.vs = function (c) { return c.pos + c.so; }, dur = MX.dur = function (c) { return c.real - c.so - c.eo; };
   var endOf = MX.endOf = function (c) { return vs(c) + (c.rep + 1) * dur(c) + c.rep * c.repInt; };
