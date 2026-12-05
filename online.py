@@ -28,14 +28,42 @@ TOOLS = [
     ("metronome", "metronome", "Online metronome with tap tempo — free", "Metronome",
      "A steady click to play along with. Set the tempo or tap it.", "graphic_eq", None,
      ["drumPad", "record", "aiMusic"], "/tutorials/audio-mixer/metronome/"),
+    ("equalizer", "equalizer", "Online audio equalizer — bass, mids and treble, free", "Equalizer online",
+     "Add bass, clear up the middle, or brighten the top of a sound.", "svg:tool_equalizer", "audio/*,video/*",
+     ["equalizer", "effects", "volume"], None),
+    ("reverb-and-echo", "effects", "Add reverb or echo to audio online — free", "Reverb and echo online",
+     "Put a sound in a big room, or give it an echo.", "svg:tool_effects", "audio/*,video/*",
+     ["effects", "voiceEffects", "equalizer"], None),
+    ("voice-changer", "voice", "Online voice changer — robot, chipmunk, deep voice, free", "Voice changer online",
+     "Make a voice sound like a robot, a chipmunk, a giant, a cave or a phone call.", "svg:voice_changer", "audio/*,video/*",
+     ["voiceEffects", "changeVoice", "record"], "/tutorials/tools/voice-effects/"),
+    ("ringtone-maker", "ringtone", "Ringtone maker online — cut a song into a ringtone, free", "Ringtone maker",
+     "Pick the best part of a song and save it with a soft start and ending.", "svg:tool_cut", "audio/*,video/*",
+     ["cut", "volume", "converter"], None),
+    ("audio-joiner", "join", "Audio joiner online — merge songs into one file, free", "Join audio files",
+     "Put several sounds one after another and save them as one file.", "svg:mixer_tool", "audio/*,video/*",
+     ["cut", "converter", "record"], None),
 ]
 
 PLAY = '<svg viewBox="0 0 24 24" fill="currentColor" class="i-play"><path d="M8 5v14l11-7z"/></svg><svg viewBox="0 0 24 24" fill="currentColor" class="i-stop"><path d="M7 7h10v10H7z"/></svg>'
 
 def controls(key):
-    if key == "trim":
+    def sl(k, label, lo, hi, val, out, step=1):
+        return f'<div class="ctl"><div class="ctl-h"><b>{label}</b><span {out}></span></div><input type="range" min="{lo}" max="{hi}" value="{val}" step="{step}" data-k="{k}" aria-label="{label}"></div>'
+    def picks(k, items):
+        return '<div class="chips wrapc">' + "".join(f'<button class="chip{" on" if i == 0 else ""}" data-pick="{k}" data-v="{v}">{t}</button>' for i, (v, t) in enumerate(items)) + '</div>'
+    if key == "equalizer":
+        return sl("bass", "Bass", -12, 12, 0, "data-v-bass") + sl("mid", "Middle", -12, 12, 0, "data-v-mid") + sl("treble", "Treble", -12, 12, 0, "data-v-treble")
+    if key == "effects":
+        return picks("fx", [("reverb", "Reverb"), ("echo", "Echo")]) + sl("amount", "Amount", 0, 100, 50, "data-amount")
+    if key == "voice":
+        return picks("voice", [("robot", "Robot"), ("chipmunk", "Chipmunk"), ("deep", "Giant"), ("cave", "Cave"), ("phone", "Phone call")])
+    if key == "join":
+        return '<label class="chip" style="margin-top:10px">Add more files<input type="file" accept="audio/*,video/*" multiple hidden data-more></label><p class="err" data-err></p>'
+    if key in ("trim", "ringtone"):
+        fades = '<div class="chips"><button class="chip on" data-toggle="fadeIn">Fade in</button><button class="chip on" data-toggle="fadeOut">Fade out</button></div>' if key == "ringtone" else ""
         return ('<div class="ctl"><div class="ctl-h"><b>Start</b><span data-start>0:00.0</span></div><input type="range" min="0" max="1000" value="0" data-k="start" aria-label="Start"></div>'
-                '<div class="ctl"><div class="ctl-h"><b>End</b><span data-end>0:00.0</span></div><input type="range" min="0" max="1000" value="1000" data-k="end" aria-label="End"></div>')
+                '<div class="ctl"><div class="ctl-h"><b>End</b><span data-end>0:00.0</span></div><input type="range" min="0" max="1000" value="1000" data-k="end" aria-label="End"></div>' + fades)
     if key == "volume":
         return ('<div class="ctl"><div class="ctl-h"><b>Volume</b><span data-gain>100%</span></div><input type="range" min="0" max="300" value="100" data-k="gain" aria-label="Volume"></div>'
                 '<div class="chips"><button class="chip" data-toggle="fadeIn">Fade in</button><button class="chip" data-toggle="fadeOut">Fade out</button></div>')
@@ -58,13 +86,13 @@ def lab(key, accept):
         empty = ('<div class="rec"><b class="timer" data-timer>0:00.0</b><button class="recbtn" data-rec aria-label="Record"><i></i></button>'
                  '<p class="small rec-hint">Tap the red button to record. Tap it again to stop.</p><p class="err" data-err></p></div>')
     else:
-        empty = (f'<label class="drop"><input type="file" accept="{accept}" hidden><span class="ms">upload_file</span><b>Choose a file</b>'
-                 '<span class="small">or drop it here. It stays on your device.</span></label><p class="err" data-err></p>')
+        empty = (f'<label class="drop"><input type="file" accept="{accept}"{" multiple" if key == "join" else ""} hidden><span class="ms">upload_file</span><b>{"Choose files" if key == "join" else "Choose a file"}</b>'
+                 f'<span class="small">or drop {"them" if key == "join" else "it"} here. {"They stay" if key == "join" else "It stays"} on your device.</span></label><p class="err" data-err></p>')
     fmts = '<div class="chips fmt"><button class="chip on" data-fmt="mp3">MP3</button><button class="chip" data-fmt="wav">WAV</button></div>'
     return (f'<div id="lab" class="lab" data-tool="{key}" data-state="empty">'
             f'<div class="s-empty">{empty}</div>'
             '<div class="s-loading"><span class="spin"></span><p data-msg>Opening…</p></div>'
-            '<div class="s-ready"><div class="filecard"><span class="sq"><img src="/icons/mixer_tool.svg" alt=""></span><span class="t"><b data-name></b><span data-dur></span></span><button class="chip" data-again>Change</button></div>'
+            '<div class="s-ready">' + ('<div data-list class="jlist"></div>' if key == "join" else '<div class="filecard"><span class="sq"><img src="/icons/mixer_tool.svg" alt=""></span><span class="t"><b data-name></b><span data-dur></span></span><button class="chip" data-again>Change</button></div>') +
             f'<canvas></canvas>{controls(key)}'
             '<div class="ctl-h out"><b>Result</b><span data-len></span></div>'
             f'<div class="lab-row">{fmts}<div class="lab-actions"><button class="play" data-play aria-label="Play">{PLAY}</button><button class="btn btn-grad" data-save>Save</button></div></div></div>'
@@ -73,13 +101,13 @@ def lab(key, accept):
             '<div class="lab-actions"><button class="btn btn-white" data-again>Do another</button></div></div>'
             '</div>')
 
-def pages(head, FOOT, stores, tool_row, icon, ver):
+def pages(head, FOOT, stores, tool_row, icon, ver, top_rows=""):
     out = {}
     rows = "".join(f'<a class="row" href="/online/{slug}/"><span class="sq">{icon(ic)}</span><span class="t"><b>{html.escape(h1)}</b><span>{html.escape(lead)}</span></span><span class="need">Free</span></a>'
                    for slug, key, title, h1, lead, ic, acc, rel, tut in TOOLS)
     idx = head("Free online audio tools — VoxBox", "Free tools that work in your browser: trim audio, convert to MP3, video to MP3, change volume and speed, reverse, record, metronome.", "/online/", "/online/")
     idx += (f'<div class="page-head"><div class="wrap narrow"><h1 class="page-title">Free online tools</h1><p class="lead">Quick jobs you can do right here, in your browser. No sign-up. Your files never leave your device.</p></div></div>'
-            f'<section style="padding-top:6px"><div class="wrap narrow"><div class="rows">{rows}</div>'
+            f'<section style="padding-top:6px"><div class="wrap narrow">' + (f'<div class="group-head">Play and create</div><div class="rows">{top_rows}</div><div class="group-head" style="margin-top:24px">Quick tools</div>' if top_rows else '') + f'<div class="rows">{rows}</div>'
             f'<div class="cta rv" style="margin-top:28px"><img class="app-icon" src="/media/icon-256.png" alt=""><h2 class="sec-title">Need more?</h2><p class="lead">Remove vocals, AI songs and video, multitrack mixing and a full video editor are in the app.</p>{stores()}</div></div></section>')
     out["online/index.html"] = idx + FOOT
     for slug, key, title, h1, lead, ic, acc, rel, tut in TOOLS:

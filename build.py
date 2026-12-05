@@ -601,8 +601,9 @@ for slug, tid, title, h1, lead, demo, steps, qa, related in TOOL_PAGES:
 PAGES = {"index.html": home, "tools/index.html": tools, "models/index.html": models, "faq/index.html": faq, "support/index.html": support, "press/index.html": press, **TOOL_HTML}
 import tutorials as _tut
 PAGES.update(_tut.pages(head, FOOT, stores, icon))
-import online as _online
-PAGES.update(_online.pages(head, FOOT, stores, tool_row, icon, ver))
+import online as _online, studio as _studio
+PAGES.update(_online.pages(head, FOOT, stores, tool_row, icon, ver, _studio.rows(icon)))
+PAGES.update(_studio.pages(head, FOOT, stores, tool_row, icon, ver))
 # stale tutorial pages (a tutorial was renamed or dropped): remove their folders
 import shutil
 for _d, _sub, _f in os.walk(os.path.join(ROOT, "tutorials"), topdown=False):
@@ -615,3 +616,11 @@ for p, s in PAGES.items():
     with open(full, "w", encoding="utf-8") as f:
         f.write(s)
     print("wrote", p, len(s))
+# sitemap: every generated page, plus the hand-kept pages already listed
+import re as _re
+_sm = os.path.join(ROOT, "sitemap.xml")
+_old = _re.findall(r"<loc>https://zazavoxbox\.com(/[^<]*)</loc>", open(_sm).read()) if os.path.exists(_sm) else []
+_gen = ["/" + p[:-len("index.html")] for p in PAGES if p.endswith("index.html")]
+_keep = [u for u in _old if u in _gen or not u.startswith(("/tutorials/", "/online/"))]
+_urls = _keep + [u for u in _gen if u not in _keep]
+open(_sm, "w").write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + "".join(f"  <url><loc>https://zazavoxbox.com{u}</loc></url>\n" for u in _urls) + "</urlset>\n")

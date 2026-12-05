@@ -1,13 +1,15 @@
 // VoxBox online tools: everything runs in the visitor's browser (Web Audio).
 // Files are never uploaded. One engine, one page per tool (data-tool on #lab).
 (function () {
-  var root = document.getElementById('lab'); if (!root) return;
-  var tool = root.getAttribute('data-tool');
+  var root = document.getElementById('lab');
+  var tool = root ? root.getAttribute('data-tool') : '';
   var $ = function (s) { return root.querySelector(s); };
   var AC = window.AudioContext || window.webkitAudioContext;
+  var OC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
   var ctx = null; function ac() { return ctx || (ctx = new AC()); }
-  var buf = null, name = 'audio', src = null, playing = false;
-  var st = { start: 0, end: 1, gain: 1, fadeIn: false, fadeOut: false, rate: 1, format: 'mp3' };
+  var buf = null, name = 'audio', src = null, playing = false, parts = [], playTok = 0;
+  var ring = tool === 'ringtone', isTrim = tool === 'trim' || ring;
+  var st = { start: 0, end: 1, gain: 1, fadeIn: ring, fadeOut: ring, rate: 1, format: 'mp3', bass: 0, mid: 0, treble: 0, fx: 'reverb', amount: 50, voice: 'robot' };
 
   // ── audio maths ──
   function make(ch, len, rate) { return ac().createBuffer(ch, Math.max(1, len), rate); }
@@ -40,14 +42,50 @@
     }
     return o;
   }
-  function result() {
-    if (!buf) return null;
+  // effects are rendered off-line with the browser's own audio nodes
+  function fx(b, tail, build) {
+    var o = new OC(b.numberOfChannels, b.length + Math.floor(tail * b.sampleRate), b.sampleRate), s = o.createBufferSource();
+    s.buffer = b; build(o, s).connect(o.destination); s.start(); return o.startRendering();
+  }
+  function shelf(o, type, f, db) { var q = o.createBiquadFilter(); q.type = type; q.frequency.value = f; q.gain.value = db; return q; }
+  function eq(b, lo, mi, hi) {
+    return fx(b, 0, function (o, s) { var a = shelf(o, 'lowshelf', 200, lo), m = shelf(o, 'peaking', 1000, mi), h = shelf(o, 'highshelf', 4000, hi); m.Q.value = 0.8; s.connect(a); a.connect(m); m.connect(h); return h; });
+  }
+  function impulse(o, sec) {
+    var n = Math.floor(o.sampleRate * sec), ir = o.createBuffer(2, n, o.sampleRate);
+    for (var c = 0; c < 2; c++) { var d = ir.getChannelData(c); for (var i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 3); }
+    return ir;
+  }
+  function reverb(b, amt, sec) {
+    return fx(b, sec, function (o, s) { var out = o.createGain(), dry = o.createGain(), wet = o.createGain(), cv = o.createConvolver(); cv.buffer = impulse(o, sec); dry.gain.value = 1 - amt * 0.4; wet.gain.value = amt * 0.9; s.connect(dry); dry.connect(out); s.connect(cv); cv.connect(wet); wet.connect(out); return out; });
+  }
+  function echo(b, amt) {
+    return fx(b, 2.5, function (o, s) { var out = o.createGain(), dl = o.createDelay(1), fb = o.createGain(), wet = o.createGain(); dl.delayTime.value = 0.32; fb.gain.value = 0.25 + amt * 0.4; wet.gain.value = 0.2 + amt * 0.6; s.connect(out); s.connect(dl); dl.connect(fb); fb.connect(dl); dl.connect(wet); wet.connect(out); return out; });
+  }
+  function robot(b) {
+    return fx(b, 0, function (o, s) { var g = o.createGain(), osc = o.createOscillator(), out = o.createGain(); g.gain.value = 0; osc.frequency.value = 55; osc.type = 'square'; osc.connect(g.gain); osc.start(); s.connect(g); out.gain.value = 1.4; g.connect(out); return out; });
+  }
+  function phone(b) {
+    return fx(b, 0, function (o, s) { var hp = o.createBiquadFilter(), lp = o.createBiquadFilter(), out = o.createGain(); hp.type = 'highpass'; hp.frequency.value = 400; lp.type = 'lowpass'; lp.frequency.value = 3000; out.gain.value = 1.6; s.connect(hp); hp.connect(lp); lp.connect(out); return out; });
+  }
+  function joined() {
+    var len = 0, ch = 1; parts.forEach(function (p) { len += p.buf.length; ch = Math.max(ch, p.buf.numberOfChannels); });
+    var o = make(Math.min(2, ch), len, parts[0].buf.sampleRate), at = 0;
+    parts.forEach(function (p) { for (var c = 0; c < o.numberOfChannels; c++) o.getChannelData(c).set(p.buf.getChannelData(Math.min(c, p.buf.numberOfChannels - 1)), at); at += p.buf.length; });
+    return o;
+  }
+  function compute() {
     if (tool === 'trim') return slice(buf, st.start, st.end);
+    if (ring) return gain(slice(buf, st.start, st.end), 1, st.fadeIn, st.fadeOut);
     if (tool === 'volume') return gain(buf, st.gain, st.fadeIn, st.fadeOut);
     if (tool === 'speed') return speed(buf, st.rate);
     if (tool === 'reverse') return reverse(buf);
+    if (tool === 'equalizer') return eq(buf, st.bass, st.mid, st.treble);
+    if (tool === 'effects') return st.fx === 'echo' ? echo(buf, st.amount / 100) : reverb(buf, st.amount / 100, 2.5);
+    if (tool === 'voice') return { robot: function () { return robot(buf); }, chipmunk: function () { return speed(buf, 1.5); }, deep: function () { return speed(buf, 0.75); }, cave: function () { return reverb(buf, 0.9, 4); }, phone: function () { return phone(buf); } }[st.voice]();
     return buf;
   }
+  function result() { return buf ? Promise.resolve(compute()) : Promise.resolve(null); }
   function i16(f) { var o = new Int16Array(f.length); for (var n = 0; n < f.length; n++) { var v = Math.max(-1, Math.min(1, f[n])); o[n] = v < 0 ? v * 32768 : v * 32767; } return o; }
   function wav(b) {
     var ch = Math.min(2, b.numberOfChannels), len = b.length * ch * 2, v = new DataView(new ArrayBuffer(44 + len));
@@ -80,6 +118,9 @@
     });
   }
 
+  window.VB = { ac: ac, make: make, wav: wav, mp3: mp3, slice: slice, speed: speed, OC: OC };
+  if (!root) return;
+
   // ── screen ──
   function fmt(s) { var m = Math.floor(s / 60), r = s - m * 60; return m + ':' + (r < 10 ? '0' : '') + r.toFixed(1); }
   function draw() {
@@ -88,22 +129,27 @@
     g.clearRect(0, 0, w, h);
     for (var x = 0, i = 0; i < d.length; i += per, x += 4) {
       var m = 0; for (var k = 0; k < per; k += 8) { var v = Math.abs(d[i + k] || 0); if (v > m) m = v; }
-      var inSel = tool !== 'trim' || (i / d.length >= st.start && i / d.length <= st.end);
+      var inSel = !isTrim || (i / d.length >= st.start && i / d.length <= st.end);
       g.fillStyle = inSel ? '#5db3e3' : '#3a3a41'; var bh = Math.max(2, m * h * 0.9); g.fillRect(x, (h - bh) / 2, 2.5, bh);
     }
   }
   function info() {
-    var r = buf ? (tool === 'trim' ? (st.end - st.start) * buf.duration : tool === 'speed' ? buf.duration / st.rate : buf.duration) : 0;
+    var r = buf ? (isTrim ? (st.end - st.start) * buf.duration : tool === 'speed' ? buf.duration / st.rate : buf.duration) : 0;
     var e = $('[data-len]'); if (e) e.textContent = fmt(r);
     var a = $('[data-start]'), z = $('[data-end]'); if (a && buf) { a.textContent = fmt(st.start * buf.duration); z.textContent = fmt(st.end * buf.duration); }
     var gv = $('[data-gain]'); if (gv) gv.textContent = Math.round(st.gain * 100) + '%';
     var rv = $('[data-rate]'); if (rv) rv.textContent = st.rate.toFixed(2).replace(/0$/, '') + '×';
+    ['bass', 'mid', 'treble'].forEach(function (k) { var e = $('[data-v-' + k + ']'); if (e) e.textContent = (st[k] > 0 ? '+' : '') + st[k] + ' dB'; });
+    var am = $('[data-amount]'); if (am) am.textContent = st.amount + '%';
   }
-  function stop() { if (src) { try { src.stop(); } catch (e) {} src = null; } playing = false; var b = $('[data-play]'); if (b) b.classList.remove('on'); }
+  function stop() { playTok++; if (src) { try { src.onended = null; src.stop(); } catch (e) {} src = null; } playing = false; var b = $('[data-play]'); if (b) b.classList.remove('on'); }
   function play() {
     if (playing) return stop();
-    var r = result(); if (!r) return;
-    ac().resume(); src = ac().createBufferSource(); src.buffer = r; src.connect(ac().destination); src.onended = stop; src.start(); playing = true; $('[data-play]').classList.add('on');
+    var tok = ++playTok; playing = true; $('[data-play]').classList.add('on'); ac().resume();
+    result().then(function (r) {
+      if (tok !== playTok || !r) return;
+      src = ac().createBufferSource(); src.buffer = r; src.connect(ac().destination); src.onended = function () { if (tok === playTok) stop(); }; src.start();
+    });
   }
   function show(state) { root.setAttribute('data-state', state); }
   function loaded(b, n) {
@@ -112,17 +158,32 @@
     var a = $('input[data-k="start"]'), z = $('input[data-k="end"]'); if (a) { a.value = 0; z.value = 1000; }
     show('ready'); draw(); info();
   }
+  function decode(file) { return file.arrayBuffer().then(function (ab) { return new Promise(function (ok, no) { ac().decodeAudioData(ab, ok, no); }); }); }
+  function list() {
+    var box = $('[data-list]'); box.innerHTML = '';
+    parts.forEach(function (p, i) {
+      var r = document.createElement('div'); r.className = 'filecard';
+      r.innerHTML = '<span class="sq">' + (i + 1) + '</span><span class="t"><b></b><span></span></span><button class="chip" data-up="' + i + '" aria-label="Move up">↑</button><button class="chip" data-del="' + i + '" aria-label="Remove">✕</button>';
+      r.querySelector('b').textContent = p.name; r.querySelector('.t span').textContent = fmt(p.buf.duration); box.appendChild(r);
+    });
+    if (!parts.length) { buf = null; show('empty'); return; }
+    buf = joined(); name = 'joined'; show('ready'); draw(); info();
+  }
+  function openMany(files) {
+    files = Array.prototype.slice.call(files || []); if (!files.length) return; stop(); show('loading'); $('[data-msg]').textContent = 'Opening…';
+    var bad = 0;
+    files.reduce(function (p, f) { return p.then(function () { return decode(f).then(function (b) { parts.push({ name: f.name, buf: b }); }, function () { bad++; }); }); }, Promise.resolve())
+      .then(function () { list(); root.querySelectorAll('[data-err]').forEach(function (e) { e.textContent = bad ? bad + ' file' + (bad > 1 ? 's' : '') + ' could not be opened.' : ''; }); });
+  }
   function open(file) {
     if (!file) return; stop(); show('loading'); $('[data-msg]').textContent = 'Opening ' + file.name + '…';
-    file.arrayBuffer().then(function (ab) { return new Promise(function (ok, no) { ac().decodeAudioData(ab, ok, no); }); })
-      .then(function (b) { loaded(b, file.name); })
+    decode(file).then(function (b) { loaded(b, file.name); })
       .catch(function () { show('empty'); $('[data-err]').textContent = 'This file could not be opened. Try an MP3, WAV, M4A or MP4 file.'; });
   }
   function save() {
-    var r = result(); if (!r) return; stop(); show('saving');
+    if (!buf) return; stop(); show('saving');
     var pr = $('[data-prog]'); pr.textContent = '0%';
-    var job = st.format === 'wav' ? wav(r) : mp3(r, function (p) { pr.textContent = Math.round(p * 100) + '%'; });
-    job.then(function (blob) {
+    result().then(function (r) { return st.format === 'wav' ? wav(r) : mp3(r, function (p) { pr.textContent = Math.round(p * 100) + '%'; }); }).then(function (blob) {
       var url = URL.createObjectURL(blob), a = $('[data-dl]');
       a.href = url; a.download = name + '-voxbox.' + st.format; a.querySelector('span').textContent = a.download + ' · ' + (blob.size / 1048576).toFixed(1) + ' MB';
       show('done'); a.click();
@@ -132,17 +193,21 @@
   // file input, drop
   var input = $('input[type=file]');
   if (input) {
-    input.addEventListener('change', function () { open(input.files[0]); });
+    input.addEventListener('change', function () { if (tool === 'join') openMany(input.files); else open(input.files[0]); });
+    var more = $('input[data-more]'); if (more) more.addEventListener('change', function () { openMany(more.files); more.value = ''; });
     var dz = $('.drop');
     ['dragover', 'dragenter'].forEach(function (e) { dz.addEventListener(e, function (ev) { ev.preventDefault(); dz.classList.add('over'); }); });
     ['dragleave', 'drop'].forEach(function (e) { dz.addEventListener(e, function (ev) { ev.preventDefault(); dz.classList.remove('over'); }); });
-    dz.addEventListener('drop', function (ev) { open(ev.dataTransfer.files[0]); });
+    dz.addEventListener('drop', function (ev) { if (tool === 'join') openMany(ev.dataTransfer.files); else open(ev.dataTransfer.files[0]); });
   }
   root.addEventListener('click', function (e) {
-    var t = e.target.closest('[data-play],[data-save],[data-again],[data-fmt],[data-rec],[data-toggle]'); if (!t) return;
+    var t = e.target.closest('[data-play],[data-save],[data-again],[data-fmt],[data-rec],[data-toggle],[data-pick],[data-del],[data-up]'); if (!t) return;
+    if (t.hasAttribute('data-pick')) { var pk = t.getAttribute('data-pick'); st[pk] = t.getAttribute('data-v'); root.querySelectorAll('[data-pick="' + pk + '"]').forEach(function (b) { b.classList.toggle('on', b === t); }); stop(); return; }
+    if (t.hasAttribute('data-del')) { stop(); parts.splice(+t.getAttribute('data-del'), 1); list(); return; }
+    if (t.hasAttribute('data-up')) { var ix = +t.getAttribute('data-up'); if (ix > 0) { stop(); parts.splice(ix - 1, 0, parts.splice(ix, 1)[0]); list(); } return; }
     if (t.hasAttribute('data-play')) play();
     else if (t.hasAttribute('data-save')) save();
-    else if (t.hasAttribute('data-again')) { stop(); buf = null; if (input) input.value = ''; show('empty'); }
+    else if (t.hasAttribute('data-again')) { stop(); buf = null; parts = []; if (input) input.value = ''; show('empty'); }
     else if (t.hasAttribute('data-fmt')) { st.format = t.getAttribute('data-fmt'); root.querySelectorAll('[data-fmt]').forEach(function (b) { b.classList.toggle('on', b === t); }); }
     else if (t.hasAttribute('data-toggle')) { var k = t.getAttribute('data-toggle'); st[k] = !st[k]; t.classList.toggle('on', st[k]); stop(); }
     else if (t.hasAttribute('data-rec')) rec();
@@ -153,6 +218,7 @@
     if (k === 'end') { st.end = Math.max(v / 1000, st.start + 0.005); e.target.value = st.end * 1000; draw(); }
     if (k === 'gain') st.gain = v / 100;
     if (k === 'rate') st.rate = v / 100;
+    if (k === 'bass' || k === 'mid' || k === 'treble' || k === 'amount') st[k] = v;
     info();
   });
   window.addEventListener('resize', draw);
@@ -199,5 +265,5 @@
     sl.addEventListener('input', function () { bpm = +sl.value; out.textContent = bpm; });
     paint();
   }
-  window.__lab = { open: open, state: st, save: save, result: result, loaded: loaded, ac: ac };
+  window.__lab = { open: open, openMany: openMany, state: st, save: save, result: result, loaded: loaded, ac: ac };
 })();
