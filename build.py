@@ -85,7 +85,7 @@ def cover_media(cover, cls="cv", lazy=True, crop=True):
 SLUGS = {"splitParts": "remove-vocals", "aiVideo": "ai-video-generator", "captions": "auto-captions", "aiSong": "ai-song-generator", "textToSpeech": "text-to-speech", "cleanNoise": "noise-remover", "talkingPhoto": "talking-photo"}
 
 ICON_NAMES = sorted({t[4] for t in TOOLS if not t[4].startswith("svg:")} |
-                    {"search", "arrow_forward", "check_circle", "menu", "auto_awesome", "block", "tune", "4k", "library_music", "cloud_sync", "play_arrow", "language", "devices", "download", "video_call"})
+                    {"search", "arrow_forward", "school", "check_circle", "menu", "auto_awesome", "block", "tune", "4k", "library_music", "cloud_sync", "play_arrow", "language", "devices", "download", "video_call"})
 FONTS = ("https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700&display=swap",
          "https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0&icon_names=" + ",".join(ICON_NAMES) + "&display=block")
 
@@ -123,7 +123,7 @@ def stores():
 def phone(src, alt):
     return f'<div class="phone"><img src="/media/screens/{src}.webp" alt="{html.escape(alt)}" loading="lazy" width="750" height="1624"></div>'
 
-NAV = [("/tools/", "Tools"), ("/models/", "AI models"), ("/#pricing", "Pricing"), ("/faq/", "FAQ"), ("/support/", "Support")]
+NAV = [("/tools/", "Tools"), ("/tutorials/", "Tutorials"), ("/models/", "AI models"), ("/#pricing", "Pricing"), ("/faq/", "FAQ"), ("/support/", "Support")]
 WORD = '<a class="word" href="/"><b>VoxBox</b><small>AI Media Editor</small></a>'
 
 def head(title, desc, path, current=None):
@@ -170,7 +170,7 @@ FOOT = f'''</main>
   <div class="wrap">
     <div class="foot-grid">
       <div>{WORD}<p>AI video and audio editor for iPhone, iPad and Android, by Zaza Media Apps.</p></div>
-      <div><h4>App</h4><a href="/tools/">All tools</a><a href="/models/">AI video models</a><a href="/#pricing">Pro and credits</a><a href="/get">Download</a></div>
+      <div><h4>App</h4><a href="/tools/">All tools</a><a href="/tutorials/">Tutorials</a><a href="/models/">AI video models</a><a href="/#pricing">Pro and credits</a><a href="/get">Download</a></div>
       <div><h4>Help</h4><a href="/faq/">FAQ</a><a href="/support/">Support</a><a href="/press/">Press</a></div>
       <div><h4>Legal</h4><a href="/privacy-policy">Privacy policy</a><a href="/terms-of-use">Terms of use</a><a href="/app-ads.txt">app-ads.txt</a></div>
     </div>
@@ -590,6 +590,8 @@ for slug, tid, title, h1, lead, demo, steps, qa, related in TOOL_PAGES:
     TOOL_HTML[f"{slug}/index.html"] = pg + FOOT
 
 PAGES = {"index.html": home, "tools/index.html": tools, "models/index.html": models, "faq/index.html": faq, "support/index.html": support, "press/index.html": press, **TOOL_HTML}
+import tutorials as _tut
+PAGES.update(_tut.pages(head, FOOT, stores, icon))
 for p, s in PAGES.items():
     full = os.path.join(ROOT, p)
     os.makedirs(os.path.dirname(full), exist_ok=True)

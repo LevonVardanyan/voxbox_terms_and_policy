@@ -1,0 +1,1482 @@
+{
+ "area": "Tools",
+ "intro": "Outside the two editors, VoxBox has tools that each do one job: AI tools that make a video, a voice, a song or a sound for you, and tools that work on your own files. A purple gem means a tool uses credits. A gold star means it needs Pro.",
+ "tutorials": [
+  {
+   "slug": "find-a-tool",
+   "title": "Find the tool you need",
+   "summary": "Three ways to get to a tool: ask in your own words, browse Home, or search the Tools tab.",
+   "steps": [
+    {
+     "screen": "home_fold.png",
+     "title": "Start on Home",
+     "text": "Home shows the Audio Mixer, the Video Editor and picture cards for the AI tools. The line at the top, What do you want to do?, opens Ask. The Tools tab lists every tool.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.5,
+       "y": 0.15,
+       "label": "What do you want to do?"
+      },
+      {
+       "n": 2,
+       "x": 0.225,
+       "y": 0.794,
+       "label": "a tool card"
+      },
+      {
+       "n": 3,
+       "x": 0.86,
+       "y": 0.931,
+       "label": "Tools"
+      }
+     ]
+    },
+    {
+     "screen": "ask_empty.png",
+     "title": "Ask in your own words",
+     "text": "In Ask, type what you want the way you would say it. Or tap one of the examples. Recent shows your last asks, and Clear forgets them.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.44,
+       "y": 0.154,
+       "label": "type here"
+      },
+      {
+       "n": 2,
+       "x": 0.303,
+       "y": 0.281,
+       "label": "an example"
+      },
+      {
+       "n": 3,
+       "x": 0.44,
+       "y": 0.557,
+       "label": "Recent"
+      }
+     ]
+    },
+    {
+     "screen": "ask_typing.png",
+     "title": "Pick a matching tool",
+     "text": "While you type, the tools that match your words show under the box. Tap one to open it. A purple gem means it uses credits, a gold star means Pro. The round arrow sends your ask.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.5,
+       "y": 0.298,
+       "label": "a matching tool"
+      },
+      {
+       "n": 2,
+       "x": 0.893,
+       "y": 0.532,
+       "label": "gold star = Pro"
+      },
+      {
+       "n": 3,
+       "x": 0.883,
+       "y": 0.172,
+       "label": "send"
+      }
+     ]
+    },
+    {
+     "screen": "ask_plan.png",
+     "title": "Follow the plan",
+     "text": "After you send, you get one to three numbered steps with the tool for each and what it costs. Tap a step to open its tool, or Start with step 1. Do it for me lets the app run the steps for you.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.5,
+       "y": 0.337,
+       "label": "a step"
+      },
+      {
+       "n": 2,
+       "x": 0.5,
+       "y": 0.911,
+       "label": "Start with step 1"
+      },
+      {
+       "n": 3,
+       "x": 0.5,
+       "y": 0.837,
+       "label": "Do it for me"
+      }
+     ]
+    },
+    {
+     "screen": "tools.png",
+     "title": "Browse the Tools tab",
+     "text": "The Tools tab lists all tools in groups. Each line has the tool's name and a few words about it. The line under the title explains the gem and the star.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.277,
+       "y": 0.188,
+       "label": "gem = credits, star = Pro"
+      },
+      {
+       "n": 2,
+       "x": 0.5,
+       "y": 0.452,
+       "label": "a tool"
+      }
+     ]
+    },
+    {
+     "screen": "tools_search.png",
+     "title": "Search tools",
+     "text": "Type in Search tools to find a tool. It also finds tools by words people often use: \"voiceover\" finds Text to speech.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.273,
+       "y": 0.24,
+       "label": "Search tools"
+      },
+      {
+       "n": 2,
+       "x": 0.5,
+       "y": 0.363,
+       "label": "the tool found"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "slug": "make-an-ai-video",
+   "title": "Make an AI video",
+   "summary": "Describe a video, add a photo if you want, pick a model and generate. AI video uses credits.",
+   "steps": [
+    {
+     "screen": "plus_open.png",
+     "title": "Open Create with AI",
+     "text": "Tap the round + in the bottom bar, then Create with AI. It needs internet.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.324,
+       "y": 0.626,
+       "label": "Create with AI"
+      }
+     ]
+    },
+    {
+     "screen": "create_video_text.png",
+     "title": "Write the prompt",
+     "text": "With AI video picked at the top, describe your video in the Prompt box, or tap an Idea. Add image is optional: the video then starts from your photo. Without an image you choose the Shape.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.5,
+       "y": 0.292,
+       "label": "Prompt"
+      },
+      {
+       "n": 2,
+       "x": 0.219,
+       "y": 0.367,
+       "label": "Add image"
+      },
+      {
+       "n": 3,
+       "x": 0.109,
+       "y": 0.568,
+       "label": "Shape"
+      }
+     ]
+    },
+    {
+     "screen": "video_gen_image.png",
+     "title": "Say what happens",
+     "text": "With an image, the buttons under What happens write the prompt for you. You can change the text. Tap the small picture to change it, or × to take it off. Add end image is optional.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.169,
+       "y": 0.576,
+       "label": "What happens"
+      },
+      {
+       "n": 2,
+       "x": 0.155,
+       "y": 0.422,
+       "label": "your image"
+      },
+      {
+       "n": 3,
+       "x": 0.448,
+       "y": 0.416,
+       "label": "Add end image"
+      }
+     ]
+    },
+    {
+     "screen": "create_models_sheet.png",
+     "title": "Choose a model",
+     "text": "Tap the pill next to Generate to open Choose a model. Each model says if it makes sound, how long and how sharp its videos can be. Pick Length and Quality; the price follows. Then tap Done.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.209,
+       "y": 0.306,
+       "label": "a model"
+      },
+      {
+       "n": 2,
+       "x": 0.296,
+       "y": 0.403,
+       "label": "Length"
+      },
+      {
+       "n": 3,
+       "x": 0.317,
+       "y": 0.457,
+       "label": "Quality"
+      }
+     ]
+    },
+    {
+     "screen": "create_video_text.png",
+     "title": "Generate",
+     "text": "Tap Generate. The price in credits shows on the button, and it is exactly what you pay. The pill on the left shows the model, the length and the quality.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.752,
+       "y": 0.899,
+       "label": "Generate"
+      },
+      {
+       "n": 2,
+       "x": 0.305,
+       "y": 0.899,
+       "label": "model pill"
+      }
+     ]
+    },
+    {
+     "screen": "create_generating.png",
+     "title": "Wait for the video",
+     "text": "You see how far the video is. You can leave this screen: the video will be in your Library when it is ready. One video is made at a time. The button at the bottom cancels and returns your credits.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.5,
+       "y": 0.169,
+       "label": "progress"
+      },
+      {
+       "n": 2,
+       "x": 0.5,
+       "y": 0.86,
+       "label": "cancel"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "slug": "make-a-talking-photo",
+   "title": "Make a photo talk",
+   "summary": "Talking photo turns a photo of a face and a voice into a video of the photo speaking. It uses credits.",
+   "steps": [
+    {
+     "screen": "nt_talking_photo.png",
+     "title": "Add a photo",
+     "text": "In Create with AI, pick Talking photo at the top. Tap Add a photo. Use one person, face clearly visible, looking at the camera, in good light.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.5,
+       "y": 0.147,
+       "label": "Talking photo"
+      },
+      {
+       "n": 2,
+       "x": 0.5,
+       "y": 0.287,
+       "label": "Add a photo"
+      }
+     ]
+    },
+    {
+     "screen": "nt_talking_photo.png",
+     "title": "Choose what it says",
+     "text": "Write it: type the words, and a voiceover is made from your text first, at its own price. Record or pick: use your own voice or audio you already have.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.265,
+       "y": 0.551,
+       "label": "Write it"
+      },
+      {
+       "n": 2,
+       "x": 0.733,
+       "y": 0.551,
+       "label": "Record or pick"
+      }
+     ]
+    },
+    {
+     "screen": "nt_talking_photo_voice.png",
+     "title": "Check the voice and quality",
+     "text": "Your voice shows under What it says. Tap play to hear it, or Change to pick another. Choose Standard or High quality. The price in credits shows on the Create button.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.631,
+       "y": 0.526,
+       "label": "play"
+      },
+      {
+       "n": 2,
+       "x": 0.152,
+       "y": 0.639,
+       "label": "Quality"
+      },
+      {
+       "n": 3,
+       "x": 0.775,
+       "y": 0.899,
+       "label": "Create"
+      }
+     ]
+    },
+    {
+     "screen": "nt_talking_photo_consent.png",
+     "title": "Confirm whose face it is",
+     "text": "Before the first use, the app asks whose face it is. Use only your own photo or one of someone who agreed. No public figures, no children. The video is marked as made with AI.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.5,
+       "y": 0.833,
+       "label": "I agree"
+      }
+     ]
+    },
+    {
+     "screen": "nt_talking_photo_progress.png",
+     "title": "Wait while it works",
+     "text": "You see Working on it and the percent. You can leave this screen. The result is saved to your Library, even if you close the app.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.5,
+       "y": 0.302,
+       "label": "progress"
+      }
+     ]
+    },
+    {
+     "screen": "nt_result_talking_photo.png",
+     "title": "Save or share the video",
+     "text": "The finished video opens on the result page. Tap Save or Share. Next offers Add captions, which uses credits. The small buttons below open more steps.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.265,
+       "y": 0.667,
+       "label": "Save"
+      },
+      {
+       "n": 2,
+       "x": 0.733,
+       "y": 0.667,
+       "label": "Share"
+      },
+      {
+       "n": 3,
+       "x": 0.5,
+       "y": 0.775,
+       "label": "Add captions"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "slug": "make-an-ai-song",
+   "title": "Make an AI song",
+   "summary": "AI song makes a full song with singing from a short description. It uses credits.",
+   "steps": [
+    {
+     "screen": "nt_song.png",
+     "title": "Describe the song",
+     "text": "In Create with AI, pick AI song at the top. Describe the song in the first box. Inspire me writes a description for you.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.5,
+       "y": 0.147,
+       "label": "AI song"
+      },
+      {
+       "n": 2,
+       "x": 0.5,
+       "y": 0.277,
+       "label": "description"
+      },
+      {
+       "n": 3,
+       "x": 0.215,
+       "y": 0.362,
+       "label": "Inspire me"
+      }
+     ]
+    },
+    {
+     "screen": "nt_song.png",
+     "title": "Add the words",
+     "text": "Type the words under Words, tap Write them for me, or leave the box empty and they are written for you. Don't use an artist's name or a known song's words.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.453,
+       "y": 0.523,
+       "label": "Words"
+      },
+      {
+       "n": 2,
+       "x": 0.271,
+       "y": 0.61,
+       "label": "Write them for me"
+      }
+     ]
+    },
+    {
+     "screen": "kb_song_closed.png",
+     "title": "Language, length, Create",
+     "text": "Choose the Language of the words and a Length: Auto, 1, 2 or 3 min. The song comes out close to that length, not exactly. Tap Create. The price in credits shows on the button.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.181,
+       "y": 0.672,
+       "label": "Language of the words"
+      },
+      {
+       "n": 2,
+       "x": 0.117,
+       "y": 0.765,
+       "label": "Length"
+      },
+      {
+       "n": 3,
+       "x": 0.775,
+       "y": 0.899,
+       "label": "Create"
+      }
+     ]
+    },
+    {
+     "screen": "nt_song_progress.png",
+     "title": "Wait while it works",
+     "text": "You see Working on it and the percent. You can leave this screen. The song is saved to your Library, even if you close the app.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.5,
+       "y": 0.227,
+       "label": "progress"
+      }
+     ]
+    },
+    {
+     "screen": "nt_result_song.png",
+     "title": "Use your song",
+     "text": "The song opens on the result page, with its words under the buttons. Save it, or tap Put it on a video. The small buttons open more steps, such as Trim audio and Karaoke.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.265,
+       "y": 0.414,
+       "label": "Save"
+      },
+      {
+       "n": 2,
+       "x": 0.5,
+       "y": 0.579,
+       "label": "Put it on a video"
+      },
+      {
+       "n": 3,
+       "x": 0.5,
+       "y": 0.844,
+       "label": "Words"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "slug": "make-ai-music",
+   "title": "Make AI music",
+   "summary": "AI music makes background music without singing from a short description. It uses credits.",
+   "steps": [
+    {
+     "screen": "create_music.png",
+     "title": "Describe the music",
+     "text": "In Create with AI, pick AI music at the top. Describe the music you want. It is instrumental, with no singing. Inspire me writes the description for you.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.5,
+       "y": 0.147,
+       "label": "AI music"
+      },
+      {
+       "n": 2,
+       "x": 0.5,
+       "y": 0.277,
+       "label": "description"
+      },
+      {
+       "n": 3,
+       "x": 0.215,
+       "y": 0.362,
+       "label": "Inspire me"
+      }
+     ]
+    },
+    {
+     "screen": "create_music.png",
+     "title": "Pick an idea and a length",
+     "text": "You can tap an Idea, such as Lo-fi or Pop, instead of typing. Then pick the Length. The price is the same for any length.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.117,
+       "y": 0.47,
+       "label": "an Idea"
+      },
+      {
+       "n": 2,
+       "x": 0.133,
+       "y": 0.563,
+       "label": "Length"
+      }
+     ]
+    },
+    {
+     "screen": "create_music.png",
+     "title": "Generate",
+     "text": "Tap Generate. The price in credits shows on the button. The music opens on the result page and is kept in your Library.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.752,
+       "y": 0.899,
+       "label": "Generate"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "slug": "text-to-speech",
+   "title": "Turn text into speech",
+   "summary": "Text to speech reads your words in a voice you pick. It uses credits.",
+   "steps": [
+    {
+     "screen": "create_voiceover.png",
+     "title": "Type the words",
+     "text": "In Create with AI, pick Text to speech at the top. Type the words in the box. The count under the text shows how much of the 5,000-character limit you have used.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.5,
+       "y": 0.147,
+       "label": "Text to speech"
+      },
+      {
+       "n": 2,
+       "x": 0.5,
+       "y": 0.308,
+       "label": "your words"
+      }
+     ]
+    },
+    {
+     "screen": "create_voiceover.png",
+     "title": "Pick the language and a voice",
+     "text": "Choose the Language the text is written in. The voices are then listed for that language. Tap a voice to pick it, and tap its play button to hear it.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.181,
+       "y": 0.509,
+       "label": "Language"
+      },
+      {
+       "n": 2,
+       "x": 0.112,
+       "y": 0.612,
+       "label": "hear the voice"
+      }
+     ]
+    },
+    {
+     "screen": "create_voices_sheet.png",
+     "title": "See all voices",
+     "text": "The full list is called Choose a voice. There are two kinds, Premium and Standard. Each block of the list shows its own price. Tap play to listen, tap a voice to pick it.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.581,
+       "y": 0.286,
+       "label": "Premium / Standard"
+      },
+      {
+       "n": 2,
+       "x": 0.133,
+       "y": 0.485,
+       "label": "play"
+      },
+      {
+       "n": 3,
+       "x": 0.533,
+       "y": 0.397,
+       "label": "the picked voice"
+      }
+     ]
+    },
+    {
+     "screen": "create_voiceover.png",
+     "title": "Add a feeling and generate",
+     "text": "Under Feeling, tap one to put it in the text where the voice should do it. Then tap Generate. The price in credits shows on the button.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.148,
+       "y": 0.716,
+       "label": "Feeling"
+      },
+      {
+       "n": 2,
+       "x": 0.763,
+       "y": 0.895,
+       "label": "Generate"
+      }
+     ]
+    },
+    {
+     "screen": "result_audio.png",
+     "title": "Listen, save, share",
+     "text": "The voiceover opens on the result page. Tap play to listen. Save and Share are under the sound wave. Again makes another one.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.5,
+       "y": 0.195,
+       "label": "play"
+      },
+      {
+       "n": 2,
+       "x": 0.265,
+       "y": 0.499,
+       "label": "Save"
+      },
+      {
+       "n": 3,
+       "x": 0.843,
+       "y": 0.764,
+       "label": "Again"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "slug": "make-an-ai-sound-effect",
+   "title": "Make an AI sound effect",
+   "summary": "AI sound effect makes any short sound from a description. It uses credits.",
+   "steps": [
+    {
+     "screen": "create_sound_effect.png",
+     "title": "Describe the sound",
+     "text": "In Create with AI, pick AI sound effect at the top. Describe any sound: a door, rain, a whoosh. Or tap an Idea.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.748,
+       "y": 0.147,
+       "label": "AI sound effect"
+      },
+      {
+       "n": 2,
+       "x": 0.5,
+       "y": 0.289,
+       "label": "description"
+      },
+      {
+       "n": 3,
+       "x": 0.145,
+       "y": 0.421,
+       "label": "an Idea"
+      }
+     ]
+    },
+    {
+     "screen": "create_sound_effect.png",
+     "title": "Pick the length",
+     "text": "Pick 2, 5 or 10 seconds under Length. The price is per second, so a longer sound costs more.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.3,
+       "y": 0.514,
+       "label": "Length"
+      }
+     ]
+    },
+    {
+     "screen": "create_sound_effect.png",
+     "title": "Generate",
+     "text": "Tap Generate. The price in credits shows on the button. The sound opens on the result page and is kept in your Library.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.752,
+       "y": 0.899,
+       "label": "Generate"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "slug": "remove-vocals-or-split-a-song",
+   "title": "Remove vocals or split a song",
+   "summary": "Audio separator takes the vocals out of a song, or splits the song into its instruments. It uses credits.",
+   "steps": [
+    {
+     "screen": "nt_tools_tab.png",
+     "title": "Open Audio separator",
+     "text": "On the Tools tab, find Audio separator in the Songs group and tap it. The purple gem means it uses credits.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.5,
+       "y": 0.665,
+       "label": "Audio separator"
+      }
+     ]
+    },
+    {
+     "screen": "tool_chooser.png",
+     "title": "Choose a song",
+     "text": "Pick the song. Library holds things you made or saved in the app. This device shows files on your phone. Videos takes the sound out of a video for you.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.136,
+       "y": 0.139,
+       "label": "Library"
+      },
+      {
+       "n": 2,
+       "x": 0.376,
+       "y": 0.139,
+       "label": "This device"
+      },
+      {
+       "n": 3,
+       "x": 0.613,
+       "y": 0.139,
+       "label": "Videos"
+      }
+     ]
+    },
+    {
+     "screen": "tool_audio_separator.png",
+     "title": "Choose what you get and start",
+     "text": "Vocals + music gives the song without vocals, and the vocals alone. 4 parts and 6 parts split it into instruments. The button at the bottom says what it will do; the price in credits shows on it.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.5,
+       "y": 0.401,
+       "label": "Vocals + music"
+      },
+      {
+       "n": 2,
+       "x": 0.5,
+       "y": 0.505,
+       "label": "4 parts (6 parts below)"
+      },
+      {
+       "n": 3,
+       "x": 0.5,
+       "y": 0.911,
+       "label": "Remove vocals"
+      }
+     ]
+    },
+    {
+     "screen": "tool_processing.png",
+     "title": "Wait while it works",
+     "text": "You see the percent. You can leave this screen, but keep the app open: the result is saved to your Library. Stop is shown only while the job can be stopped; stopping returns your credits.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.5,
+       "y": 0.496,
+       "label": "progress"
+      }
+     ]
+    },
+    {
+     "screen": "result_remove_vocals.png",
+     "title": "Listen and save the parts",
+     "text": "Each part has a volume slider and a mute button. The play button plays them together. Save music keeps the song without vocals. Save vocals keeps the voice alone.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.883,
+       "y": 0.165,
+       "label": "play"
+      },
+      {
+       "n": 2,
+       "x": 0.265,
+       "y": 0.416,
+       "label": "Save music"
+      },
+      {
+       "n": 3,
+       "x": 0.733,
+       "y": 0.416,
+       "label": "Save vocals"
+      }
+     ]
+    },
+    {
+     "screen": "result_stems.png",
+     "title": "A 4-part split",
+     "text": "A split into parts looks the same, with one row for each part. Save mix saves what you hear as one file. Save all parts saves each part as its own file. Open in Audio Mixer puts each part on its own track.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.265,
+       "y": 0.564,
+       "label": "Save mix"
+      },
+      {
+       "n": 2,
+       "x": 0.5,
+       "y": 0.781,
+       "label": "Save all parts"
+      },
+      {
+       "n": 3,
+       "x": 0.5,
+       "y": 0.671,
+       "label": "Open in Audio Mixer"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "slug": "remove-noise",
+   "title": "Remove noise from a recording",
+   "summary": "Remove noise takes hiss, hum and room noise out of a voice recording. It uses credits.",
+   "steps": [
+    {
+     "screen": "tool_chooser.png",
+     "title": "Choose the recording",
+     "text": "Open Remove noise from the Tools tab (Voice and speech group). Then pick your recording. Tap the picture of a sound to hear it before you pick. Record now makes a new recording.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.533,
+       "y": 0.567,
+       "label": "a recording"
+      },
+      {
+       "n": 2,
+       "x": 0.133,
+       "y": 0.286,
+       "label": "listen first"
+      },
+      {
+       "n": 3,
+       "x": 0.5,
+       "y": 0.911,
+       "label": "Record now"
+      }
+     ]
+    },
+    {
+     "screen": "tool_clean_noise.png",
+     "title": "Check the file",
+     "text": "Your file shows at the top. Tap it to swap it for another one. Tap the round play button to listen. The tool works on files up to 10 minutes.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.5,
+       "y": 0.232,
+       "label": "your file"
+      },
+      {
+       "n": 2,
+       "x": 0.5,
+       "y": 0.475,
+       "label": "play"
+      }
+     ]
+    },
+    {
+     "screen": "tool_clean_noise.png",
+     "title": "Tap Clean it",
+     "text": "Tap Clean it. The price in credits shows on the button. You get the same recording, cleaner. It cannot be stopped once it has started. The result is saved to your Library.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.5,
+       "y": 0.911,
+       "label": "Clean it"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "slug": "isolate-voice",
+   "title": "Keep only the voice",
+   "summary": "Isolate voice keeps the voice of a recording and takes out music and background sound. It uses credits.",
+   "steps": [
+    {
+     "screen": "ask_typing.png",
+     "title": "Open Isolate voice",
+     "text": "Find Isolate voice on the Tools tab (Voice and speech group), or type \"voice\" in Ask and tap it in the list. Then pick your file.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.5,
+       "y": 0.451,
+       "label": "Isolate voice"
+      }
+     ]
+    },
+    {
+     "screen": "tool_voice_only.png",
+     "title": "See what you get",
+     "text": "Your file shows at the top. Tap play to listen. Under You get: the voice without music or background, and everything else as a second file.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.5,
+       "y": 0.501,
+       "label": "play"
+      },
+      {
+       "n": 2,
+       "x": 0.5,
+       "y": 0.637,
+       "label": "You get"
+      }
+     ]
+    },
+    {
+     "screen": "tool_voice_only.png",
+     "title": "Tap Keep only the voice",
+     "text": "Tap Keep only the voice. The price in credits shows on the button. You can leave this screen while it works. Keep the app open: the result is saved to your Library.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.5,
+       "y": 0.911,
+       "label": "Keep only the voice"
+      }
+     ]
+    },
+    {
+     "screen": "result_voice_only.png",
+     "title": "Save the voice",
+     "text": "The result has two parts, each with a volume slider and a mute button. Save vocals keeps the voice. Save music keeps the rest.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.265,
+       "y": 0.416,
+       "label": "Save vocals"
+      },
+      {
+       "n": 2,
+       "x": 0.733,
+       "y": 0.416,
+       "label": "Save music"
+      },
+      {
+       "n": 3,
+       "x": 0.883,
+       "y": 0.165,
+       "label": "play"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "slug": "speech-to-text",
+   "title": "Turn speech into text",
+   "summary": "Speech to text writes down what is said in a recording. It uses credits.",
+   "steps": [
+    {
+     "screen": "tool_stt.png",
+     "title": "Choose the part to use",
+     "text": "Open Speech to text and pick a file. Drag the two handles on the sound wave to use only a part. Or tap Record something to transcribe to record on the spot.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.085,
+       "y": 0.369,
+       "label": "start handle"
+      },
+      {
+       "n": 2,
+       "x": 0.915,
+       "y": 0.369,
+       "label": "end handle"
+      },
+      {
+       "n": 3,
+       "x": 0.5,
+       "y": 0.766,
+       "label": "Record something to transcribe"
+      }
+     ]
+    },
+    {
+     "screen": "tool_stt.png",
+     "title": "Set the languages",
+     "text": "Under Spoken language, pick the language or leave it on Detect. Under Translate to, pick a language if you want a translation. More opens the full list.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.132,
+       "y": 0.606,
+       "label": "Spoken language"
+      },
+      {
+       "n": 2,
+       "x": 0.103,
+       "y": 0.698,
+       "label": "Translate to"
+      },
+      {
+       "n": 3,
+       "x": 0.863,
+       "y": 0.698,
+       "label": "More"
+      }
+     ]
+    },
+    {
+     "screen": "tool_stt.png",
+     "title": "Tap Transcribe",
+     "text": "Tap Transcribe. The price in credits shows on the button. Only the part between the handles is used. It cannot be stopped once it has started.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.5,
+       "y": 0.911,
+       "label": "Transcribe"
+      }
+     ]
+    },
+    {
+     "screen": "result_text.png",
+     "title": "Use the text",
+     "text": "The text opens on the result page. Copy and Share are under it. Speak it turns the words into a voiceover. Translate saves a new text. Edit text lets you change the words.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.265,
+       "y": 0.688,
+       "label": "Copy"
+      },
+      {
+       "n": 2,
+       "x": 0.5,
+       "y": 0.785,
+       "label": "Speak it"
+      },
+      {
+       "n": 3,
+       "x": 0.728,
+       "y": 0.884,
+       "label": "Edit text"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "slug": "record-your-voice",
+   "title": "Record your voice",
+   "summary": "Voice recorder records your voice or any sound with the microphone. It is free.",
+   "steps": [
+    {
+     "screen": "tool_recorder.png",
+     "title": "Tap the red button",
+     "text": "Open Voice recorder and tap the red button to start. The sliders icon at the top right opens the recording settings, such as the format.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.5,
+       "y": 0.887,
+       "label": "record"
+      },
+      {
+       "n": 2,
+       "x": 0.92,
+       "y": 0.086,
+       "label": "settings"
+      }
+     ]
+    },
+    {
+     "screen": "tool_recording.png",
+     "title": "Pause, stop or throw away",
+     "text": "While recording you can pause, stop, or throw the take away. Stop saves the recording at once and opens it with what to do next.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.255,
+       "y": 0.887,
+       "label": "pause"
+      },
+      {
+       "n": 2,
+       "x": 0.5,
+       "y": 0.887,
+       "label": "stop and save"
+      },
+      {
+       "n": 3,
+       "x": 0.745,
+       "y": 0.887,
+       "label": "throw away"
+      }
+     ]
+    },
+    {
+     "screen": "tool_recorder_list.png",
+     "title": "Find your recordings",
+     "text": "Your earlier recordings are listed under Recordings. Tap play to listen right there. Each one has a share button and a three-dots menu. Tap the row to open it.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.133,
+       "y": 0.443,
+       "label": "play"
+      },
+      {
+       "n": 2,
+       "x": 0.792,
+       "y": 0.443,
+       "label": "share"
+      },
+      {
+       "n": 3,
+       "x": 0.888,
+       "y": 0.443,
+       "label": "menu"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "slug": "quick-edits-trim-volume-speed",
+   "title": "Trim a file, change its volume or speed",
+   "summary": "Trim audio, Change volume and Change speed each do one edit on a sound file and save a new file. They are free.",
+   "steps": [
+    {
+     "screen": "tool_chooser.png",
+     "title": "Open the tool and pick a file",
+     "text": "Open Trim audio, Change volume or Change speed from the Tools tab (Edit audio group). Pick a file from Library, This device or Videos. You can search by name.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.5,
+       "y": 0.202,
+       "label": "Search"
+      },
+      {
+       "n": 2,
+       "x": 0.533,
+       "y": 0.567,
+       "label": "a file"
+      }
+     ]
+    },
+    {
+     "screen": "tool_cut.png",
+     "title": "Trim audio",
+     "text": "Drag the two handles on the sound wave, or nudge Start and End with − and +. Choose Keep the selection or Remove the selection. New length shows how long the result will be.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.085,
+       "y": 0.369,
+       "label": "a handle"
+      },
+      {
+       "n": 2,
+       "x": 0.276,
+       "y": 0.581,
+       "label": "Keep / Remove the selection"
+      },
+      {
+       "n": 3,
+       "x": 0.5,
+       "y": 0.815,
+       "label": "New length"
+      }
+     ]
+    },
+    {
+     "screen": "tool_volume.png",
+     "title": "Change volume",
+     "text": "Move the Volume slider, or use − and +. The Level line says in words how loud it will be. Fade In lets the sound start softly. Tap play to hear the change.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.5,
+       "y": 0.629,
+       "label": "Volume"
+      },
+      {
+       "n": 2,
+       "x": 0.5,
+       "y": 0.701,
+       "label": "Level"
+      },
+      {
+       "n": 3,
+       "x": 0.219,
+       "y": 0.818,
+       "label": "Fade In"
+      }
+     ]
+    },
+    {
+     "screen": "tool_speed.png",
+     "title": "Change speed",
+     "text": "Move the Speed slider or tap a quick chip. Speed does not change how high the sound is; Pitch does. New length shows how long the result will be.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.372,
+       "y": 0.655,
+       "label": "Speed"
+      },
+      {
+       "n": 2,
+       "x": 0.599,
+       "y": 0.719,
+       "label": "a quick chip"
+      },
+      {
+       "n": 3,
+       "x": 0.5,
+       "y": 0.853,
+       "label": "Pitch"
+      }
+     ]
+    },
+    {
+     "screen": "tool_save_sheet.png",
+     "title": "Save",
+     "text": "Tap Save in the tool and a sheet slides up. Type a name and pick Compact, Standard or High (High needs Pro). Tap Save. The file opens on the result page and is in your Library.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.5,
+       "y": 0.589,
+       "label": "Name"
+      },
+      {
+       "n": 2,
+       "x": 0.5,
+       "y": 0.724,
+       "label": "Quality"
+      },
+      {
+       "n": 3,
+       "x": 0.5,
+       "y": 0.906,
+       "label": "Save"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "slug": "find-and-use-your-results",
+   "title": "Find and use what you made",
+   "summary": "Everything you make, save or record is in the Library, and every item opens on a result page with next steps.",
+   "steps": [
+    {
+     "screen": "library.png",
+     "title": "Open the Library",
+     "text": "Tap Library in the bottom bar. It holds your finished files: AI videos, voiceovers, music, split songs, texts and recordings. Search finds an item by name. The chips narrow the list.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.677,
+       "y": 0.931,
+       "label": "Library"
+      },
+      {
+       "n": 2,
+       "x": 0.331,
+       "y": 0.238,
+       "label": "Search"
+      },
+      {
+       "n": 3,
+       "x": 0.455,
+       "y": 0.298,
+       "label": "chips"
+      }
+     ]
+    },
+    {
+     "screen": "library.png",
+     "title": "Sort, select, open",
+     "text": "The round button sorts the list. Select lets you tick several items to share or delete them together. Tap an item to open it, or tap its three dots for a menu.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.701,
+       "y": 0.238,
+       "label": "sort"
+      },
+      {
+       "n": 2,
+       "x": 0.869,
+       "y": 0.238,
+       "label": "Select"
+      },
+      {
+       "n": 3,
+       "x": 0.888,
+       "y": 0.467,
+       "label": "three dots"
+      }
+     ]
+    },
+    {
+     "screen": "result_item_menu_list.png",
+     "title": "The item menu",
+     "text": "From the menu you can Open or Share an item, Rename it, see its Details, Report it (things the AI made) or Delete it. Set as ringtone is for sounds, on Android only.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.2,
+       "y": 0.506,
+       "label": "Open"
+      },
+      {
+       "n": 2,
+       "x": 0.229,
+       "y": 0.706,
+       "label": "Rename"
+      },
+      {
+       "n": 3,
+       "x": 0.211,
+       "y": 0.905,
+       "label": "Delete"
+      }
+     ]
+    },
+    {
+     "screen": "result_audio.png",
+     "title": "The result page",
+     "text": "An item opens on the result page. A sound shows a play button and its sound wave; tap or drag on the wave to jump to another moment. Save and Share are under it.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.5,
+       "y": 0.195,
+       "label": "play"
+      },
+      {
+       "n": 2,
+       "x": 0.5,
+       "y": 0.397,
+       "label": "sound wave"
+      },
+      {
+       "n": 3,
+       "x": 0.733,
+       "y": 0.499,
+       "label": "Share"
+      }
+     ]
+    },
+    {
+     "screen": "result_audio.png",
+     "title": "Take the next step",
+     "text": "Next suggests one step: here Put it on a video, where you pick your clips and the sound plays over them. The small buttons open the sound in the Audio Mixer, Trim audio or Remove noise.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.5,
+       "y": 0.664,
+       "label": "Put it on a video"
+      },
+      {
+       "n": 2,
+       "x": 0.157,
+       "y": 0.764,
+       "label": "Audio Mixer"
+      },
+      {
+       "n": 3,
+       "x": 0.385,
+       "y": 0.764,
+       "label": "Trim audio"
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "unsure": [
+  "Names: the guide's Create section says the chips are Video / Voiceover / Music / Sound effect; the screenshots show AI video / Text to speech / AI music / AI sound effect (plus Talking photo and AI song). The screenshot names are used.",
+  "Home: the guide calls the picture-card row 'AI tools'; home_fold.png shows the heading 'Create with AI'. The text avoids naming the heading.",
+  "home_full.png (750x2400), tools_full.png (750x2200) and home_short_group_open.png (750x3000) are not 750x1624, so they were not used. Because of that there is no step that shows the Voice and speech or Edit audio groups on the Tools tab, or the All tools tiles on Home; those entry points are described in words only (from the guide).",
+  "result_video.png shows \"Couldn't open this file\" instead of a video, so it was not used. The AI video tutorial ends on the progress screen; there is no step for the finished AI video (Continue / Again / Video Editor buttons).",
+  "AI video, 'Choose a model' step: the screenshot is the open sheet; the pill that opens it is marked in the next step (create_video_text.png), not on the sheet itself. The Done button on the sheet is mentioned but not marked.",
+  "AI video progress: the guide has two statements (\"You can leave this screen or close the app\" on the screenshot vs \"Keep the app open until it is done\" in one guide paragraph). The screenshot wording was used.",
+  "Talking photo: the exact moment the 'Whose face is it?' sheet appears (after adding the photo or after tapping Create) is not stated; the step only says 'before the first use'. nt_talking_photo_voice.png shows the Create button greyed out because no photo is added in that screenshot.",
+  "Talking photo progress and result screenshots use the name 'Trailer voice' (the name of the voice file), which may look odd as a video title.",
+  "AI song result (nt_result_song.png): the play button is cut off at the top of the screenshot, so it is not marked. 'Set as ringtone' on result pages is Android only (guide).",
+  "Text to speech: the guide says the full voice list opens with 'All voices', but that button is not visible in create_voiceover.png (the voice row scrolls sideways), so the step does not say how to open the list and has no marker for it.",
+  "Text to speech result: result_audio.png is a Text to speech item ('Trailer voice · Brian'), while the create screenshot has the voice Rachel picked. Same tool, different sample data.",
+  "Audio separator: tool_processing.png shows a different file length (3:08) than tool_audio_separator.png (0:24), and the title 'Taking out the voice'. Same tool, different sample data.",
+  "Audio separator: 'Try with a sample song' from the guide is not visible in tool_chooser.png, so it was left out.",
+  "Remove noise: the page title and Tools-tab name is 'Remove noise', the button is 'Clean it'; the guide still calls the tool 'Clean noise'. There is no screenshot of a Remove noise result, so the tutorial stops at the button. The sample file in the screenshot is a song ('Summer song final.wav'), not a voice recording.",
+  "Isolate voice result (result_voice_only.png): the two rows are labelled Vocals and Music and the buttons Save vocals / Save music; the text follows the screenshot.",
+  "Speech to text, Remove noise, Isolate voice, quick edits: the first step ('open it from the Tools tab, pick a file') has no screenshot of the Tools-tab row itself; tool_chooser.png (generic file picker) or ask_typing.png is used instead.",
+  "Voice recorder: no screenshot of the result page for a recording was used; 'opens it with what to do next' follows the text on tool_recording.png. 'It is free' comes from guide section 14.5 (Recorder free for everyone) and the missing gem/star on its row.",
+  "Quick edits: Convert audio (Converter), Video to MP3, Reverse audio, Equalizer, Audio effects and Voice effects are not covered. There is no Converter screenshot; tool_reverse / tool_equalizer / tool_effects / tool_voice_fx were not opened. 'They are free' for Trim / volume / speed comes from guide 14.5; saving in High quality needs Pro (star on the save sheet).",
+  "Quick edits: the 'Search' marker on tool_chooser.png points at the search box of the file picker.",
+  "Library: result_item_menu_list.png shows the menu alone on a black background (no Library behind it).",
+  "Ask: 'Do it for me' and the 'Before we start' sheet (ask_run_sheet.png and the ask_run_* screens) were not opened and are covered by one sentence only.",
+  "Not covered because they were outside the suggested list or their screenshots were not opened: Karaoke, AI voice changer, Translate video, AI video sound, Auto captions, Video collage, the credit store and the 'not enough credits' sheet."
+ ]
+}
