@@ -17,6 +17,10 @@ server's lib/video_catalog.js. Keep them in sync.
 import os, html, json
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
+import hashlib
+def ver(name):
+    """File URL with its content hash, so browsers and the CDN never pair new pages with an old cached copy."""
+    return f"/{name}?v=" + hashlib.md5(open(os.path.join(ROOT, name), "rb").read()).hexdigest()[:8]
 PLAY = "https://play.google.com/store/apps/details?id=com.zaza.beatbox"
 IOS = "https://apps.apple.com/app/voxbox-ai-video-audio-editor/id6758082200"
 MAIL = "development@zazavoxbox.com"
@@ -132,7 +136,7 @@ def head(title, desc, path, current=None):
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="{FONTS[0]}">
 <link rel="stylesheet" href="{FONTS[1]}">
-<link rel="stylesheet" href="/styles.css">
+<link rel="stylesheet" href="{ver("styles.css")}">
 </head>
 <body>
 <header class="top">
@@ -160,7 +164,7 @@ FOOT = f'''</main>
 </footer>
 <a class="float-get" data-get href="/#download"><img src="/media/icon-256.png" alt=""><span>VoxBox<small>Free on iPhone and Android</small></span><span class="btn btn-grad">Get</span></a>
 <script>window.TOOLS = {json.dumps([{"id": t[0], "n": t[1], "l": t[2], "i": t[4], "k": t[6], "w": t[7]} for t in TOOLS])};</script>
-<script src="/site.js" defer></script>
+<script src="{ver("site.js")}" defer></script>
 </body>
 </html>
 '''
@@ -359,7 +363,7 @@ home += f'''
   </div>
 </section>
 <script>window.CAP_WORDS = {json.dumps(CAP_WORDS)};</script>
-<script src="/demo.js" defer></script>
+<script src="{ver("demo.js")}" defer></script>
 '''
 home += FOOT
 
@@ -566,7 +570,7 @@ for slug, tid, title, h1, lead, demo, steps, qa, related in TOOL_PAGES:
 <section style="padding-top:0"><div class="wrap"><div class="sec-head"><h2 class="sec-title">Questions</h2></div><div class="faq" style="margin:0">{"".join(f"<details><summary>{q}</summary><p>{a}</p></details>" for q, a in qa)}</div></div></section>
 <section style="padding-top:0"><div class="wrap"><div class="group-head">Goes well with</div><div class="rows" style="max-width:640px">{"".join(tool_row(r) for r in related)}</div></div></section>
 <section style="padding-top:0"><div class="wrap"><div class="cta rv"><img class="app-icon" src="/media/icon-256.png" alt=""><h2 class="sec-title">Try it in VoxBox</h2><p class="lead">Free on the App Store and Google Play.</p>{stores()}</div></div></section>
-{"<script>window.CAP_WORDS = " + json.dumps(CAP_WORDS) + ";</script>" if tid == "captions" else ""}<script src="/demo.js" defer></script>
+{"<script>window.CAP_WORDS = " + json.dumps(CAP_WORDS) + ";</script>" if tid == "captions" else ""}<script src="{ver("demo.js")}" defer></script>
 '''
     TOOL_HTML[f"{slug}/index.html"] = pg + FOOT
 
