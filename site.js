@@ -103,6 +103,7 @@
       cur = (k + items.length) % items.length;
       items.forEach(function (s, i) { s.classList.toggle('on', i === cur); s.setAttribute('aria-hidden', i !== cur); s.tabIndex = i === cur ? 0 : -1; });
       $$('button', dots).forEach(function (b, i) { b.classList.toggle('on', i === cur); });
+      if (window.__syncLoops) window.__syncLoops();
     }
     show(0);
     var x0 = null, y0 = 0, moved = false;
@@ -115,6 +116,27 @@
     slides.addEventListener('click', function (e) { if (moved) { e.preventDefault(); moved = false; } }, true);
     if (!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches))
       setInterval(function () { if (auto && !document.hidden) show(cur + 1); }, 5000);
+  }
+
+  // Cover loops: load and play only while on screen (and, in the banner, only the shown slide).
+  var loops = $$('video.loop');
+  if (loops.length && 'IntersectionObserver' in window && !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) {
+    var seen = [];
+    function sync(v) {
+      var sl = v.closest('.slide'), want = seen.indexOf(v) >= 0 && (!sl || sl.classList.contains('on'));
+      if (want) { if (!v.src) { v.src = v.getAttribute('data-src'); } var p = v.play(); if (p && p.catch) p.catch(function () {}); }
+      else if (!v.paused) v.pause();
+    }
+    var vo = new IntersectionObserver(function (es) {
+      es.forEach(function (e) {
+        var i = seen.indexOf(e.target);
+        if (e.isIntersecting && i < 0) seen.push(e.target);
+        if (!e.isIntersecting && i >= 0) seen.splice(i, 1);
+        sync(e.target);
+      });
+    }, { rootMargin: '80px', threshold: 0.25 });
+    loops.forEach(function (v) { v.muted = true; v.addEventListener('playing', function () { v.classList.add('playing'); }); vo.observe(v); });
+    window.__syncLoops = function () { loops.forEach(sync); };
   }
 
   // Reveal on scroll.

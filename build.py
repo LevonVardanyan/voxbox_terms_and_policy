@@ -67,6 +67,21 @@ TOOLS = [
 ]
 GROUPS = [("create", "Create with AI"), ("songs", "Songs"), ("voice", "Voice and speech"), ("video", "Video"), ("edit", "Edit audio")]
 T = {t[0]: t for t in TOOLS}
+# NlTool.coverSubjectX: where the subject is in each 16:9 cover, so a tall card crops to it like the app.
+SUBJECT_X = {"captions": .40, "change_voice": .55, "clean_noise": .72, "collage": .5, "cut": .5, "dub_video": .7, "karaoke": .6, "music": .55,
+             "photo_to_video": .7, "record": .72, "remove_vocals": .55, "song": .68, "sound_effect": .85, "speech_to_text": .57, "talking_photo": .75,
+             "video_sound": .75, "voice_only": .72, "voiceover": .78, "volume": .42, "split_parts": .5}
+LOOPS = {"photo_to_video", "talking_photo", "song", "music", "voiceover", "sound_effect", "remove_vocals", "collage", "captions"}
+def cover_pos(cover):
+    """CSS object-position that reproduces NlTool.coverAlignment (subject centred in a 3:4 crop)."""
+    f = SUBJECT_X.get(cover, .5); visible = 0.75 / (16 / 9)
+    x = max(-1.0, min(1.0, 2 * (f - visible / 2) / (1 - visible) - 1))
+    return f"{(x + 1) * 50:.0f}% 50%"
+def cover_media(cover, cls="cv", lazy=True, crop=True):
+    pos = f' style="object-position:{cover_pos(cover)}"' if crop else ""
+    img = f'<img class="{cls}" src="/media/tools/{cover}.webp" alt=""{" loading=lazy" if lazy else ""}{pos}>'
+    vid = f'<video class="{cls} loop" muted loop playsinline preload="none" data-src="/media/tools/{cover}.mp4" aria-hidden="true"{pos}></video>' if cover in LOOPS else ""
+    return img + vid
 SLUGS = {"splitParts": "remove-vocals", "aiVideo": "ai-video-generator", "captions": "auto-captions", "aiSong": "ai-song-generator", "textToSpeech": "text-to-speech", "cleanNoise": "noise-remover", "talkingPhoto": "talking-photo"}
 
 ICON_NAMES = sorted({t[4] for t in TOOLS if not t[4].startswith("svg:")} |
@@ -96,7 +111,7 @@ def pic_card(tid, href="/tools/"):
     _, name, line, _, _, cover, kind, _ = T[tid]
     href = f"/{SLUGS[tid]}/" if tid in SLUGS else href
     gem = '<img class="gemc" src="/icons/credit.svg" alt="Uses credits">' if kind == "ai" else ""
-    return (f'<a class="pic rv" href="{href}"><img class="cv" src="/media/tools/{cover}.webp" alt="" loading="lazy">{gem}'
+    return (f'<a class="pic rv" href="{href}">{cover_media(cover)}{gem}'
             f'<span class="pt"><b>{name}</b><span>{line}</span></span></a>')
 
 def stores():
@@ -216,10 +231,10 @@ home += f'''
   <div class="wrap">
     <div class="banner rv">
       <div class="slides">
-        <a class="slide" href="/ai-video-generator/"><img src="/media/tools/photo_to_video.webp" alt=""><span class="cap"><b>AI video</b><span>Write a prompt, add a photo if you want</span></span><span class="go"><span class="ms">arrow_forward</span></span></a>
-        <a class="slide" href="/remove-vocals/"><img src="/media/tools/remove_vocals.webp" alt="" loading="lazy"><span class="cap"><b>Remove vocals</b><span>Music without the singer — or split a song into instruments</span></span><span class="go"><span class="ms">arrow_forward</span></span></a>
-        <a class="slide" href="/tools/#collage"><img src="/media/tools/collage.webp" alt="" loading="lazy"><span class="badge-new">New</span><span class="cap"><b>Video collage</b><span>Put several videos and photos in one frame</span></span><span class="go"><span class="ms">arrow_forward</span></span></a>
-        <a class="slide" href="/auto-captions/"><img src="/media/tools/captions.webp" alt="" loading="lazy"><span class="cap"><b>Auto captions</b><span>Put the spoken words on a video</span></span><span class="go"><span class="ms">arrow_forward</span></span></a>
+        <a class="slide" href="/ai-video-generator/">{cover_media("photo_to_video", cls="sv", lazy=False)}<span class="cap"><b>AI video</b><span>Write a prompt, add a photo if you want</span></span><span class="go"><span class="ms">arrow_forward</span></span></a>
+        <a class="slide" href="/remove-vocals/">{cover_media("remove_vocals", cls="sv", lazy=True)}<span class="cap"><b>Remove vocals</b><span>Music without the singer — or split a song into instruments</span></span><span class="go"><span class="ms">arrow_forward</span></span></a>
+        <a class="slide" href="/tools/#collage">{cover_media("collage", cls="sv", lazy=True)}<span class="badge-new">New</span><span class="cap"><b>Video collage</b><span>Put several videos and photos in one frame</span></span><span class="go"><span class="ms">arrow_forward</span></span></a>
+        <a class="slide" href="/auto-captions/">{cover_media("captions", cls="sv", lazy=True)}<span class="cap"><b>Auto captions</b><span>Put the spoken words on a video</span></span><span class="go"><span class="ms">arrow_forward</span></span></a>
       </div>
     </div>
     <div class="dots"></div>

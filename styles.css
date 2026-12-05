@@ -373,3 +373,9 @@ a.row:hover { background: var(--raised); color: var(--white); }
 .hero-grid > *, .demo-grid > *, .vdemo-grid > *, .groups > *, .split > *, .plans > *, .cards > *, .editors > *, .demo-top, .track { min-width: 0; }
 .stepn { display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--raised); font-weight: 700; font-size: 14px; margin-bottom: 12px; }
 a.kicker:hover { color: #8fd0f2; }
+
+/* Cover loops (the app's Home plays them): picture under, video fades in once it plays */
+.pic video.cv, .slide video.sv { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .4s; }
+.pic video.playing, .slide video.playing { opacity: 1; }
+.slide img.sv { width: 100%; height: 100%; object-fit: cover; }
+.float-get .btn { flex: none; }
