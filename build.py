@@ -102,22 +102,119 @@ LANGS = ["English", "Español", "Français", "Deutsch", "Italiano", "Português"
          "Türkçe", "العربية", "فارسی", "हिन्दी", "Bahasa Indonesia", "Tiếng Việt", "ไทย", "日本語", "한국어", "简体中文", "繁體中文"]
 
 # ─────────────────────────────── Home ───────────────────────────────
+CAP_WORDS = __import__("json").load(open(os.path.join(ROOT, "media/demo/captions_words.json")))
+PLAY_ICON = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>'
+
+def demo_audio(id_, tracks, modes, title, lead, input_html="", note=""):
+    """A real-result audio player. tracks: {key: src}; modes: [(label, [keys on])]."""
+    aud = "".join(f'<audio preload="none" data-k="{k}" src="/media/demo/{s}"></audio>' for k, s in tracks.items())
+    btns = "".join(f'<button class="mode{" on" if i == 0 else ""}" data-on="{",".join(on)}">{lbl}</button>' for i, (lbl, on) in enumerate(modes))
+    return (f'<div class="demo rv" id="{id_}" data-player>{aud}'
+            f'<div class="demo-top"><h3>{title}</h3><p>{lead}</p>{input_html}</div>'
+            f'<div class="player"><button class="play" aria-label="Play">{PLAY_ICON}</button>'
+            f'<div class="track"><div class="bar"><i></i></div>{f'<div class="modes">{btns}</div>' if len(modes) > 1 else ''}</div></div>'
+            f'{f"<p class=small>{note}</p>" if note else ""}</div>')
+
 home = head("VoxBox — AI Video & Audio Editor for iPhone and Android",
-            "Make videos, songs and voiceovers with AI, remove vocals, add captions, and edit audio and video in one app. VoxBox for iPhone, iPad and Android.",
+            "VoxBox is one app to make videos, songs and voiceovers with AI, remove vocals and noise, add captions, and edit audio and video. Free for iPhone, iPad and Android.",
             "/")
 home += f'''
 <section class="hero">
   <div class="wrap hero-grid">
     <div>
       <span class="eyebrow">AI video &amp; audio editor</span>
-      <h1>Make it with AI.<br><span class="grad-text">Finish it yourself.</span></h1>
-      <p class="lead">VoxBox puts AI video, songs, voiceovers and smart audio tools next to a real multitrack mixer and video editor — so you go from an idea to a finished clip in one app.</p>
+      <h1>Make videos, songs and voices <span class="grad-text">with AI.</span></h1>
+      <p class="lead">VoxBox is one app for everything you hear and see: create with AI, fix your recordings, and finish your clip in a real audio and video editor.</p>
+      <div class="hero-chips">
+        <span>AI video</span><span>AI songs</span><span>Text to speech</span><span>Remove vocals</span><span>Auto captions</span><span>Remove noise</span><span>Video editor</span><span>Audio mixer</span>
+      </div>
       {stores()}
-      <div class="hero-meta"><span><b>iPhone, iPad</b> &amp; <b>Android</b></span><span><b>21</b> languages</span><span><b>Free</b> to download</span></div>
+      <div class="proof">
+        <div><b>1M+</b><span>downloads on Google Play</span></div>
+        <div><b>30+</b><span>tools in one app</span></div>
+        <div><b>21</b><span>languages</span></div>
+      </div>
     </div>
     <div class="hero-phones" aria-hidden="true">
       {phone("home", "VoxBox Home screen", "p1")}
       {phone("create_video", "Create with AI screen", "p2")}
+    </div>
+  </div>
+</section>
+
+<section class="band" id="what">
+  <div class="wrap">
+    <div class="sec-head center rv">
+      <span class="eyebrow">What is VoxBox?</span>
+      <h2>Three apps in one</h2>
+      <p class="lead">Most people need a video app, an AI app and a sound app. VoxBox is all three, and they work together.</p>
+    </div>
+    <div class="pillars">
+      <div class="pillar rv"><img src="/media/tools/photo_to_video.jpg" alt="" loading="lazy"><div><span class="num">1</span><h3>Create with AI</h3><p>Type an idea and get a video, a song with singing, background music, a voiceover or a sound effect. Make a photo talk or move.</p></div></div>
+      <div class="pillar rv"><img src="/media/tools/remove_vocals.jpg" alt="" loading="lazy"><div><span class="num">2</span><h3>Fix and transform</h3><p>Remove vocals from any song, clean noise from your voice, put captions on a video, change a voice, dub a video into another language.</p></div></div>
+      <div class="pillar rv"><img src="/media/tools/cut.jpg" alt="" loading="lazy"><div><span class="num">3</span><h3>Edit it yourself</h3><p>A multitrack Audio Mixer and a full Video Editor. Every AI result opens there, ready to cut, mix, add text and export.</p></div></div>
+    </div>
+  </div>
+</section>
+
+<section id="demos">
+  <div class="wrap">
+    <div class="sec-head rv">
+      <span class="eyebrow">Don’t take our word for it</span>
+      <h2>Hear it. Watch it. These are real results.</h2>
+      <p class="lead">Everything below came out of VoxBox’s own tools, unedited. Press play.</p>
+    </div>
+
+    <div class="demo-grid">
+      {demo_audio("d-vocals", {"v": "rv_vocals.m4a", "m": "rv_music.m4a"},
+                  [("Full song", ["v", "m"]), ("Without vocals", ["m"]), ("Vocals only", ["v"])],
+                  "Remove vocals", "One song in, two files out: the music without the singer, and the voice alone. Switch while it plays.")}
+      {demo_audio("d-split", {"v": "sp_vocals.m4a", "d": "sp_drums.m4a", "b": "sp_bass.m4a", "o": "sp_other.m4a"},
+                  [("All", ["v", "d", "b", "o"]), ("Vocals", ["v"]), ("Drums", ["d"]), ("Bass", ["b"]), ("Other", ["o"])],
+                  "Split a song into instruments", "The same song split into 4 parts. Play just the drums for practice, or the bass to learn the line.")}
+      {demo_audio("d-noise", {"a": "noise_before.m4a", "b": "noise_after.m4a"},
+                  [("Before", ["a"]), ("After", ["b"])],
+                  "Remove noise", "A voice recording with hiss and electrical hum, then the same recording after one tap.")}
+      {demo_audio("d-song", {"s": "song.m4a"}, [("Play", ["s"])],
+                  "AI song", "Written, sung and produced by AI from one sentence:",
+                  '<blockquote>“Warm acoustic folk-pop song about a lighthouse keeper watching the sunset over the sea, gentle guitar, soft drums, hopeful female vocal”</blockquote>')}
+      {demo_audio("d-tts", {"t": "voiceover.m4a"}, [("Play", ["t"])],
+                  "Text to speech", "You type it, a natural voice says it:",
+                  '<blockquote>“Hi! I’m a photo, and now I can talk. Type any words and I’ll say them.”</blockquote>')}
+    </div>
+
+    <div class="vdemo-grid">
+      <div class="vdemo rv">
+        <div class="vd-media"><video controls playsinline preload="none" poster="/media/demo/talking_photo_poster.jpg" src="/media/demo/talking_photo.mp4"></video></div>
+        <div class="vd-body"><h3>Talking photo</h3><p>One photo + the voice above = a person who speaks your words, lips and all.</p>
+          <div class="io"><img src="/media/demo/presenter_in.jpg" alt="The input photo" loading="lazy"><span>Input: a single photo</span></div></div>
+      </div>
+      <div class="vdemo rv">
+        <div class="vd-media"><video controls playsinline preload="none" poster="/media/demo/photo_to_video_poster.jpg" src="/media/demo/photo_to_video.mp4"></video></div>
+        <div class="vd-body"><h3>Photo to video</h3><p>A still picture becomes a moving shot: waves break, the lamp sweeps, gulls glide.</p>
+          <div class="io"><img src="/media/demo/lighthouse_in.jpg" alt="The input picture" loading="lazy"><span>Input: a still picture</span></div></div>
+      </div>
+      <div class="vdemo rv">
+        <div class="vd-media cap-wrap"><video id="capvid" controls playsinline preload="none" poster="/media/demo/captions_poster.jpg" src="/media/demo/captions.mp4"></video><div class="cap" id="cap" hidden></div></div>
+        <div class="vd-body"><h3>Auto captions</h3><p>VoxBox writes down what is said and times every word. Press play and watch the captions follow the voice.</p>
+          <div class="io"><span>Every word placed automatically — then style it in the Video Editor.</span></div></div>
+      </div>
+    </div>
+    <p class="small" style="margin-top:22px">The input photo, picture and cooking video were made for this demo and show no real people. The results are exactly what the tools returned.</p>
+  </div>
+</section>
+
+<section class="band" id="who">
+  <div class="wrap">
+    <div class="sec-head rv">
+      <span class="eyebrow">Who uses VoxBox</span>
+      <h2>Made for anyone who makes things</h2>
+    </div>
+    <div class="who">
+      <div class="who-card rv"><h3>Creators</h3><p>Reels, TikToks and Shorts with captions, music and AI shots — edited on your phone.</p><div class="chips"><span class="chip">AI video</span><span class="chip">Auto captions</span><span class="chip">AI music</span><span class="chip">Video collage</span></div></div>
+      <div class="who-card rv"><h3>Singers &amp; musicians</h3><p>Make a karaoke track, practise with the drums alone, record your cover over the music.</p><div class="chips"><span class="chip">Remove vocals</span><span class="chip">Karaoke</span><span class="chip">Audio Mixer</span><span class="chip">Drum pad</span></div></div>
+      <div class="who-card rv"><h3>Podcasters &amp; voice</h3><p>Record clean voice, take out the noise, turn speech into text, or let AI read your script.</p><div class="chips"><span class="chip">Voice recorder</span><span class="chip">Remove noise</span><span class="chip">Speech to text</span><span class="chip">Text to speech</span></div></div>
+      <div class="who-card rv"><h3>Everyone else</h3><p>A song for a birthday, a talking photo for a friend, a funny voice, a video in another language.</p><div class="chips"><span class="chip">AI song</span><span class="chip">Talking photo</span><span class="chip">Voice change</span><span class="chip">Dub a video</span></div></div>
     </div>
   </div>
 </section>
@@ -144,7 +241,7 @@ home += f'''
   <div class="wrap">
     <div class="sec-head rv">
       <span class="eyebrow">Fix and transform</span>
-      <h2>The jobs people open audio apps for — done in one tap.</h2>
+      <h2>The jobs people download five apps for — in one.</h2>
     </div>
     <div class="tools-grid">
       {tool_card("Remove vocals", "Take the singer out of a song, or split it into drums, bass, guitar, piano and more.", "remove_vocals")}
@@ -205,7 +302,25 @@ home += f'''
   </div>
 </section>
 
-<section id="models">
+<section id="replace">
+  <div class="wrap">
+    <div class="sec-head center rv">
+      <span class="eyebrow">One app instead of many</span>
+      <h2>Delete the other apps</h2>
+      <p class="lead">Each of these is usually a separate app with its own subscription. In VoxBox they share one place, one Library and one credit balance.</p>
+    </div>
+    <div class="replace rv">
+      <div><b>Vocal remover</b><span>Remove vocals, split instruments, karaoke</span></div>
+      <div><b>AI video generator</b><span>Four top models, photo to video, talking photo</span></div>
+      <div><b>AI music &amp; song maker</b><span>Songs with singing, background music, sound effects</span></div>
+      <div><b>Voice tools</b><span>Text to speech, voice change, voice effects, speech to text</span></div>
+      <div><b>Video editor</b><span>Timeline, text, stickers, captions, collage, 4K export</span></div>
+      <div><b>Audio editor &amp; recorder</b><span>Multitrack mixer, recorder, noise removal, converter</span></div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="models">
   <div class="wrap">
     <div class="sec-head rv">
       <span class="eyebrow">AI video models</span>
@@ -222,7 +337,7 @@ home += f'''
   </div>
 </section>
 
-<section class="band" id="pricing">
+<section id="pricing">
   <div class="wrap">
     <div class="sec-head center rv">
       <span class="eyebrow">Pro and credits</span>
@@ -241,19 +356,20 @@ home += f'''
   </div>
 </section>
 
-<section>
+<section class="band">
   <div class="wrap">
     <div class="sec-head center rv"><span class="eyebrow">Made for everyone</span><h2>VoxBox speaks your language</h2></div>
     <div class="langs rv">{"".join(f"<span>{l}</span>" for l in LANGS)}</div>
   </div>
 </section>
 
-<section id="faq" class="band">
+<section id="faq">
   <div class="wrap">
     <div class="sec-head center rv"><span class="eyebrow">Questions</span><h2>Good to know</h2></div>
     <div class="faq">
       <details><summary>Is VoxBox free?</summary><p>Yes. Download it free and use the Audio Mixer, Video Editor, Drum Pad and the everyday tools. Pro removes ads and limits; AI tools use credits.</p></details>
       <details><summary>Which devices does it run on?</summary><p>iPhone and iPad from the App Store, and Android phones and tablets from Google Play.</p></details>
+      <details><summary>Can I use my own songs and videos?</summary><p>Yes. Open any song, recording or video from your phone in any tool or editor — the results are saved in your Library.</p></details>
       <details><summary>How do I cancel Pro?</summary><p>On iPhone: Settings → your name → Subscriptions. On Android: Google Play → profile → Payments &amp; subscriptions → Subscriptions. You keep Pro until the paid period ends.</p></details>
       <details><summary>Was I charged for a generation that failed?</summary><p>No. If a generation fails, its credits are returned to your balance automatically.</p></details>
     </div>
@@ -265,11 +381,14 @@ home += f'''
   <div class="wrap">
     <div class="cta rv">
       <h2>Your next video starts here</h2>
-      <p class="lead">Free on the App Store and Google Play.</p>
+      <p class="lead">Free on the App Store and Google Play. Over a million downloads.</p>
       {stores()}
     </div>
   </div>
 </section>
+<div class="sticky-get"><a class="btn btn-primary" data-get href="/#download">Get VoxBox — it’s free</a></div>
+<script>window.CAP_WORDS = {__import__("json").dumps(CAP_WORDS)};</script>
+<script src="/demo.js" defer></script>
 '''
 home += FOOT
 

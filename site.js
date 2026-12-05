@@ -1,6 +1,7 @@
 // VoxBox site: mobile menu, header shadow, store link for the visitor's phone,
 // tool cover loops that play only while on screen, reveal on scroll, copy email.
 (function () {
+  document.documentElement.classList.add('js');
   var head = document.querySelector('.site-head');
   var nav = document.querySelector('.nav');
   var btn = document.querySelector('.menu-btn');
