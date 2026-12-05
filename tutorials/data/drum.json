@@ -12,9 +12,22 @@
    "result": "The pad shows the name of its sound and plays it on every tap. Fill the other pads the same way.",
    "steps": [
     {
+     "screen": "R_plus.png",
+     "title": "Open the Drum Pad",
+     "text": "On Home, tap the round + in the bottom bar. Four buttons rise. Tap Drum pad.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.675,
+       "y": 0.784,
+       "label": "Drum pad"
+      }
+     ]
+    },
+    {
      "screen": "drum_pad_empty.png",
      "title": "Tap an empty pad",
-     "text": "On Home, tap + and then Drum pad. A new Drum Pad has six empty pads. Tap a pad with a +.",
+     "text": "A new Drum Pad has six empty pads. Tap a pad with a +.",
      "markers": [
       {
        "n": 1,

@@ -11,28 +11,28 @@
    "result": "The tool you looked for is open and ready to use.",
    "steps": [
     {
-     "screen": "home_fold.png",
+     "screen": "R_home.png",
      "title": "Tap Tools",
-     "text": "On Home, tap Tools in the bottom bar. The Tools tab lists every tool in groups.",
+     "text": "On Home, tap Tools in the bottom bar.",
      "markers": [
       {
        "n": 1,
        "x": 0.859,
-       "y": 0.929,
+       "y": 0.932,
        "label": "Tools"
       }
      ]
     },
     {
-     "screen": "tools.png",
-     "title": "Tap Search tools",
-     "text": "Scroll to browse the groups, or tap Search tools under the title to look for one tool.",
+     "screen": "R_tools1.png",
+     "title": "See the groups",
+     "text": "Every tool is listed in groups: Create with AI, Songs, Voice and speech, Video and Edit audio. Scroll down to see them all.",
      "markers": [
       {
        "n": 1,
-       "x": 0.4,
-       "y": 0.238,
-       "label": "Search tools"
+       "x": 0.285,
+       "y": 0.66,
+       "label": "A tool"
       }
      ]
     },
@@ -74,13 +74,13 @@
    "result": "The first tool of your plan is open with your words already filled in.",
    "steps": [
     {
-     "screen": "home_fold.png",
+     "screen": "R_home.png",
      "title": "Tap the top line",
      "text": "On Home, tap the line What do you want to do? at the top. Ask opens.",
      "markers": [
       {
        "n": 1,
-       "x": 0.4,
+       "x": 0.499,
        "y": 0.15,
        "label": "What do you want to do?"
       }
@@ -137,14 +137,14 @@
    "result": "The video is in your Library when it is ready.",
    "steps": [
     {
-     "screen": "plus_open.png",
+     "screen": "R_plus.png",
      "title": "Tap Create with AI",
-     "text": "On Home, tap the round + in the bottom bar. Four buttons rise. Tap Create with AI. It needs internet.",
+     "text": "On Home, tap the round + in the bottom bar. Four buttons rise. Tap Create with AI.",
      "markers": [
       {
        "n": 1,
        "x": 0.323,
-       "y": 0.627,
+       "y": 0.636,
        "label": "Create with AI"
       }
      ]
@@ -753,14 +753,14 @@
    "result": "Both parts are in your Library as one Split audio item, and saved as files if you tap Save.",
    "steps": [
     {
-     "screen": "nt_tools_tab.png",
+     "screen": "R_tools2.png",
      "title": "Tap Audio separator",
-     "text": "Tap Tools in the bottom bar. In the Songs group, tap Audio separator.",
+     "text": "Tap Tools in the bottom bar. Scroll to the Songs group and tap Audio separator.",
      "markers": [
       {
        "n": 1,
-       "x": 0.45,
-       "y": 0.655,
+       "x": 0.364,
+       "y": 0.289,
        "label": "Audio separator"
       }
      ]
@@ -848,9 +848,22 @@
    "result": "The split song is in your Library, and each part is a file if you tap Save all parts.",
    "steps": [
     {
+     "screen": "R_tools2.png",
+     "title": "Tap Audio separator",
+     "text": "Tap Tools in the bottom bar. Scroll to the Songs group and tap Audio separator.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.364,
+       "y": 0.289,
+       "label": "Audio separator"
+      }
+     ]
+    },
+    {
      "screen": "tool_audio_separator_4.png",
      "title": "Tap 4 parts",
-     "text": "Tap Tools, then Audio separator, and pick your song. Tap 4 parts for vocals, drums, bass and other. 6 parts adds guitar and piano.",
+     "text": "Pick your song in the list that opens. Tap 4 parts for vocals, drums, bass and other. 6 parts adds guitar and piano.",
      "markers": [
       {
        "n": 1,
@@ -917,14 +930,14 @@
    "result": "The karaoke music is in your Library, and the video is open in the video editor, ready to export.",
    "steps": [
     {
-     "screen": "nt_tools_tab.png",
+     "screen": "R_tools2.png",
      "title": "Tap Karaoke",
-     "text": "Tap Tools in the bottom bar. In the Songs group, tap Karaoke. Then tap your song in the list that opens.",
+     "text": "Tap Tools in the bottom bar. Scroll to the Songs group and tap Karaoke.",
      "markers": [
       {
        "n": 1,
-       "x": 0.45,
-       "y": 0.745,
+       "x": 0.299,
+       "y": 0.365,
        "label": "Karaoke"
       }
      ]
@@ -1024,9 +1037,22 @@
    "result": "The recording is saved in your Library and listed in Voice recorder.",
    "steps": [
     {
+     "screen": "R_tools2.png",
+     "title": "Tap Voice recorder",
+     "text": "Tap Tools in the bottom bar. Scroll to the Voice and speech group and tap Voice recorder.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.349,
+       "y": 0.568,
+       "label": "Voice recorder"
+      }
+     ]
+    },
+    {
      "screen": "tool_recorder.png",
      "title": "Tap the red button",
-     "text": "Tap Tools in the bottom bar, then Voice recorder in the Voice and speech group. Tap the red button to start recording.",
+     "text": "The recorder opens. Tap the red button to start recording.",
      "markers": [
       {
        "n": 1,
@@ -1074,9 +1100,22 @@
    "result": "The cleaned recording opens on the result page and is saved to your Library.",
    "steps": [
     {
+     "screen": "R_tools2.png",
+     "title": "Tap Remove noise",
+     "text": "Tap Tools in the bottom bar. Scroll to the Voice and speech group and tap Remove noise.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.343,
+       "y": 0.712,
+       "label": "Remove noise"
+      }
+     ]
+    },
+    {
      "screen": "tool_chooser.png",
      "title": "Pick your recording",
-     "text": "Tap Tools, then Remove noise in the Voice and speech group. Tap your recording in the list. Record now makes a new one.",
+     "text": "Tap your recording in the list. Record now makes a new one.",
      "markers": [
       {
        "n": 1,
@@ -1124,14 +1163,14 @@
    "result": "Both parts are in your Library, and saved as files if you tap Save.",
    "steps": [
     {
-     "screen": "ask_typing.png",
+     "screen": "R_tools2.png",
      "title": "Tap Isolate voice",
-     "text": "On Home, tap What do you want to do? and type voice. Tap Isolate voice in the list. It is also on the Tools tab.",
+     "text": "Tap Tools in the bottom bar. Scroll to the Voice and speech group and tap Isolate voice.",
      "markers": [
       {
        "n": 1,
-       "x": 0.45,
-       "y": 0.451,
+       "x": 0.331,
+       "y": 0.782,
        "label": "Isolate voice"
       }
      ]
@@ -1193,9 +1232,22 @@
    "result": "The text is copied and also kept in your Library.",
    "steps": [
     {
+     "screen": "R_tools2.png",
+     "title": "Tap Speech to text",
+     "text": "Tap Tools in the bottom bar. Scroll to the Voice and speech group and tap Speech to text.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.347,
+       "y": 0.64,
+       "label": "Speech to text"
+      }
+     ]
+    },
+    {
      "screen": "tool_chooser.png",
      "title": "Pick your recording",
-     "text": "Tap Tools, then Speech to text in the Voice and speech group. Tap your recording in the list.",
+     "text": "Tap your recording in the list.",
      "markers": [
       {
        "n": 1,
@@ -1269,9 +1321,22 @@
    "result": "The new recording is in your Library, and saved as a file if you tap Save.",
    "steps": [
     {
+     "screen": "R_tools3.png",
+     "title": "Tap AI voice changer",
+     "text": "Tap Tools in the bottom bar. Scroll to the Voice and speech group and tap AI voice changer.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.368,
+       "y": 0.289,
+       "label": "AI voice changer"
+      }
+     ]
+    },
+    {
      "screen": "nt_voice_change.png",
      "title": "Tap Voice",
-     "text": "Tap Tools, then AI voice changer in the Voice and speech group, and pick your recording. Then tap the Voice row.",
+     "text": "Pick your recording in the list that opens. Tap the Voice row.",
      "markers": [
       {
        "n": 1,
@@ -1345,9 +1410,22 @@
    "result": "The translated video is in your Library, and on your phone if you tap Save.",
    "steps": [
     {
+     "screen": "R_tools3.png",
+     "title": "Tap Translate video",
+     "text": "Tap Tools in the bottom bar. Scroll to the Video group and tap Translate video.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.356,
+       "y": 0.562,
+       "label": "Translate video"
+      }
+     ]
+    },
+    {
      "screen": "nt_dub.png",
      "title": "Tap Translate to",
-     "text": "Tap Tools, then Translate video in the Video group, and pick your video. Then tap the Translate to row.",
+     "text": "Pick your video in the list that opens. Tap the Translate to row.",
      "markers": [
       {
        "n": 1,
@@ -1438,56 +1516,6 @@
    ]
   },
   {
-   "slug": "add-sound-to-a-video",
-   "title": "Add sound to a silent video",
-   "summary": "AI video sound adds the sounds a silent video is missing: steps, wind, a door, a crowd.",
-   "goal": "You will get your own video back with new sounds.",
-   "needs": "credits",
-   "needs_note": "Uses credits. The price shows on the button before anything is made. Shown only while the tool is available.",
-   "result": "The video with sound is in your Library, and on your phone if you tap Save.",
-   "steps": [
-    {
-     "screen": "nt_video_sound.png",
-     "title": "Say what to hear",
-     "text": "Tap Tools, then AI video sound in the Video group, and pick your video. Optional: type what should be heard, or leave the box empty.",
-     "markers": [
-      {
-       "n": 1,
-       "x": 0.5,
-       "y": 0.365,
-       "label": "What should be heard"
-      }
-     ]
-    },
-    {
-     "screen": "nt_video_sound.png",
-     "title": "Tap Add sound",
-     "text": "Tap Add sound. The price in credits shows on the button. Your video keeps its full quality.",
-     "markers": [
-      {
-       "n": 1,
-       "x": 0.5,
-       "y": 0.911,
-       "label": "Add sound"
-      }
-     ]
-    },
-    {
-     "screen": "nt_result_video_sound.png",
-     "title": "Tap Save",
-     "text": "You can leave the screen while it works. The video with its new sound opens on the result page. Tap Save to keep it on your phone.",
-     "markers": [
-      {
-       "n": 1,
-       "x": 0.267,
-       "y": 0.65,
-       "label": "Save"
-      }
-     ]
-    }
-   ]
-  },
-  {
    "slug": "quick-edits-trim-volume-speed",
    "title": "Trim a sound file",
    "summary": "Trim audio keeps the part of a sound you choose, or takes that part out.",
@@ -1497,9 +1525,22 @@
    "result": "The trimmed file opens on the result page and is in your Library.",
    "steps": [
     {
+     "screen": "R_tools4.png",
+     "title": "Tap Trim audio",
+     "text": "Tap Tools in the bottom bar. Scroll to the Edit audio group and tap Trim audio.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.313,
+       "y": 0.375,
+       "label": "Trim audio"
+      }
+     ]
+    },
+    {
      "screen": "tool_chooser.png",
      "title": "Pick a file",
-     "text": "Tap Tools, then Trim audio in the Edit audio group. Tap the file you want to trim. Videos takes the sound out of a video.",
+     "text": "Tap the file you want to trim. Videos takes the sound out of a video.",
      "markers": [
       {
        "n": 1,
@@ -1592,9 +1633,22 @@
    "result": "The new file opens on the result page and is in your Library.",
    "steps": [
     {
+     "screen": "R_tools4.png",
+     "title": "Tap Change volume",
+     "text": "Tap Tools in the bottom bar. Scroll to the Edit audio group and tap Change volume.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.356,
+       "y": 0.446,
+       "label": "Change volume"
+      }
+     ]
+    },
+    {
      "screen": "tool_volume.png",
      "title": "Drag the Volume slider",
-     "text": "Tap Tools, then Change volume, and pick a file. Drag the Volume slider. The Level line says in words how loud it will be.",
+     "text": "Pick a file in the list that opens. Drag the Volume slider. The Level line says in words how loud it will be.",
      "markers": [
       {
        "n": 1,
@@ -1668,9 +1722,22 @@
    "result": "The new file opens on the result page and is in your Library.",
    "steps": [
     {
+     "screen": "R_tools4.png",
+     "title": "Tap Change speed",
+     "text": "Tap Tools in the bottom bar. Scroll to the Edit audio group and tap Change speed.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.345,
+       "y": 0.518,
+       "label": "Change speed"
+      }
+     ]
+    },
+    {
      "screen": "tool_speed.png",
      "title": "Set the speed",
-     "text": "Tap Tools, then Change speed, and pick a file. Drag the Speed slider, or tap a chip such as 1.25×. New length shows the result's length.",
+     "text": "Pick a file in the list that opens. Drag the Speed slider, or tap a chip such as 1.25×. New length shows the result's length.",
      "markers": [
       {
        "n": 1,
@@ -1728,6 +1795,82 @@
    ]
   },
   {
+   "slug": "convert-audio",
+   "title": "Convert a file to MP3 or another format",
+   "summary": "Save a sound in another format, such as MP3, WAV, AAC or FLAC.",
+   "goal": "You will save a copy of your sound in the format you choose.",
+   "needs": "free",
+   "needs_note": "MP3 is free. Formats with a gold star need Pro.",
+   "result": "The converted file is saved. You find it in Library.",
+   "steps": [
+    {
+     "screen": "R_tools4.png",
+     "title": "Tap Convert audio",
+     "text": "Tap Tools in the bottom bar. Scroll to the Edit audio group and tap Convert audio.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.341,
+       "y": 0.589,
+       "label": "Convert audio"
+      }
+     ]
+    },
+    {
+     "screen": "R_conv_device.png",
+     "title": "Pick your file",
+     "text": "Tap This device to see the audio on your phone. Tap the file you want to convert.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.505,
+       "y": 0.282,
+       "label": "A file"
+      }
+     ]
+    },
+    {
+     "screen": "R_conv_tool.png",
+     "title": "Choose the format",
+     "text": "Under Convert to, tap the format you want. A gold star means it needs Pro.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.331,
+       "y": 0.339,
+       "label": "MP3"
+      }
+     ]
+    },
+    {
+     "screen": "R_conv_tool.png",
+     "title": "Choose the quality",
+     "text": "Tap Compact for a small file, or Standard for a good balance.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.499,
+       "y": 0.459,
+       "label": "Standard"
+      }
+     ]
+    },
+    {
+     "screen": "R_conv_tool.png",
+     "title": "Tap Save",
+     "text": "Change the name if you like, then tap Save.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.499,
+       "y": 0.928,
+       "label": "Save"
+      }
+     ]
+    }
+   ]
+  },
+  {
    "slug": "reverse-audio",
    "title": "Play a sound backwards",
    "summary": "Reverse audio turns a sound file around so it plays backwards.",
@@ -1737,9 +1880,22 @@
    "result": "The new file opens on the result page and is in your Library.",
    "steps": [
     {
+     "screen": "R_tools4.png",
+     "title": "Tap Reverse audio",
+     "text": "Tap Tools in the bottom bar. Scroll to the Edit audio group and tap Reverse audio.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.343,
+       "y": 0.805,
+       "label": "Reverse audio"
+      }
+     ]
+    },
+    {
      "screen": "tool_reverse.png",
      "title": "Tap the switch",
-     "text": "Tap Tools, then Reverse audio in the Edit audio group, and pick a file. Tap the switch in the Playing forwards row to turn the sound around.",
+     "text": "Pick a file in the list that opens. Tap the switch in the Playing forwards row to turn the sound around.",
      "markers": [
       {
        "n": 1,
@@ -1800,9 +1956,22 @@
    "result": "The new file opens on the result page and is in your Library.",
    "steps": [
     {
+     "screen": "R_tools2.png",
+     "title": "Tap Voice effects",
+     "text": "Tap Tools in the bottom bar. Scroll to the Voice and speech group and tap Voice effects.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.335,
+       "y": 0.869,
+       "label": "Voice effects"
+      }
+     ]
+    },
+    {
      "screen": "tool_voice_fx.png",
      "title": "Tap an effect",
-     "text": "Tap Tools, then Voice effects in the Voice and speech group, and pick a recording. Tap an effect, such as Robot.",
+     "text": "Pick a recording in the list that opens. Tap an effect, such as Robot.",
      "markers": [
       {
        "n": 1,
