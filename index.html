@@ -2,82 +2,215 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>VoxBox — AI Video & Audio Editor</title>
-<meta name="description" content="VoxBox is an all-in-one AI video and audio editor for iOS and Android: multitrack audio mixer, video editor, AI video generator with 7 top models, drum pad, and AI-powered tools.">
-<link rel="icon" href="/icon.jpg">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>VoxBox — AI Video &amp; Audio Editor for iPhone and Android</title>
+<meta name="description" content="Make videos, songs and voiceovers with AI, remove vocals, add captions, and edit audio and video in one app. VoxBox for iPhone, iPad and Android.">
+<link rel="canonical" href="https://zazavoxbox.com/">
+<meta name="theme-color" content="#0b0b10">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="VoxBox">
+<meta property="og:title" content="VoxBox — AI Video &amp; Audio Editor for iPhone and Android">
+<meta property="og:description" content="Make videos, songs and voiceovers with AI, remove vocals, add captions, and edit audio and video in one app. VoxBox for iPhone, iPad and Android.">
+<meta property="og:url" content="https://zazavoxbox.com/">
+<meta property="og:image" content="https://zazavoxbox.com/media/og.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="apple-itunes-app" content="app-id=6758082200">
+<link rel="icon" type="image/png" href="/favicon.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap">
 <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
-<div class="wrap">
-<nav>
-  <a class="logo" href="/"><img src="/icon.jpg" alt="VoxBox"> VoxBox</a>
-  <div class="links">
-    <a href="#features">Features</a>
-    <a href="/models/">AI Models</a>
-    <a href="/faq/">FAQ</a>
-    <a href="/support">Support</a>
-    <a href="/press/">Press</a>
+<header class="site-head">
+  <div class="wrap head-row">
+    <a class="brand" href="/"><img src="/media/icon-256.png" alt="" width="34" height="34">VoxBox</a>
+    <nav class="nav" aria-label="Main"><a href="/tools/">Tools</a><a href="/models/">AI models</a><a href="/#pricing">Pricing</a><a href="/faq/">FAQ</a><a href="/support/">Support</a></nav>
+    <a class="btn btn-primary btn-sm head-cta" data-get href="/#download">Get the app</a>
+    <button class="menu-btn" aria-label="Menu" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
   </div>
-</nav>
+</header>
+<main>
 
-<div class="hero">
-  <h1>Create <span class="grad">video & music</span><br>with AI in your pocket</h1>
-  <p>VoxBox is the all-in-one creative studio for iOS and Android — a professional multitrack audio mixer, a full video editor, and an AI video generator powered by the world's best models.</p>
-  <div class="badges">
-    <a class="badge" href="https://play.google.com/store/apps/details?id=com.zaza.beatbox"><span>▶</span><span><small>GET IT ON</small>Google Play</span></a>
-    <a class="badge" href="https://apps.apple.com/us/app/voxbox-ai-video-audio-editor/id6758082200"><span></span><span><small>DOWNLOAD ON THE</small>App Store</span></a>
+<section class="hero">
+  <div class="wrap hero-grid">
+    <div>
+      <span class="eyebrow">AI video &amp; audio editor</span>
+      <h1>Make it with AI.<br><span class="grad-text">Finish it yourself.</span></h1>
+      <p class="lead">VoxBox puts AI video, songs, voiceovers and smart audio tools next to a real multitrack mixer and video editor — so you go from an idea to a finished clip in one app.</p>
+      <div class="stores"><a class="store" data-store="play" href="https://play.google.com/store/apps/details?id=com.zaza.beatbox"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#00d4ff" d="M3.6 1.8c-.3.3-.5.8-.5 1.4v17.6c0 .6.2 1.1.5 1.4l9.7-10.2z"/><path fill="#00f076" d="m16.6 15.4-3.3-3.4-9.7 10.2c.4.4 1 .4 1.7 0z"/><path fill="#ffc900" d="m20.6 10.4-4-2.3-3.3 3.9 3.3 3.4 4-2.3c1.1-.7 1.1-2 0-2.7z"/><path fill="#ff3a44" d="M5.3 1.8c-.7-.4-1.3-.4-1.7 0l9.7 10.2 3.3-3.9z"/></svg><span><small>GET IT ON</small>Google Play</span></a><a class="store" data-store="ios" href="https://apps.apple.com/app/voxbox-ai-video-audio-editor/id6758082200"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.37 12.7c-.02-2.3 1.88-3.4 1.97-3.46-1.07-1.57-2.74-1.78-3.33-1.8-1.42-.14-2.77.83-3.49.83-.72 0-1.83-.81-3.01-.79-1.55.02-2.98.9-3.78 2.29-1.61 2.8-.41 6.94 1.16 9.21.77 1.11 1.68 2.36 2.88 2.31 1.16-.05 1.6-.75 3-.75s1.79.75 3.01.73c1.25-.02 2.04-1.13 2.8-2.25.88-1.29 1.24-2.54 1.26-2.6-.03-.01-2.42-.93-2.47-3.72zM14.07 5.94c.64-.78 1.07-1.85.95-2.92-.92.04-2.03.61-2.69 1.38-.59.68-1.11 1.78-.97 2.83 1.02.08 2.07-.52 2.71-1.29z"/></svg><span><small>Download on the</small>App Store</span></a></div>
+      <div class="hero-meta"><span><b>iPhone, iPad</b> &amp; <b>Android</b></span><span><b>21</b> languages</span><span><b>Free</b> to download</span></div>
+    </div>
+    <div class="hero-phones" aria-hidden="true">
+      <div class="phone p1"><img src="/media/screens/home.webp" alt="VoxBox Home screen" loading="lazy" width="750" height="1624"></div>
+      <div class="phone p2"><img src="/media/screens/create_video.webp" alt="Create with AI screen" loading="lazy" width="750" height="1624"></div>
+    </div>
   </div>
-</div>
+</section>
 
-<section id="features">
-  <h2>Four studios in one app</h2>
-  <div class="grid">
-    <div class="card"><span class="ico">🎬</span><h3>AI Video Generator</h3><p>Type an idea — get a video. Choose between Veo 3.1, Kling, Grok Imagine, Seedance and more. Create reusable characters, brainstorm prompts with an AI assistant, and add music or voiceover to any clip.</p></div>
-    <div class="card"><span class="ico">🎚️</span><h3>Multitrack Audio Mixer</h3><p>Unlimited tracks, precision timeline editing, effects, equalizer, voice change, vocal isolation, noise removal, and studio-grade export.</p></div>
-    <div class="card"><span class="ico">🎞️</span><h3>Video Editor</h3><p>Cut, layer and animate. Text, stickers, shapes with gradients and shadows, filters, keyframes, transitions, auto-captions — export up to 4K.</p></div>
-    <div class="card"><span class="ico">🥁</span><h3>Drum Pad</h3><p>Build beats with a customizable pad grid and step sequencer, record performances, and send them straight into the mixer.</p></div>
+<section id="create">
+  <div class="wrap">
+    <div class="sec-head rv">
+      <span class="eyebrow">Create with AI</span>
+      <h2>Type what you want. Get a video, a song or a voice.</h2>
+      <p class="lead">Every AI tool shows its price in credits before it runs, and the result lands in your Library, ready to edit.</p>
+    </div>
+    <div class="tools-grid">
+      <div class="tool rv big"><div class="media"><img src="/media/tools/photo_to_video.jpg" alt="" loading="lazy"><video muted loop playsinline preload="none" data-src="/media/tools/photo_to_video.mp4" aria-hidden="true"></video></div><div class="body"><h3>AI video</h3><p>Write a prompt, add a photo if you want. Pick from four top video models.</p></div></div>
+      <div class="tool rv"><div class="media"><img src="/media/tools/talking_photo.jpg" alt="" loading="lazy"><video muted loop playsinline preload="none" data-src="/media/tools/talking_photo.mp4" aria-hidden="true"></video></div><div class="body"><h3>Talking photo</h3><p>A photo that says your words.</p></div></div>
+      <div class="tool rv"><div class="media"><img src="/media/tools/song.jpg" alt="" loading="lazy"><video muted loop playsinline preload="none" data-src="/media/tools/song.mp4" aria-hidden="true"></video></div><div class="body"><h3>AI song</h3><p>A full song with singing, from a few words.</p></div></div>
+      <div class="tool rv"><div class="media"><img src="/media/tools/music.jpg" alt="" loading="lazy"><video muted loop playsinline preload="none" data-src="/media/tools/music.mp4" aria-hidden="true"></video></div><div class="body"><h3>AI music</h3><p>Background music in any style.</p></div></div>
+      <div class="tool rv"><div class="media"><img src="/media/tools/voiceover.jpg" alt="" loading="lazy"><video muted loop playsinline preload="none" data-src="/media/tools/voiceover.mp4" aria-hidden="true"></video></div><div class="body"><h3>Text to speech</h3><p>Type words, hear them in a real voice.</p></div></div>
+      <div class="tool rv"><div class="media"><img src="/media/tools/sound_effect.jpg" alt="" loading="lazy"><video muted loop playsinline preload="none" data-src="/media/tools/sound_effect.mp4" aria-hidden="true"></video></div><div class="body"><h3>AI sound effect</h3><p>Any sound, from a short description.</p></div></div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="fix">
+  <div class="wrap">
+    <div class="sec-head rv">
+      <span class="eyebrow">Fix and transform</span>
+      <h2>The jobs people open audio apps for — done in one tap.</h2>
+    </div>
+    <div class="tools-grid">
+      <div class="tool rv"><div class="media"><img src="/media/tools/remove_vocals.jpg" alt="" loading="lazy"><video muted loop playsinline preload="none" data-src="/media/tools/remove_vocals.mp4" aria-hidden="true"></video></div><div class="body"><h3>Remove vocals</h3><p>Take the singer out of a song, or split it into drums, bass, guitar, piano and more.</p></div></div>
+      <div class="tool rv"><div class="media"><img src="/media/tools/captions.jpg" alt="" loading="lazy"><video muted loop playsinline preload="none" data-src="/media/tools/captions.mp4" aria-hidden="true"></video></div><div class="body"><h3>Auto captions</h3><p>Put the spoken words on a video as captions.</p></div></div>
+      <div class="tool rv"><div class="media"><img src="/media/tools/clean_noise.jpg" alt="" loading="lazy"><video muted loop playsinline preload="none" data-src="/media/tools/clean_noise.mp4" aria-hidden="true"></video></div><div class="body"><h3>Remove noise</h3><p>Remove hiss, hum and room noise from a voice recording.</p></div></div>
+      <div class="tool rv"><div class="media"><span class="tag">New</span><img src="/media/tools/collage.jpg" alt="" loading="lazy"><video muted loop playsinline preload="none" data-src="/media/tools/collage.mp4" aria-hidden="true"></video></div><div class="body"><h3>Video collage</h3><p>Put several videos and photos in one frame.</p></div></div>
+      <div class="tool rv"><div class="media"><img src="/media/tools/video_sound.jpg" alt="" loading="lazy"><video muted loop playsinline preload="none" data-src="/media/tools/video_sound.mp4" aria-hidden="true"></video></div><div class="body"><h3>Sound for a video</h3><p>Sounds made from what is seen in your clip.</p></div></div>
+      <div class="tool rv"><div class="media"><img src="/media/tools/record.jpg" alt="" loading="lazy"><video muted loop playsinline preload="none" data-src="/media/tools/record.mp4" aria-hidden="true"></video></div><div class="body"><h3>Voice recorder</h3><p>Record your voice or any sound, then edit it right away.</p></div></div>
+    </div>
+    <p class="small" style="margin-top:22px">Plus trim, volume, speed, reverse, equalizer, effects, voice effects, speech to text, karaoke, voice change, video dubbing, video to MP3 and more. <a href="/tools/">See all tools →</a></p>
+  </div>
+</section>
+
+<section id="editors">
+  <div class="wrap">
+    <div class="split">
+      <div class="split-media rv"><div class="phone "><img src="/media/screens/mixer.webp" alt="VoxBox Audio Mixer with vocals, drums, bass and voiceover tracks" loading="lazy" width="750" height="1624"></div></div>
+      <div class="rv">
+        <span class="eyebrow">Audio Mixer</span>
+        <h2>A multitrack studio that fits in your pocket.</h2>
+        <p class="lead">Layer vocals, beats and voiceovers on a real timeline. Split a song into stems and remix it, record over it, and export when it sounds right.</p>
+        <ul class="checks">
+          <li><span><b>Tracks on a timeline</b> — cut, split, move, fade and adjust each one.</span></li>
+          <li><span><b>Effects and equalizer</b> — reverb, echo, voice effects, speed and pitch.</span></li>
+          <li><span><b>Record in place</b> — sing or talk over your mix.</span></li>
+          <li><span><b>Sound library and drum pad</b> — beats and sounds ready to drop in.</span></li>
+        </ul>
+      </div>
+    </div>
+    <div class="split rev">
+      <div class="split-media rv"><div class="phone "><img src="/media/screens/video_editor.webp" alt="VoxBox Video Editor with clips, music, text and captions" loading="lazy" width="750" height="1624"></div></div>
+      <div class="rv">
+        <span class="eyebrow">Video Editor</span>
+        <h2>Cut, caption and score your clips.</h2>
+        <p class="lead">Put your clips, AI videos, music and text on one timeline. Add captions automatically, layer photos and stickers, and export up to 4K.</p>
+        <ul class="checks">
+          <li><span><b>Clips, overlays and stickers</b> with keyframes and animations.</span></li>
+          <li><span><b>Text and auto captions</b> in your own style.</span></li>
+          <li><span><b>Music and voiceover</b> straight from the AI tools.</span></li>
+          <li><span><b>Export up to 4K</b>, ready for Reels, TikTok and Shorts.</span></li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap">
+    <div class="sec-head center rv">
+      <span class="eyebrow">How it works</span>
+      <h2>From idea to finished clip</h2>
+    </div>
+    <div class="steps">
+      <div class="step rv"><h3>Say what you want</h3><p>Type it in “What do you want to do?” or pick a tool on Home. VoxBox opens the right one.</p></div>
+      <div class="step rv"><h3>Let AI do the heavy part</h3><p>Generate a video, a song or a voice — or remove vocals, noise and silence from your own file.</p></div>
+      <div class="step rv"><h3>Finish it in the editor</h3><p>Open the result in the Audio Mixer or Video Editor, adjust it, and export or share.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="models">
+  <div class="wrap">
+    <div class="sec-head rv">
+      <span class="eyebrow">AI video models</span>
+      <h2>Four of the best video models, one credit balance.</h2>
+      <p class="lead">Start from text or from your own photo. Use the model that fits the idea — no extra accounts or subscriptions.</p>
+    </div>
+    <div class="models">
+      <div class="model rv"><span class="maker">Google</span><h3>Gemini Omni</h3><p>Fast, with native audio.</p><div class="chips"><span class="chip on">Sound</span><span class="chip">up to 10 s</span><span class="chip">1080p</span></div></div>
+      <div class="model rv"><span class="maker">Kuaishou</span><h3>Kling 4.0</h3><p>The most realistic motion, with native audio.</p><div class="chips"><span class="chip on">Sound</span><span class="chip">5–10 s</span><span class="chip">1080p</span></div></div>
+      <div class="model rv"><span class="maker">xAI</span><h3>Grok Imagine</h3><p>Native audio and long clips.</p><div class="chips"><span class="chip on">Sound</span><span class="chip">up to 15 s</span><span class="chip">720p</span></div></div>
+      <div class="model rv"><span class="maker">ByteDance</span><h3>Seedance 2.0</h3><p>Cinematic motion and native audio.</p><div class="chips"><span class="chip on">Sound</span><span class="chip">up to 15 s</span><span class="chip">720p</span></div></div>
+    </div>
+    <p style="margin-top:24px"><a href="/models/">Compare the models →</a></p>
+  </div>
+</section>
+
+<section class="band" id="pricing">
+  <div class="wrap">
+    <div class="sec-head center rv">
+      <span class="eyebrow">Pro and credits</span>
+      <h2>Free to start. Pay only for what you use.</h2>
+      <p class="lead">The editors and everyday tools are free. Pro removes ads and limits. AI tools run on credits, with or without Pro.</p>
+    </div>
+    <div class="plans">
+      <div class="plan rv"><h3>Free</h3><div class="price">$0</div><p class="muted">Everything you need to try VoxBox.</p>
+        <ul class="checks"><li><span>Audio Mixer, Video Editor and Drum Pad</span></li><li><span>Trim, volume, speed, convert and more</span></li><li><span>Try every Pro tool before you export</span></li><li><span>With ads</span></li></ul></div>
+      <div class="plan feature rv"><h3>Pro</h3><div class="price">7 days free <small>on yearly</small></div><p class="muted">Weekly, monthly, yearly or lifetime.</p>
+        <ul class="checks"><li><span>No ads</span></li><li><span>Unlimited tracks</span></li><li><span>All audio effects</span></li><li><span>4K video export</span></li><li><span>Sound library</span></li><li><span>Project backup to Google Drive</span></li></ul>
+        <p class="small note">Prices are shown in the app in your currency. Cancel any time in your App Store or Google Play account.</p></div>
+      <div class="plan rv"><h3>Credits</h3><div class="price">Packs <small>bought in the app</small></div><p class="muted">For AI video, songs, voices and the AI tools.</p>
+        <ul class="checks"><li><span>Each tool shows its price before it runs</span></li><li><span>Failed generations are refunded</span></li><li><span>One balance for every AI model</span></li><li><span>Works with or without Pro</span></li></ul></div>
+    </div>
   </div>
 </section>
 
 <section>
-  <h2>AI tools built in</h2>
-  <p class="sub">Every tool runs right inside your project — no exporting back and forth.</p>
-  <div class="pillrow">
-    <span class="pill">🎤 Text to Speech</span>
-    <span class="pill">📝 Speech to Text</span>
-    <span class="pill">🎵 Music Generation</span>
-    <span class="pill">💥 Sound Effects</span>
-    <span class="pill">🎙️ Vocal Isolation</span>
-    <span class="pill">🔇 AI Denoise</span>
-    <span class="pill">💬 Auto Captions</span>
-    <span class="pill">🎨 AI Color Adjust</span>
+  <div class="wrap">
+    <div class="sec-head center rv"><span class="eyebrow">Made for everyone</span><h2>VoxBox speaks your language</h2></div>
+    <div class="langs rv"><span>English</span><span>Español</span><span>Français</span><span>Deutsch</span><span>Italiano</span><span>Português</span><span>Русский</span><span>Українська</span><span>Polski</span><span>Nederlands</span><span>Türkçe</span><span>العربية</span><span>فارسی</span><span>हिन्दी</span><span>Bahasa Indonesia</span><span>Tiếng Việt</span><span>ไทย</span><span>日本語</span><span>한국어</span><span>简体中文</span><span>繁體中文</span></div>
   </div>
 </section>
 
-<section>
-  <h2>Consistent AI characters</h2>
-  <p class="sub">Create a character once — from a photo or a description — then mention them with <b>@name</b> in any prompt. VoxBox keeps them looking the same in every video you generate.</p>
+<section id="faq" class="band">
+  <div class="wrap">
+    <div class="sec-head center rv"><span class="eyebrow">Questions</span><h2>Good to know</h2></div>
+    <div class="faq">
+      <details><summary>Is VoxBox free?</summary><p>Yes. Download it free and use the Audio Mixer, Video Editor, Drum Pad and the everyday tools. Pro removes ads and limits; AI tools use credits.</p></details>
+      <details><summary>Which devices does it run on?</summary><p>iPhone and iPad from the App Store, and Android phones and tablets from Google Play.</p></details>
+      <details><summary>How do I cancel Pro?</summary><p>On iPhone: Settings → your name → Subscriptions. On Android: Google Play → profile → Payments &amp; subscriptions → Subscriptions. You keep Pro until the paid period ends.</p></details>
+      <details><summary>Was I charged for a generation that failed?</summary><p>No. If a generation fails, its credits are returned to your balance automatically.</p></details>
+    </div>
+    <p style="text-align:center;margin-top:26px"><a href="/faq/">All questions →</a></p>
+  </div>
 </section>
 
-<footer>
-  <div class="cols">
-    <div>
-      <b style="color:var(--text)">VoxBox</b><br>by Zaza Media Apps<br>
-      <a href="mailto:development@zazavoxbox.com">development@zazavoxbox.com</a>
+<section id="download">
+  <div class="wrap">
+    <div class="cta rv">
+      <h2>Your next video starts here</h2>
+      <p class="lead">Free on the App Store and Google Play.</p>
+      <div class="stores"><a class="store" data-store="play" href="https://play.google.com/store/apps/details?id=com.zaza.beatbox"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#00d4ff" d="M3.6 1.8c-.3.3-.5.8-.5 1.4v17.6c0 .6.2 1.1.5 1.4l9.7-10.2z"/><path fill="#00f076" d="m16.6 15.4-3.3-3.4-9.7 10.2c.4.4 1 .4 1.7 0z"/><path fill="#ffc900" d="m20.6 10.4-4-2.3-3.3 3.9 3.3 3.4 4-2.3c1.1-.7 1.1-2 0-2.7z"/><path fill="#ff3a44" d="M5.3 1.8c-.7-.4-1.3-.4-1.7 0l9.7 10.2 3.3-3.9z"/></svg><span><small>GET IT ON</small>Google Play</span></a><a class="store" data-store="ios" href="https://apps.apple.com/app/voxbox-ai-video-audio-editor/id6758082200"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.37 12.7c-.02-2.3 1.88-3.4 1.97-3.46-1.07-1.57-2.74-1.78-3.33-1.8-1.42-.14-2.77.83-3.49.83-.72 0-1.83-.81-3.01-.79-1.55.02-2.98.9-3.78 2.29-1.61 2.8-.41 6.94 1.16 9.21.77 1.11 1.68 2.36 2.88 2.31 1.16-.05 1.6-.75 3-.75s1.79.75 3.01.73c1.25-.02 2.04-1.13 2.8-2.25.88-1.29 1.24-2.54 1.26-2.6-.03-.01-2.42-.93-2.47-3.72zM14.07 5.94c.64-.78 1.07-1.85.95-2.92-.92.04-2.03.61-2.69 1.38-.59.68-1.11 1.78-.97 2.83 1.02.08 2.07-.52 2.71-1.29z"/></svg><span><small>Download on the</small>App Store</span></a></div>
     </div>
-    <div>
-      <a href="/terms-of-use">Terms of Use</a><br>
-      <a href="/privacy-policy">Privacy Policy</a><br>
-      <a href="/support">Support</a>
+  </div>
+</section>
+</main>
+<footer class="site-foot">
+  <div class="wrap">
+    <div class="foot-grid">
+      <div>
+        <a class="brand" href="/"><img src="/media/icon-256.png" alt="" width="34" height="34">VoxBox</a>
+        <p>AI video and audio editor for iPhone, iPad and Android, by Zaza Media Apps.</p>
+      </div>
+      <div><h4>App</h4><a href="/tools/">All tools</a><a href="/models/">AI video models</a><a href="/#pricing">Pro and credits</a><a href="/get">Download</a></div>
+      <div><h4>Help</h4><a href="/faq/">FAQ</a><a href="/support/">Support</a><a href="/press/">Press</a></div>
+      <div><h4>Legal</h4><a href="/privacy-policy">Privacy policy</a><a href="/terms-of-use">Terms of use</a><a href="/app-ads.txt">app-ads.txt</a></div>
     </div>
-    <div>
-      <a href="/models/">AI Models</a><br>
-      <a href="/faq/">FAQ</a><br>
-      <a href="/press/">Press Kit</a>
-    </div>
+    <div class="foot-bottom"><span>© <span id="year">2026</span> Zaza Media Apps</span><span>development@zazavoxbox.com</span></div>
   </div>
 </footer>
-</div>
+<script src="/site.js" defer></script>
 </body>
 </html>

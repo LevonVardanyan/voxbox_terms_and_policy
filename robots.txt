@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://zazavoxbox.com/sitemap.xml
