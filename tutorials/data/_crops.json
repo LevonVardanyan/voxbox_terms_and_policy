@@ -227,11 +227,47 @@
 750,
 1624
 ],
-"vv_text_style.png": [
-0.3621,
-0.9655,
-750,
-980
+"R_ve_editor.png": [
+0.0,
+1.0,
+1080,
+2400
+],
+"R_ve_text_bar.png": [
+0.0,
+1.0,
+1080,
+2400
+],
+"R_ve_text_edit.png": [
+0.0,
+1.0,
+1080,
+2400
+],
+"R_ve_text_panel.png": [
+0.0,
+1.0,
+1080,
+2400
+],
+"R_ve_text_fonts.png": [
+0.0,
+1.0,
+1080,
+2400
+],
+"R_ve_text_anim.png": [
+0.0,
+1.0,
+1080,
+2400
+],
+"R_ve_text_done.png": [
+0.0,
+1.0,
+1080,
+2400
 ],
 "vf_export_settings.png": [
 0.0,

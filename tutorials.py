@@ -12,6 +12,10 @@ CROPS = {}
 ROOT = os.path.dirname(os.path.abspath(__file__))
 DATA = os.path.join(ROOT, "tutorials", "data")
 GOLDENS = os.path.expanduser("~/Programming/AndroidProjects/multitrack_audio_mixer/test/new_look/goldens")
+# Real screenshots from the test phone (names start with R_), kept with the marketing material.
+REAL = os.path.expanduser("~/Programming/Projects Meta Data/VoxBox/Website tutorials/screens")
+def src_of(name):
+    return os.path.join(REAL if name.startswith("R_") else GOLDENS, name)
 AREAS = [("mixer", "audio-mixer", "Audio Mixer", "var(--mixer)", "svg:mixer_tool"),
          ("video", "video-editor", "Video Editor", "var(--video)", "video_call"),
          ("drum", "drum-pad", "Drum Pad", "var(--drum)", "svg:drum_pad_tool"),
@@ -61,12 +65,12 @@ def sync():
                 min_y[s["screen"]] = min(min_y.get(s["screen"], 1), min(ys))
     crops = {}
     for name, top_marker in min_y.items():
-        src = os.path.join(GOLDENS, name); out = os.path.join(dst, name[:-4] + ".webp")
+        src = src_of(name); out = os.path.join(dst, name[:-4] + ".webp")
         if not os.path.exists(src): print("MISSING", name); continue
         im = Image.open(src).convert("RGB"); w, h = im.size
-        y0, y1 = crop_box(im)
+        y0, y1 = (0, h) if name.startswith("R_") else crop_box(im)
         if (y0, y1) == (0, h):
-            r = black_rect(im)
+            r = None if name.startswith("R_") else black_rect(im)
             if r and name == "store_video_editor.png":      # its real frame is rendered separately by the app's test
                 fr = Image.open(os.path.join(GOLDENS, "store_video_editor_frame.png")).convert("RGB").resize((r[2] - r[0], r[3] - r[1]))
                 im.paste(fr, (r[0], r[1]))

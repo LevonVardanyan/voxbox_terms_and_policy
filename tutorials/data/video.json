@@ -245,86 +245,98 @@
    "slug": "add-text",
    "title": "Add text to a video",
    "summary": "Write a title on your video and choose its colour and size.",
-   "goal": "You will put your own words on the video.",
+   "goal": "You will put your own words on the video, in the colour, font and animation you like.",
    "needs": "free",
-   "needs_note": "Free. Premium fonts need Pro to export.",
-   "result": "Your text is on the video and has its own bar on the timeline.",
+   "result": "Your text is a clip on the timeline, under the video. It shows on the video for as long as that clip lasts.",
    "steps": [
     {
-     "screen": "ve_clips.png",
+     "screen": "R_ve_editor.png",
      "title": "Tap Text",
-     "text": "In the Video Editor, tap Text in the bottom tools. Then tap Add Text in the same row (not pictured). The Text panel opens.",
+     "text": "Open your video in the Video Editor. In the row of tools at the bottom, tap Text.",
      "markers": [
       {
        "n": 1,
-       "x": 0.619,
-       "y": 0.916,
+       "x": 0.618,
+       "y": 0.929,
        "label": "Text"
       }
      ]
     },
     {
-     "screen": "vv_text_style.png",
-     "title": "Type your words",
-     "text": "Tap the pencil and type your text. It shows on the video as you type.",
+     "screen": "R_ve_text_bar.png",
+     "title": "Tap Add Text",
+     "text": "The bar changes to the text tools. Tap Add Text.",
      "markers": [
       {
        "n": 1,
-       "x": 0.896,
-       "y": 0.542,
-       "label": "Pencil"
+       "x": 0.58,
+       "y": 0.932,
+       "label": "Add Text"
       }
      ]
     },
     {
-     "screen": "vv_text_style.png",
-     "title": "Tap a colour",
-     "text": "Tap a colour in the row to change the colour of the text.",
+     "screen": "R_ve_text_edit.png",
+     "title": "Type your words",
+     "text": "Type what the video should say. Then tap the tick at the top right.",
      "markers": [
       {
        "n": 1,
-       "x": 0.48,
-       "y": 0.8,
+       "x": 0.939,
+       "y": 0.087,
+       "label": "Tick"
+      }
+     ]
+    },
+    {
+     "screen": "R_ve_text_panel.png",
+     "title": "Pick a colour",
+     "text": "Your words are now on the video. Tap a colour for them. The Size slider below makes them bigger or smaller.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.58,
+       "y": 0.807,
        "label": "Colour"
       }
      ]
     },
     {
-     "screen": "vv_text_style.png",
-     "title": "Drag Size",
-     "text": "Drag the Size slider right to make the text bigger, or left to make it smaller.",
+     "screen": "R_ve_text_fonts.png",
+     "title": "Choose a font",
+     "text": "Tap Fonts, then tap a font to change the lettering.",
      "markers": [
       {
        "n": 1,
-       "x": 0.379,
-       "y": 0.857,
-       "label": "Size"
+       "x": 0.614,
+       "y": 0.682,
+       "label": "A font"
       }
      ]
     },
     {
-     "screen": "vv_text_style.png",
+     "screen": "R_ve_text_anim.png",
+     "title": "Add an animation",
+     "text": "Tap Animations and pick how the words come in, like Typewriter or Fade. Templates gives ready-made looks.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.38,
+       "y": 0.636,
+       "label": "Typewriter"
+      }
+     ]
+    },
+    {
+     "screen": "R_ve_text_done.png",
      "title": "Tap Done",
-     "text": "Tap Done to close the panel. Your text stays on the video.",
+     "text": "Tap Done. The text is now a clip on the timeline. Drag the text on the video to move it.",
      "markers": [
       {
        "n": 1,
-       "x": 0.872,
-       "y": 0.429,
-       "label": "Done"
-      }
-     ]
-    },
-    {
-     "screen": "store_video_editor.png",
-     "title": "Find it on the timeline",
-     "text": "Your text now has its own bar under the clips. Tap the bar to select the text and change it again.",
-     "markers": [
-      {
-       "n": 1,
-       "x": 0.61,
-       "y": 0.734,
-       "label": "Text"
+       "x": 0.681,
+       "y": 0.739,
+       "label": "Your text clip"
       }
      ]
     }
