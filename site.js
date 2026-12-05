@@ -1,73 +1,128 @@
-// VoxBox site: mobile menu, header shadow, store link for the visitor's phone,
-// tool cover loops that play only while on screen, reveal on scroll, copy email.
+// VoxBox site: menu, top bar line, the right store for the visitor's phone,
+// "What do you want to do?" (same tool names and search words as the app),
+// tools filter, banner dots, floating get pill, reveal, copy email.
 (function () {
   document.documentElement.classList.add('js');
-  var head = document.querySelector('.site-head');
-  var nav = document.querySelector('.nav');
-  var btn = document.querySelector('.menu-btn');
-  if (btn && nav) {
-    btn.addEventListener('click', function () {
-      var open = nav.classList.toggle('open');
-      btn.setAttribute('aria-expanded', open ? 'true' : 'false');
-    });
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+  var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+
+  var top = $('.top'), nav = $('.nav'), menu = $('.menu');
+  if (menu && nav) {
+    menu.addEventListener('click', function () { var o = nav.classList.toggle('open'); menu.setAttribute('aria-expanded', o); });
     nav.addEventListener('click', function (e) { if (e.target.tagName === 'A') nav.classList.remove('open'); });
   }
-  function onScroll() { if (head) head.classList.toggle('scrolled', window.scrollY > 8); }
+  var fl = $('.float-get');
+  function onScroll() {
+    var y = window.scrollY;
+    if (top) top.classList.toggle('scrolled', y > 8);
+    if (fl) fl.classList.toggle('show', y > 600 && (window.innerHeight + y) < document.body.scrollHeight - 260);
+  }
   window.addEventListener('scroll', onScroll, { passive: true }); onScroll();
 
-  // One "Get the app" button: the right store for the visitor's device.
+  // One "Get" link: the store of the visitor's device.
   var ua = navigator.userAgent || '';
   var isIOS = /iPhone|iPad|iPod/i.test(ua) || (/Macintosh/.test(ua) && 'ontouchend' in document);
   var isAndroid = /Android/i.test(ua);
   var PLAY = 'https://play.google.com/store/apps/details?id=com.zaza.beatbox&referrer=utm_source%3Dwebsite%26utm_medium%3Dsite';
   var IOS = 'https://apps.apple.com/app/voxbox-ai-video-audio-editor/id6758082200';
-  document.querySelectorAll('[data-get]').forEach(function (a) {
-    a.href = isIOS ? IOS : isAndroid ? PLAY : '/#download';
-  });
-  document.querySelectorAll('a[data-store="play"]').forEach(function (a) { a.href = PLAY; });
-  // On a phone, show its own store first.
-  if (isIOS) document.querySelectorAll('.stores').forEach(function (s) {
-    var ios = s.querySelector('[data-store="ios"]'); if (ios) s.insertBefore(ios, s.firstChild);
-  });
+  var GET = isIOS ? IOS : isAndroid ? PLAY : '/#download';
+  $$('[data-get]').forEach(function (a) { a.href = GET; });
+  $$('a[data-store="play"]').forEach(function (a) { a.href = PLAY; });
+  if (isIOS) $$('.stores').forEach(function (s) { var i = $('[data-store="ios"]', s); if (i) s.insertBefore(i, s.firstChild); });
 
-  // Cover loops: load and play only while visible (saves data on phones).
-  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  var vids = document.querySelectorAll('video[data-src]');
-  if ('IntersectionObserver' in window && !reduce) {
-    var io = new IntersectionObserver(function (entries) {
-      entries.forEach(function (en) {
-        var v = en.target;
-        if (en.isIntersecting) {
-          if (!v.src) { v.src = v.getAttribute('data-src'); v.load(); }
-          var p = v.play(); if (p && p.catch) p.catch(function () {});
-        } else { v.pause(); }
-      });
-    }, { rootMargin: '120px' });
-    vids.forEach(function (v) {
-      v.muted = true;
-      v.addEventListener('playing', function () { v.classList.add('playing'); });
-      io.observe(v);
+  // Tool search — the app's own matching: name, line, or a search word.
+  var TOOLS = window.TOOLS || [];
+  function norm(s) { return (s || '').toLowerCase().trim(); }
+  function hay(t) { return (t.n + ' ' + t.l + ' ' + t.w.join(' ')).toLowerCase(); }
+  var STOP = ['a', 'an', 'the', 'my', 'to', 'of', 'in', 'on', 'from', 'and', 'with', 'for', 'want', 'make', 'i', 'it', 'me', 'do', 'can', 'how'];
+  // Rare words count more than words many tools share ("video", "audio").
+  function df(w) { var c = 0; TOOLS.forEach(function (t) { if (hay(t).indexOf(w) >= 0) c++; }); return c || 1; }
+  function score(t, q) {
+    if (!q) return 0;
+    var n = norm(t.n), l = norm(t.l), s = 0;
+    if (n.indexOf(q) >= 0) s += 10;
+    if (l.indexOf(q) >= 0) s += 5;
+    t.w.forEach(function (w) { if (w === q) s += 12; else if (w.indexOf(q) >= 0 || q.indexOf(w) >= 0) s += 6; });
+    q.split(/\s+/).filter(function (w) { return w.length > 1 && STOP.indexOf(w) < 0; }).forEach(function (w) {
+      var k = 6 / df(w), h = hay(t);
+      if (n.indexOf(w) >= 0) s += 2 * k; else if (h.indexOf(w) >= 0) s += k;
     });
+    return s;
+  }
+  function iconHtml(i) { return i.indexOf('svg:') === 0 ? '<img src="/icons/' + i.slice(4) + '.svg" alt="" width="24" height="24">' : '<span class="ms" aria-hidden="true">' + i + '</span>'; }
+  function tagHtml(k) {
+    return k === 'ai' ? '<span class="gem"><img src="/icons/credit.svg" alt="">Credits</span>' : k === 'pro' ? '<span class="star"><img src="/icons/star.svg" alt="">Pro</span>' : '';
+  }
+  function esc(s) { return s.replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+
+  var ask = $('#ask');
+  if (ask && TOOLS.length) {
+    var input = $('input', ask), out = $('.ask-results', ask), filter = input.hasAttribute('data-filter');
+    var chips = $$('.ask-chips .chip', ask);
+    function run() {
+      var q = norm(input.value);
+      chips.forEach(function (c) { c.classList.toggle('on', norm(c.textContent) === q); });
+      if (filter) { // Tools page: hide rows that don't match
+        var any = false;
+        $$('.tg-group').forEach(function (g) {
+          var vis = 0;
+          $$('.row', g).forEach(function (r) {
+            var t = TOOLS.filter(function (x) { return x.id === r.id; })[0];
+            var ok = !q || (t && score(t, q) > 0);
+            r.hidden = !ok; if (ok) vis++;
+          });
+          g.hidden = vis === 0; if (vis) any = true;
+        });
+        var none = $('#no-tools'); if (none) none.hidden = any;
+        return;
+      }
+      if (!q) { out.innerHTML = ''; return; }
+      var hits = TOOLS.map(function (t) { return { t: t, s: score(t, q) }; }).filter(function (x) { return x.s > 0; })
+        .sort(function (a, b) { return b.s - a.s; });
+      hits = hits.filter(function (x) { return x.s >= hits[0].s * 0.35; }).slice(0, 3);
+      out.innerHTML = hits.length ? hits.map(function (h) {
+        var t = h.t;
+        return '<a class="row" href="' + GET + '"><span class="sq">' + iconHtml(t.i) + '</span><span class="t"><b>' + esc(t.n) + '</b><span>' + esc(t.l) + '</span></span>' + tagHtml(t.k) + '</a>';
+      }).join('') + '<p class="small" style="padding:2px 4px">Tap a tool to get VoxBox — it opens on Home.</p>'
+        : '<p class="ask-none">No tool for that yet. Try “remove vocals”, “song” or “captions”.</p>';
+    }
+    input.addEventListener('input', run);
+    chips.forEach(function (c) { c.addEventListener('click', function () { input.value = c.textContent; run(); }); });
+    if (filter && location.hash) { var r = $(location.hash); if (r) r.style.outline = '1.5px solid var(--accent)'; }
+  }
+
+  // Banner: dots follow the scroll position; auto-advance until touched.
+  var slides = $('.slides'), dots = $('.dots');
+  if (slides && dots) {
+    var n = slides.children.length, cur = 0, auto = true;
+    for (var i = 0; i < n; i++) (function (k) {
+      var b = document.createElement('button'); b.setAttribute('aria-label', 'Slide ' + (k + 1));
+      b.addEventListener('click', function () { auto = false; go(k); }); dots.appendChild(b);
+    })(i);
+    function go(k) { slides.scrollTo({ left: k * slides.clientWidth, behavior: 'smooth' }); }
+    function mark() { cur = Math.round(slides.scrollLeft / slides.clientWidth); $$('button', dots).forEach(function (b, k) { b.classList.toggle('on', k === cur); }); }
+    slides.addEventListener('scroll', mark, { passive: true }); mark();
+    ['pointerdown', 'touchstart', 'wheel'].forEach(function (e) { slides.addEventListener(e, function () { auto = false; }, { passive: true }); });
+    if (!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches))
+      setInterval(function () { if (auto && !document.hidden) go((cur + 1) % n); }, 5000);
   }
 
   // Reveal on scroll.
-  var rv = document.querySelectorAll('.rv');
+  var rv = $$('.rv');
   if ('IntersectionObserver' in window) {
-    var ro = new IntersectionObserver(function (es) {
-      es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('in'); ro.unobserve(e.target); } });
-    }, { threshold: 0.12 });
+    var ro = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('in'); ro.unobserve(e.target); } }); }, { threshold: 0.1 });
     rv.forEach(function (el) { ro.observe(el); });
   } else rv.forEach(function (el) { el.classList.add('in'); });
 
   // Copy buttons.
-  document.querySelectorAll('[data-copy]').forEach(function (b) {
+  $$('[data-copy]').forEach(function (b) {
     b.addEventListener('click', function () {
       var text = b.getAttribute('data-copy');
-      function done(msg) { var t = document.createElement('div'); t.className = 'toast'; t.textContent = msg; document.body.appendChild(t); setTimeout(function () { t.remove(); }, 1800); }
+      function done(m) { var t = document.createElement('div'); t.className = 'toast'; t.textContent = m; document.body.appendChild(t); setTimeout(function () { t.remove(); }, 1800); }
       if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(function () { done('Copied'); }, function () { done(text); });
       else done(text);
     });
   });
 
-  var y = document.getElementById('year'); if (y) y.textContent = new Date().getFullYear();
+  var y = $('#year'); if (y) y.textContent = new Date().getFullYear();
 })();
