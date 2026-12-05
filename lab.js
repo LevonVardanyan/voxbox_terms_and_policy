@@ -181,7 +181,9 @@
       .catch(function () { show('empty'); $('[data-err]').textContent = 'This file could not be opened. Try an MP3, WAV, M4A or MP4 file.'; });
   }
   function save() {
-    if (!buf) return; stop(); show('saving');
+    if (!buf) return; stop();
+    if (root.hasAttribute('data-pro') && !(window.vbPro && window.vbPro())) return show('locked');   // Pro tool: listening is open, saving needs Pro
+    show('saving');
     var pr = $('[data-prog]'); pr.textContent = '0%';
     result().then(function (r) { return st.format === 'wav' ? wav(r) : mp3(r, function (p) { pr.textContent = Math.round(p * 100) + '%'; }); }).then(function (blob) {
       var url = URL.createObjectURL(blob), a = $('[data-dl]');
@@ -201,7 +203,8 @@
     dz.addEventListener('drop', function (ev) { if (tool === 'join') openMany(ev.dataTransfer.files); else open(ev.dataTransfer.files[0]); });
   }
   root.addEventListener('click', function (e) {
-    var t = e.target.closest('[data-play],[data-save],[data-again],[data-fmt],[data-rec],[data-toggle],[data-pick],[data-del],[data-up]'); if (!t) return;
+    var t = e.target.closest('[data-play],[data-save],[data-again],[data-fmt],[data-rec],[data-toggle],[data-pick],[data-del],[data-up],[data-back]'); if (!t) return;
+    if (t.hasAttribute('data-back')) return show('ready');
     if (t.hasAttribute('data-pick')) { var pk = t.getAttribute('data-pick'); st[pk] = t.getAttribute('data-v'); root.querySelectorAll('[data-pick="' + pk + '"]').forEach(function (b) { b.classList.toggle('on', b === t); }); stop(); return; }
     if (t.hasAttribute('data-del')) { stop(); parts.splice(+t.getAttribute('data-del'), 1); list(); return; }
     if (t.hasAttribute('data-up')) { var ix = +t.getAttribute('data-up'); if (ix > 0) { stop(); parts.splice(ix - 1, 0, parts.splice(ix, 1)[0]); list(); } return; }

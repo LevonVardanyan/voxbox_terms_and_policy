@@ -329,7 +329,7 @@ home += f'''
 <section id="free-tools">
   <div class="wrap">
     <div class="sec-head"><h2 class="sec-title">Try it here, free</h2><p class="lead">Small tools that work right in your browser. No sign-up, and your files never leave your device.</p></div>
-    <div class="cards">{"".join(f'<a class="card rv" href="/online/{sl}/"><h3>{h}</h3><p>{l}</p></a>' for sl, h, l in [("mixer", "Audio mixer", "Mix songs and your voice on tracks."), ("drum-pad", "Drum pad", "Play and record a beat."), ("add-music-to-video", "Add music to a video", "Put a song under your video."), ("video-collage", "Video collage", "Several videos in one frame."), ("audio-trimmer", "Trim audio", "Cut a song to the part you need."), ("voice-changer", "Voice changer", "Robot, chipmunk, giant and more.")])}</div>
+    <div class="cards">{"".join(f'<a class="card rv" href="/online/{sl}/"><h3>{h}</h3><p>{l}</p></a>' for sl, h, l in [("mixer", "Audio mixer", "Mix songs and your voice on tracks."), ("drum-pad", "Drum pad", "Play and record a beat."), ("add-music-to-video", "Add music to a video", "Put a song under your video."), ("video-collage", "Video collage", "Several videos in one frame."), ("audio-trimmer", "Trim audio", "Cut a song to the part you need."), ("ringtone-maker", "Ringtone maker", "Cut a song into a ringtone.")])}</div>
     <p style="margin-top:16px"><a href="/online/">All free online tools →</a></p>
   </div>
 </section>

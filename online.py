@@ -28,13 +28,13 @@ TOOLS = [
     ("metronome", "metronome", "Online metronome with tap tempo — free", "Metronome",
      "A steady click to play along with. Set the tempo or tap it.", "graphic_eq", None,
      ["drumPad", "record", "aiMusic"], "/tutorials/audio-mixer/metronome/"),
-    ("equalizer", "equalizer", "Online audio equalizer — bass, mids and treble, free", "Equalizer online",
+    ("equalizer", "equalizer", "Online audio equalizer — bass, mids and treble", "Equalizer online",
      "Add bass, clear up the middle, or brighten the top of a sound.", "svg:tool_equalizer", "audio/*,video/*",
      ["equalizer", "effects", "volume"], None),
-    ("reverb-and-echo", "effects", "Add reverb or echo to audio online — free", "Reverb and echo online",
+    ("reverb-and-echo", "effects", "Add reverb or echo to audio online", "Reverb and echo online",
      "Put a sound in a big room, or give it an echo.", "svg:tool_effects", "audio/*,video/*",
      ["effects", "voiceEffects", "equalizer"], None),
-    ("voice-changer", "voice", "Online voice changer — robot, chipmunk, deep voice, free", "Voice changer online",
+    ("voice-changer", "voice", "Online voice changer — robot, chipmunk, deep voice", "Voice changer online",
      "Make a voice sound like a robot, a chipmunk, a giant, a cave or a phone call.", "svg:voice_changer", "audio/*,video/*",
      ["voiceEffects", "changeVoice", "record"], "/tutorials/tools/voice-effects/"),
     ("ringtone-maker", "ringtone", "Ringtone maker online — cut a song into a ringtone, free", "Ringtone maker",
@@ -44,6 +44,9 @@ TOOLS = [
      "Put several sounds one after another and save them as one file.", "svg:mixer_tool", "audio/*,video/*",
      ["cut", "converter", "record"], None),
 ]
+
+# these need Pro in the app, so on the web they play the result but saving needs Pro too
+PRO = {"equalizer", "effects", "voice"}
 
 PLAY = '<svg viewBox="0 0 24 24" fill="currentColor" class="i-play"><path d="M8 5v14l11-7z"/></svg><svg viewBox="0 0 24 24" fill="currentColor" class="i-stop"><path d="M7 7h10v10H7z"/></svg>'
 
@@ -89,7 +92,10 @@ def lab(key, accept):
         empty = (f'<label class="drop"><input type="file" accept="{accept}"{" multiple" if key == "join" else ""} hidden><span class="ms">upload_file</span><b>{"Choose files" if key == "join" else "Choose a file"}</b>'
                  f'<span class="small">or drop {"them" if key == "join" else "it"} here. {"They stay" if key == "join" else "It stays"} on your device.</span></label><p class="err" data-err></p>')
     fmts = '<div class="chips fmt"><button class="chip on" data-fmt="mp3">MP3</button><button class="chip" data-fmt="wav">WAV</button></div>'
-    return (f'<div id="lab" class="lab" data-tool="{key}" data-state="empty">'
+    locked = ('<div class="s-locked"><img class="lockstar" src="/icons/star.svg" alt=""><b>Saving needs VoxBox Pro</b>'
+              '<p>You can listen to the result here. To save it, get Pro in the VoxBox app.</p>'
+              '<div class="lab-actions"><button class="btn btn-white" data-back>Back</button><a class="btn btn-grad" data-get href="/#download">Get the app</a></div></div>') if key in PRO else ""
+    return (f'<div id="lab" class="lab" data-tool="{key}" data-state="empty"{" data-pro" if key in PRO else ""}>'
             f'<div class="s-empty">{empty}</div>'
             '<div class="s-loading"><span class="spin"></span><p data-msg>Opening…</p></div>'
             '<div class="s-ready">' + ('<div data-list class="jlist"></div>' if key == "join" else '<div class="filecard"><span class="sq"><img src="/icons/mixer_tool.svg" alt=""></span><span class="t"><b data-name></b><span data-dur></span></span><button class="chip" data-again>Change</button></div>') +
@@ -99,11 +105,11 @@ def lab(key, accept):
             '<div class="s-saving"><span class="spin"></span><p>Saving… <b data-prog>0%</b></p></div>'
             '<div class="s-done"><span class="ms ok">check_circle</span><b>Saved</b><a class="dl" data-dl href="#"><span></span></a>'
             '<div class="lab-actions"><button class="btn btn-white" data-again>Do another</button></div></div>'
-            '</div>')
+            + locked + '</div>')
 
 def pages(head, FOOT, stores, tool_row, icon, ver, top_rows=""):
     out = {}
-    rows = "".join(f'<a class="row" href="/online/{slug}/"><span class="sq">{icon(ic)}</span><span class="t"><b>{html.escape(h1)}</b><span>{html.escape(lead)}</span></span><span class="need">Free</span></a>'
+    rows = "".join(f'<a class="row" href="/online/{slug}/"><span class="sq">{icon(ic)}</span><span class="t"><b>{html.escape(h1)}</b><span>{html.escape(lead)}</span></span>' + ('<span class="need"><img src="/icons/star.svg" alt="">Pro</span>' if key in PRO else '<span class="need">Free</span>') + '</a>'
                    for slug, key, title, h1, lead, ic, acc, rel, tut in TOOLS)
     idx = head("Free online audio tools — VoxBox", "Free tools that work in your browser: trim audio, convert to MP3, video to MP3, change volume and speed, reverse, record, metronome.", "/online/", "/online/")
     idx += (f'<div class="page-head"><div class="wrap narrow"><h1 class="page-title">Free online tools</h1><p class="lead">Quick jobs you can do right here, in your browser. No sign-up. Your files never leave your device.</p></div></div>'
@@ -111,7 +117,7 @@ def pages(head, FOOT, stores, tool_row, icon, ver, top_rows=""):
             f'<div class="cta rv" style="margin-top:28px"><img class="app-icon" src="/media/icon-256.png" alt=""><h2 class="sec-title">Need more?</h2><p class="lead">Remove vocals, AI songs and video, multitrack mixing and a full video editor are in the app.</p>{stores()}</div></div></section>')
     out["online/index.html"] = idx + FOOT
     for slug, key, title, h1, lead, ic, acc, rel, tut in TOOLS:
-        pg = head(title, lead + " Free, in your browser, nothing is uploaded.", f"/online/{slug}/", "/online/")
+        pg = head(title, lead + (" In your browser, nothing is uploaded." if key in PRO else " Free, in your browser, nothing is uploaded."), f"/online/{slug}/", "/online/")
         tl = f'<p style="margin-top:14px"><a href="{tut}">How to do this in the app, step by step →</a></p>' if tut else ""
         others = "".join(f'<a class="chip" href="/online/{s}/">{html.escape(h)}</a>' for s, k, t, h, *_ in TOOLS if s != slug)
         pg += (f'<div class="page-head"><div class="wrap narrow"><a class="kicker" href="/online/">Free online tools /</a><h1 class="page-title">{html.escape(h1)}</h1><p class="lead">{html.escape(lead)}</p></div></div>'
