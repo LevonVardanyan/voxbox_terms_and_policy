@@ -21,8 +21,17 @@
 
   function ppm() { return st.zoom * 0.1; }   // 25 px per 250 ms at zoom 1
   var shiftPx = 0;   // while a main clip is trimmed from the left everything is drawn shifted, so its right side stays where it is
-  function X(t) { return W / 2 + (t - st.pos) * ppm() + shiftPx; }
-  function T(x) { return st.pos + (x - W / 2 - shiftPx) / ppm(); }
+  // desktop: a fixed track-header column, time 0 at its edge, the playhead moves (x = header + px(t) - scrollX)
+  var desk = false, HDR = 132, PAD = 18, scrollX = 0;   // PAD: room for the first clip's left trim handle
+  function X(t) { return desk ? HDR + PAD + t * ppm() - scrollX + shiftPx : W / 2 + (t - st.pos) * ppm() + shiftPx; }
+  function T(x) { return desk ? (x - HDR - PAD - shiftPx + scrollX) / ppm() : st.pos + (x - W / 2 - shiftPx) / ppm(); }
+  function maxScroll() { return Math.max(0, VE.contentEnd() * ppm() - (W - HDR) * 0.5); }
+  function setScroll(v) { scrollX = VE.clamp(v, 0, maxScroll()); }
+  function follow() {   // keep the playhead in view: at ~35% while playing, just visible otherwise
+    if (!desk || (drag && drag.kind !== 'scrub')) return; var x = HDR + PAD + st.pos * ppm() - scrollX, vw = W - HDR;
+    if (st.playing) { if (x > HDR + vw * 0.35 || x < HDR) setScroll(st.pos * ppm() - vw * 0.35); }
+    else if (!drag && (x < HDR || x > W - 20)) setScroll(st.pos * ppm() - vw * 0.35);
+  }
   VE.tl = { ppm: ppm, X: X, T: T, draw: req, hits: function () { return hits; }, layout: layout, size: function () { return { w: W, h: H }; } };
   function req() { if (need) return; need = true; requestAnimationFrame(function () { need = false; draw(); }); }
 
@@ -82,7 +91,8 @@
     var P = VE.P, L = layout(), px = ppm(), x0 = X(0), total = VE.total(), endX = X(VE.contentEnd()), sel = st.sel, mode = st.mode;
     // ruler
     var major = Math.max(1000, Math.ceil(52 / px / 1000) * 1000), minor = major / 4;
-    var t0 = Math.max(0, Math.floor(T(0) / minor) * minor), t1 = T(W);
+    var t0 = Math.max(0, Math.floor(T(desk ? HDR : 0) / minor) * minor), t1 = T(W);
+    if (desk) { g.save(); g.beginPath(); g.rect(HDR, 0, W - HDR, H); g.clip(); }
     for (var t = t0; t <= t1; t += minor) {
       var x = Math.round(X(t)) + 0.5, isMaj = Math.abs(t / major - Math.round(t / major)) < 1e-6;
       if (isMaj) {
@@ -91,7 +101,7 @@
       } else { g.strokeStyle = C.mark; g.lineWidth = 1; g.beginPath(); g.moveTo(x, RUL - 5); g.lineTo(x, RUL); g.stroke(); }
     }
     // lower rows (scroll under the pinned video row)
-    g.save(); g.beginPath(); g.rect(0, RUL + VH + GAP, W, H); g.clip();
+    g.save(); g.beginPath(); g.rect(desk ? HDR : 0, RUL + VH + GAP, W, H); g.clip();
     L.lines.forEach(function (ln) { VE.P[VE.KEY[ln.type]][ln.track].forEach(function (it) { rr(X(it.start), ln.y, VE.idur(it) * px, 1.5, 0.75); g.fillStyle = COL[ln.type]; g.fill(); }); });
     L.rows.slice(1).forEach(function (row) { drawRow(row, x0, endX, px, sel, mode); });
     g.restore();
@@ -99,14 +109,20 @@
     var row = L.rows[0], y = row.y;
     if (reo) drawStrip(y); else if (st.slip) drawSlip(y, px); else drawMain(y, px, x0, endX, sel);
     // playhead: white 1.5 px line + triangle
-    var cx = W / 2; g.fillStyle = '#fff'; g.fillRect(cx - 0.75, 0, 1.5, H);
-    g.beginPath(); g.moveTo(cx - 5, RUL); g.lineTo(cx + 5, RUL); g.lineTo(cx, RUL + 6); g.fill();
+    var cx = desk ? X(st.pos) - shiftPx : W / 2; g.fillStyle = '#fff'; g.fillRect(cx - 0.75, 0, 1.5, H);
+    g.beginPath(); g.moveTo(cx - 5, RUL); g.lineTo(cx + 5, RUL); g.lineTo(cx, RUL + 6); g.fill(); if (desk) hits.push({ k: 'head', x: cx - 9, y: 0, w: 18, h: RUL + 10 });
     if (snapLine != null) { g.fillStyle = C.accent; g.fillRect(X(snapLine) - 0.5, RUL, 1, H); }
     // floating item while it is being moved
     if (drag && drag.kind === 'move' && drag.active) {
       g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(0, RUL, W, H);
       var it = drag.it, rw = L.rows.filter(function (r) { return r.type === drag.type && r.track === drag.track; })[0] || L.rows[1], w = VE.idur(it) * px, fx = X(it.start), fy = rw.y + drag.dy;
       g.fillStyle = 'rgba(0,0,0,.19)'; g.fillRect(fx + 2, fy + 4, w, rw.h); drawItem(drag.type, it, fx, fy, w, rw.h, true, false); selection(fx, fy, w, rw.h);
+    }
+    if (desk) {   // the fixed header column: chip with its "+" badge and the mute / eye button for every row
+      g.restore(); g.fillStyle = C.container; g.fillRect(0, 0, HDR, H); g.fillStyle = C.border; g.fillRect(HDR - 1, 0, 1, H);
+      hits.push({ k: 'hdr', x: 0, y: 0, w: HDR, h: H });
+      g.save(); g.beginPath(); g.rect(0, RUL + VH + GAP, HDR, H); g.clip(); L.rows.slice(1).forEach(function (r) { chips(r, HDR + 20.2, mode); }); g.restore();
+      chips({ type: 'video', y: RUL, h: VH, track: 0 }, HDR + 20.2, mode);
     }
     // add-clip button pinned to the right edge
     if (!reo && !st.slip) {
@@ -181,7 +197,7 @@
     });
     var all = VE.P[VE.KEY[type]].some(function (t) { return t.length; });
     if (!all && (row.track <= 0)) txt(ADDLBL[type], Math.min(Math.max(W / 2 + 12, x0 + 12), Math.max(x0 + 12, endX - 70)), row.y + row.h / 2 + 4, '11px Roboto', C.textDark);
-    chips(row, x0, mode);
+    if (!desk) chips(row, x0, mode);
   }
   function drawMain(y, px, x0, endX, sel) {
     var P = VE.P, sp = VE.spans(), ov = VE.overlaps(), selIdx = -1;
@@ -217,7 +233,7 @@
       hits.push({ k: 'junction', index: i, x: jx - 24, y: y, w: 48, h: VH });
     }
     if (selIdx >= 0) { var sx = X(sp[selIdx].s) + (selIdx ? 1.5 : 0); selection(sx, y, X(sp[selIdx].e) - sx, VH); }
-    chips({ type: 'video', y: y, h: VH, track: 0 }, x0, st.mode);
+    if (!desk) chips({ type: 'video', y: y, h: VH, track: 0 }, x0, st.mode);
   }
   function glyph(type, x, y) {   // black 1.8 px glyph for the transition type
     g.strokeStyle = '#000'; g.lineWidth = 1.8; g.beginPath();
@@ -229,10 +245,10 @@
     g.stroke();
   }
   // reorder strip: 54 px square tiles, 8 px gap, radius 8
-  function stripX(i) { return 16 + i * (VH + 8) - reo.scroll; }
+  function stripX(i) { return (desk ? HDR : 0) + 16 + i * (VH + 8) - reo.scroll; }
   function drawStrip(y) {
     var P = VE.P, order = P.clips.slice(), di = -1;
-    if (reo.id != null) { di = order.indexOf(VE.clipById(reo.id)); order.splice(di, 1); var ins = VE.clamp(Math.round((reo.x - VH / 2 + reo.scroll - 16) / (VH + 8)), 0, order.length); order.splice(ins, 0, VE.clipById(reo.id)); reo.ins = ins; }
+    if (reo.id != null) { di = order.indexOf(VE.clipById(reo.id)); order.splice(di, 1); var ins = VE.clamp(Math.round((reo.x - VH / 2 + reo.scroll - 16 - (desk ? HDR : 0)) / (VH + 8)), 0, order.length); order.splice(ins, 0, VE.clipById(reo.id)); reo.ins = ins; }
     order.forEach(function (c, i) {
       var x = stripX(i), m = VE.media[c.mid], th = m && VE.thumb(m, m.kind === 'photo' ? 0 : Math.round(c.a / 1000) * 1000);
       hits.push({ k: 'tile', id: c.id, x: x, y: y, w: VH, h: VH }); if (c.id === reo.id) return;
@@ -264,7 +280,8 @@
   }
   VE.tl.resize = resize; window.addEventListener('resize', resize);
   if (window.ResizeObserver) new ResizeObserver(resize).observe(cv);
-  ['change', 'sel', 'seek', 'thumb'].forEach(function (n) { VE.on(n, req); });
+  ['change', 'sel', 'thumb'].forEach(function (n) { VE.on(n, req); });
+  VE.on('seek', function () { follow(); req(); }); VE.on('change', function () { if (desk) setScroll(scrollX); });
 
   // ── gestures ──
   function at(x, y, kinds) { for (var i = hits.length - 1; i >= 0; i--) { var h = hits[i]; if (kinds.indexOf(h.k) >= 0 && x >= h.x && x <= h.x + h.w && y >= h.y && y <= h.y + h.h) return h; } return null; }
@@ -289,6 +306,11 @@
     drag = { kind: 'pending', x0: p.x, y0: p.y, x: p.x, y: p.y, t0: now, hit: h, handle: handle, pos0: st.pos, sy0: scrollY, vx: 0, lt: now, id: e.pointerId, moved: false };
     // one-hand zoom: tap, then tap again within 300 ms / 40 px and hold, then slide
     if (lastTap && now - lastTap.t < 300 && Math.hypot(p.x - lastTap.x, p.y - lastTap.y) < 40 && !handle) { drag.kind = 'ohz'; drag.z0 = st.zoom; drag.dbl = lastTap.hit; lastTap = null; return; }
+    if (desk) {
+      drag.sx0 = scrollX;
+      if (p.x < HDR) { drag.hit = null; drag.handle = null; drag.kind = 'hdr'; return; }
+      if (!reo && !st.slip && (p.y < RUL || at(p.x, p.y, ['head'])) && !handle) { drag.kind = 'scrub'; VE.emit('pause'); VE.seek(T(p.x)); return; }
+    }
     if (reo) { var tl = at(p.x, p.y, ['tile']); if (tl) { drag.kind = 'tilewait'; drag.tile = tl.id; lpT = setTimeout(function () { if (drag && drag.kind === 'tilewait') startTile(); }, 180); } return; }
     if (st.slip) { if (at(p.x, p.y, ['slip'])) { drag.kind = 'slip'; var c = VE.clipById(st.slip.id); drag.a0 = c.a; drag.b0 = c.b; } return; }
     if (h && !st.playing) lpT = setTimeout(longPress, 300);
@@ -296,7 +318,7 @@
   function vals(o) { return Object.keys(o).map(function (k) { return o[k]; }); }
   function longPress() {
     if (!drag || drag.kind !== 'pending' || drag.moved) return; var h = drag.hit;
-    if (h.type === 'clip') { if (VE.P.clips.length < 2) return; reo = { scroll: 0, id: h.id, x: drag.x, y: drag.y, persistent: false }; reo.scroll = Math.max(0, 16 + h.index * (VH + 8) + VH / 2 - drag.x); drag.kind = 'tile'; st.reorder = true; VE.emit('sel'); req(); return; }
+    if (h.type === 'clip') { if (VE.P.clips.length < 2) return; reo = { scroll: 0, id: h.id, x: drag.x, y: drag.y, persistent: false }; reo.scroll = Math.max(0, (desk ? HDR : 0) + 16 + h.index * (VH + 8) + VH / 2 - drag.x); drag.kind = 'tile'; st.reorder = true; VE.emit('sel'); req(); return; }
     if (st.mode === 'default') return;   // secondary items move only inside their mode
     var f = VE.find(h.type, h.id); if (!f) return;
     VE.select(h.type, h.id); VE.dragBegin();
@@ -318,7 +340,8 @@
     }
     if (drag.kind === 'tilewait' && Math.hypot(dx, dy) > 8) { clearTimeout(lpT); drag.kind = 'stripscroll'; drag.s0 = reo.scroll; }
     if (drag.kind === 'stripscroll') { reo.scroll = VE.clamp(drag.s0 - dx, 0, Math.max(0, VE.P.clips.length * (VH + 8) + 24 - W)); req(); }
-    else if (drag.kind === 'scroll') { setPos(drag.pos0 - dx / ppm()); VE.seek(st.pos); }
+    else if (drag.kind === 'scrub') { VE.seek(T(VE.clamp(p.x, HDR + PAD, W))); edgeScroll(); }
+    else if (drag.kind === 'scroll') { if (desk) { setScroll(drag.sx0 - dx); req(); } else { setPos(drag.pos0 - dx / ppm()); VE.seek(st.pos); } }
     else if (drag.kind === 'vscroll') { scrollY = VE.clamp(drag.sy0 - dy, 0, Math.max(0, layout().bottom + 8 - H)); req(); }
     else if (drag.kind === 'trim') { trimMove(); auto(); }
     else if (drag.kind === 'move') { moveMove(); auto(); }
@@ -332,7 +355,8 @@
     if (e.type === 'pointercancel') { drag = d; cancelDrag(); return; }
     if (d.kind === 'pending' || d.kind === 'tilewait') { if (performance.now() - d.t0 < 250) lastTap = { t: performance.now(), x: d.x0, y: d.y0, hit: d.hit }; tap(d.x0, d.y0, d); }
     else if (d.kind === 'ohz') { if (Math.hypot(d.x - d.x0, d.y - d.y0) < 8) { var hh = d.dbl && d.dbl.type === 'text' ? d.dbl : itemAt(d.x0, d.y0); if (hh && hh.type === 'text' && VE.find('text', hh.id)) { VE.select('text', hh.id); VE.emit('edittext'); } else tap(d.x0, d.y0, d); } }
-    else if (d.kind === 'scroll') { if (Math.abs(d.vx) > 200 && performance.now() - d.lt < 80) startFling(-d.vx); }
+    else if (d.kind === 'hdr') tap(d.x0, d.y0, d);
+    else if (d.kind === 'scroll') { if (!desk && Math.abs(d.vx) > 200 && performance.now() - d.lt < 80) startFling(-d.vx); }
     else if (d.kind === 'trim') trimEnd(d);
     else if (d.kind === 'move') moveEnd(d);
     else if (d.kind === 'tile') tileEnd();
@@ -340,17 +364,28 @@
     req();
   }
   cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
-  cv.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+  cv.addEventListener('contextmenu', function (e) {   // right-click an item: the Quick Actions popup
+    e.preventDefault(); var p = pt(e), h = itemAt(p.x, p.y); if (!h || reo || st.slip || st.playing || (desk && p.x < HDR)) return;
+    if (!h.sel) { VE.select(h.type, h.id); draw(); h = VE.tl.rectOf(h.type, h.id); } if (h) VE.emit('quick', h);
+  });
+  function edgeScroll() { if (!desk || !drag) return; var x = drag.x; if (x > W - 24) setScroll(scrollX + 12); else if (x < HDR + 24) setScroll(scrollX - 12); }
 
   function startFling(v) {   // friction 0.135 (per second: velocity * 0.135^t)
     var last = performance.now();
     (function step() { var now = performance.now(), dt = (now - last) / 1000; last = now; v *= Math.pow(0.135, dt); var before = st.pos; setPos(st.pos + v * dt / ppm()); VE.seek(st.pos); if (Math.abs(v) > 20 && (st.pos !== before || dt < 0.004)) fling = requestAnimationFrame(step); else fling = 0; })();
   }
-  function zoomTo(z) { st.zoom = VE.clamp(z, 0.02, 4); req(); VE.emit('zoom'); }   // the playhead time stays under the centre
+  function zoomTo(z, ax) {   // phone: the playhead time stays under the centre; desktop: the time under the pointer (or the playhead) stays put
+    var t = desk ? (ax != null ? T(ax) : st.pos) : 0, x = desk ? (ax != null ? ax : VE.clamp(X(st.pos), HDR, W)) : 0;
+    st.zoom = VE.clamp(z, 0.02, 4); if (desk) setScroll(t * ppm() - (x - HDR - PAD)); req(); VE.emit('zoom');
+  }
+  VE.tl.fit = function () { var end = Math.max(1000, VE.contentEnd()); st.zoom = VE.clamp((W - HDR - 70) / (end * 0.1), 0.02, 4); scrollX = 0; req(); };
+  VE.tl.setDesk = function (v) { if (desk === v) return; desk = v; scrollX = 0; cv.style.cursor = v ? 'default' : ''; req(); };
+  VE.tl.desk = function () { return desk; };
   VE.tl.zoomTo = zoomTo;
   cv.addEventListener('wheel', function (e) {
     e.preventDefault(); stopFling();
-    if (e.ctrlKey || e.metaKey) return zoomTo(st.zoom * Math.exp(-e.deltaY / 300));
+    if (e.ctrlKey || e.metaKey) return zoomTo(st.zoom * Math.exp(-e.deltaY / 300), desk ? pt(e).x : null);
+    if (desk && !reo) { if (e.shiftKey || Math.abs(e.deltaX) >= Math.abs(e.deltaY) || layout().bottom + 8 <= H) { setScroll(scrollX + (Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY)); return req(); } scrollY = VE.clamp(scrollY + e.deltaY, 0, Math.max(0, layout().bottom + 8 - H)); return req(); }
     if (reo) { reo.scroll = VE.clamp(reo.scroll + e.deltaX + e.deltaY, 0, Math.max(0, VE.P.clips.length * (VH + 8) + 24 - W)); return req(); }
     if (e.shiftKey || Math.abs(e.deltaX) >= Math.abs(e.deltaY) || layout().bottom + 8 <= H) { if (st.playing) VE.emit('pause'); setPos(st.pos + (Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY) / ppm()); VE.seek(st.pos); }
     else { scrollY = VE.clamp(scrollY + e.deltaY, 0, Math.max(0, layout().bottom + 8 - H)); req(); }
@@ -361,9 +396,10 @@
     if (autoT) return;
     autoT = setInterval(function () {
       if (!drag) { clearInterval(autoT); autoT = 0; return; }
-      var x = drag.x, s = x < 15 ? -12 : x < 30 ? -4 : x > W - 15 ? 12 : x > W - 30 ? 4 : 0; if (!s) return;
+      var x = drag.x - (desk ? HDR : 0), s = x < 15 ? -12 : x < 30 ? -4 : drag.x > W - 15 ? 12 : drag.x > W - 30 ? 4 : 0; if (!s) return;
       if (drag.kind === 'tile') { reo.scroll = VE.clamp(reo.scroll + s * 2, 0, Math.max(0, VE.P.clips.length * (VH + 8) + 24 - W)); return req(); }
       if (drag.kind === 'trim') { if (drag.limit || (drag.main && drag.handle === 'l')) return; s /= 2; }
+      if (desk) { var sb = scrollX; scrollX = Math.max(0, scrollX + s); if (scrollX === sb) return; if (drag.kind === 'trim') trimMove(); else moveMove(); return; }
       var before = st.pos; setPos(st.pos + s / ppm()); if (st.pos === before && drag.kind !== 'trim') return;
       if (drag.kind === 'trim') { if (drag.main) st.pos = before + s / ppm(); trimMove(); } else moveMove();
     }, 33);
@@ -380,6 +416,7 @@
     if ((h = at(x, y, ['eye']))) { st.hidden[h.type][h.track] = !st.hidden[h.type][h.track]; VE.emit('change'); return; }
     if ((h = at(x, y, ['add']))) { VE.emit('addclip', h); return; }
     if ((h = at(x, y, ['chip'])) && h.type !== 'video') { if (st.mode === 'default') VE.emit('addfor', h.type); return; }
+    if (desk && x < HDR) return;
     h = itemAt(x, y);
     var sel = st.sel, j = at(x, y, ['junction']);
     if (j && !(h && h.sel) && Math.abs(x - (j.x + 24)) <= (h ? Math.min(24, h.w / 3) : 24)) { VE.emit('junction', j.index); return; }
@@ -389,9 +426,10 @@
     }
     if ((h = at(x, y, ['row'])) && h.type !== 'video') {   // empty spot in a secondary row: enter that row's mode
       if (st.mode === h.type && !VE.P[VE.KEY[h.type]].some(function (t) { return t.length; })) return VE.emit('addfor', h.type);
-      VE.setMode(h.type); return;
+      VE.setMode(h.type); if (desk && x >= HDR) VE.seek(T(x)); return;
     }
     if (st.sel) VE.select(null);
+    if (desk && x >= HDR) { VE.emit('pause'); VE.seek(T(x)); }
   }
 
   // ── trim ──

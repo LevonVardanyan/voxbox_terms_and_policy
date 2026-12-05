@@ -114,6 +114,7 @@
   function frameThumb(it, size) {   // the selected clip's current frame as a small canvas
     var c = document.createElement('canvas'); c.width = c.height = size; var g = c.getContext('2d'), m = VE.media[it.mid], src = null, sw = 0, sh = 0;
     if (m.kind === 'photo') { src = m.img; sw = m.w; sh = m.h; } else { var pl = VE.pv.players, k; for (k in pl) if (pl[k].mid === m.id && pl[k].el.videoWidth && pl[k].el.readyState >= 2) { src = pl[k].el; sw = src.videoWidth; sh = src.videoHeight; } }
+    if (!src) { var ks = Object.keys(m.thumbs).filter(function (k) { return m.thumbs[k]; }); if (ks.length) { src = m.thumbs[ks[0]]; sw = src.width; sh = src.height; } }   // the clip is not under the playhead: one of its timeline thumbnails
     if (src) { var q = Math.min(sw, sh); try { g.drawImage(src, (sw - q) / 2, (sh - q) / 2, q, q, 0, 0, size, size); } catch (e) {} } else { g.fillStyle = '#3A3A41'; g.fillRect(0, 0, size, size); }
     return c;
   }

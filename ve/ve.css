@@ -205,3 +205,45 @@
 .ve-abar::before { content: ""; position: absolute; left: 0; right: 0; top: 9px; height: 4px; border-radius: 2px; background: var(--control); }
 .ve-abar i { position: absolute; top: 9px; height: 4px; border-radius: 2px; } .ve-abar .in { left: 0; background: #00E5FF; } .ve-abar .out { right: 0; background: #FF4081; }
 .ve-abar b { position: absolute; top: 1px; width: 20px; height: 20px; margin: 0 -10px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.4); cursor: ew-resize; }
+
+/* ── desktop (the root gets .desk from 1000 px): a real editor layout in the app's style ── */
+.vex:not(.desk) .desk-only { display: none !important; }
+.vex.desk { min-height: 520px; height: auto; }
+.vex.desk .ve-ed { display: grid; grid-template-columns: 92px minmax(0, 1fr) 380px; grid-template-rows: 52px minmax(0, 1fr) 44px 8px calc(var(--split) * 100%); }
+.vex.desk .ve-top { grid-area: 1 / 1 / 2 / 4; border-bottom: 1px solid var(--bd); gap: 6px; }
+.vex.desk .ve-top .ve-ci.off { opacity: 1; }
+.vex.desk .ve-bar { grid-area: 2 / 1 / 4 / 2; height: auto; flex-direction: column; align-items: stretch; overflow-y: auto; padding: 6px 0; border-right: 1px solid var(--bd); scrollbar-width: none; }
+.vex.desk .ve-bar::-webkit-scrollbar { display: none; }
+.vex.desk .ve-tools { flex-direction: column; overflow: visible; height: auto; flex: none; justify-content: flex-start; }
+.vex.desk .ve-tool { min-width: 0; width: 100%; height: 60px; flex: none; } .vex.desk .ve-tool em { font-size: 11.5px; white-space: normal; text-align: center; line-height: 1.15; }
+.vex.desk .ve-back { margin: 4px auto 6px; } .vex.desk .ve-sep { width: 44px; height: 1px; margin: 4px auto; }
+.vex.desk .ve-okbar { flex-direction: column; padding: 10px 6px; justify-content: flex-start; } .vex.desk .ve-okbar span { flex: none; font-size: 12px; } .vex.desk .ve-okbar .ve-btn { padding: 0 12px !important; font-size: 14px !important; }
+.vex.desk .ve-prev { grid-area: 2 / 2 / 3 / 3; padding: 10px; box-sizing: border-box; }
+.vex.desk .ve-ctl { grid-area: 3 / 2 / 4 / 3; }
+.vex.desk .ve-ctl [data-a="undo"], .vex.desk .ve-ctl [data-a="redo"], .vex.desk .ve-ctl [data-a="resize"] { display: none !important; }
+.vex.desk .ve-insp, .vex.desk .ve-panel { grid-area: 2 / 3 / 4 / 4; background: var(--mode); border-left: 1px solid var(--bd); overflow-y: auto; }
+.vex.desk .ve-insp { padding: 18px 16px; display: flex; flex-direction: column; gap: 8px; }
+.vex.desk .ve-panel { position: static; transform: none; transition: none; max-height: none; border-radius: 0; z-index: 2; padding: 14px 16px 16px; }
+.vex.desk .ve-panel .ve-grab { display: none; }
+.vex.desk .ve-div { grid-area: 4 / 1 / 5 / 4; cursor: row-resize; background: var(--scaffold); position: relative; touch-action: none; border-top: 1px solid var(--bd); }
+.vex.desk .ve-div::after { content: ""; position: absolute; left: 50%; top: 2px; width: 44px; height: 3px; margin-left: -22px; border-radius: 2px; background: #55555E; }
+.vex.desk .ve-tl { grid-area: 5 / 1 / 6 / 4; height: auto; min-height: 0; }
+.vex.desk .ve-time { width: 131px; box-sizing: border-box; padding-left: 12px; }
+.vex.desk.full .ve-ed { grid-template-rows: 0 minmax(0, 1fr) 44px 0 0; grid-template-columns: 0 minmax(0, 1fr) 0; } .vex.desk.full .ve-insp, .vex.desk.full .ve-panel, .vex.desk.full .ve-div { display: none; }
+.ve-zoom { position: absolute; right: 6px; top: 0; height: 24px; display: flex; align-items: center; gap: 2px; background: var(--container); padding-left: 6px; }
+.ve-zoom button { width: 24px; height: 22px; border-radius: 6px; display: grid !important; place-items: center; color: var(--tl) !important; } .ve-zoom button:hover { background: var(--control) !important; } .ve-zoom .ms { font-size: 16px; font-variation-settings: 'FILL' 0; }
+.ve-ihint { margin: auto; text-align: center; color: var(--tmu); max-width: 220px; } .ve-ihint .ms { font-size: 36px; color: var(--tdis); font-variation-settings: 'FILL' 0; } .ve-ihint p { margin: 8px 0 0; font-size: 14px; }
+.ve-ititle { font-size: 20px; font-weight: 700; } .ve-insp .ve-hint { margin: 0 0 10px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ve-ilist { display: flex; flex-direction: column; gap: 6px; }
+.ve-ilist button { display: flex !important; align-items: center; gap: 12px; height: 46px; padding: 0 14px !important; border-radius: 14px; background: var(--item) !important; font-weight: 500 !important; font-size: 14px !important; text-align: left; }
+.ve-ilist button:hover { background: var(--control) !important; } .ve-ilist .ms { font-size: 20px; font-variation-settings: 'FILL' 0; } .ve-ilist .off { color: var(--tdis) !important; }
+.vex.desk .ve-grid4 { grid-template-columns: repeat(4, 1fr); } .vex.desk .ve-grid4.anim { grid-template-columns: repeat(5, 1fr); max-height: 260px; }
+.vex.desk .ve-sheetwrap { background: none !important; align-items: flex-start; }
+.vex.desk .ve-sheet { position: absolute; left: 100px; top: 60px; width: 380px; max-height: calc(100% - 80px); border-radius: 20px; transform: none; opacity: 0; transition: opacity .15s; box-shadow: 0 10px 40px rgba(0,0,0,.6), 0 0 0 1px var(--bd); padding: 14px 16px 18px; }
+.vex.desk .ve-sheetwrap.on .ve-sheet { opacity: 1; } .vex.desk .ve-sheet .ve-grab { display: none; }
+.vex.desk .ve-screen:not(.crop) { inset: auto; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(560px, 92%); max-height: 92%; border-radius: 28px; box-shadow: 0 0 0 4000px rgba(0,0,0,.6); background: #161618; }
+.vex.desk .ve-screen:not(.crop) .ve-xbody { padding: 22px; min-height: 300px; } .vex.desk .ve-screen .ve-xframe { width: min(60%, 280px); }
+.vex.desk .ve-toast { bottom: calc(var(--split) * 100% + 20px); }
+.vex.desk .ve-picker .ve-drop { width: min(520px, 100%); padding: 48px 24px; }
+
+.vex.desk .ve-strip { flex-wrap: wrap; } .vex.desk .ve-seg.scroll { flex-wrap: wrap; }

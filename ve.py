@@ -14,7 +14,7 @@ ICONS = {"close", "tune", "fullscreen", "fullscreen_exit", "photo_camera", "grid
          "chevron_right", "text_fields", "border_color", "filter_none", "format_color_fill", "format_align_left", "format_align_center", "format_align_right", "download",
          "exposure", "contrast", "water_drop", "device_thermostat", "change_history", "vignette", "wb_sunny", "tonality", "colorize", "brightness_high", "brightness_low",
          "add_photo_alternate", "open_in_full",
-         "arrow_upward", "arrow_downward", "arrow_forward", "zoom_in", "zoom_out", "rotate_right", "rotate_left", "unfold_more", "unfold_less", "circle"}
+         "arrow_upward", "arrow_downward", "arrow_forward", "zoom_in", "zoom_out", "rotate_right", "rotate_left", "unfold_more", "unfold_less", "circle", "touch_app"}
 
 
 def _site_icons():
@@ -46,7 +46,9 @@ def body():
             '<input type="file" accept="video/*,image/*" multiple hidden data-files></label>'
             '<button class="ve-btn" data-p="demo">Try with demo clips</button><span data-note></span></div>'
             '<div class="ve-ed">'
-            '<div class="ve-top"><button class="ve-x" data-a="close" aria-label="Close"><i class="ms">close</i></button><span class="grow"></span>'
+            '<div class="ve-top"><button class="ve-x" data-a="close" aria-label="Close"><i class="ms">close</i></button>'
+            + _ci("undo", "undo", "Undo").replace('class="ve-ci"', 'class="ve-ci desk-only"') + _ci("redo", "redo", "Redo").replace('class="ve-ci"', 'class="ve-ci desk-only"')
+            + '<span class="grow"></span><button class="ve-set desk-only" data-a="ratio" aria-label="Ratio"><i class="ms">aspect_ratio</i><b data-ratio>Original</b></button>'
             '<button class="ve-set" data-a="settings" aria-label="Export settings"><i class="ms">tune</i><b data-res>720P</b></button>'
             '<button class="ve-export" data-a="export">Export</button></div>'
             '<div class="ve-prev"><canvas></canvas><div class="ve-giz"><div class="ve-gbox" hidden>'
@@ -57,7 +59,9 @@ def body():
             + _ci("guides", "grid_on", "Guidelines") + '<span class="grow"></span>'
             f'<button class="ve-play" data-a="play" aria-label="Play">{PLAY}</button>'
             + _ci("undo", "undo", "Undo") + _ci("redo", "redo", "Redo") + '</div>'
-            '<div class="ve-tl"><canvas></canvas><b class="ve-time">00:00 / 00:00</b></div>'
+            '<div class="ve-div desk-only" title="Drag to resize"></div>'
+            '<div class="ve-tl"><canvas></canvas><b class="ve-time">00:00 / 00:00</b><div class="ve-zoom desk-only"><button data-a="zout" aria-label="Zoom out" title="Zoom out"><i class="ms">remove</i></button><button data-a="zin" aria-label="Zoom in" title="Zoom in"><i class="ms">add</i></button><button data-a="zfit" aria-label="Fit" title="Fit"><i class="ms">fit_screen</i></button></div></div>'
+            '<div class="ve-insp desk-only"></div>'
             '<div class="ve-bar"></div>'
             '<div class="ve-panel" hidden></div><div class="ve-quick" hidden></div><div class="ve-sheetwrap" hidden></div>'
             '<div class="ve-toast" role="status"></div></div>'

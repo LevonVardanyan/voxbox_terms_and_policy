@@ -247,10 +247,20 @@
     else if (m === 'overlay') html = BACK + '<div class="ve-tools center">' + tbtn({ k: 'addoverlay', icon: 'add', label: 'Add Overlay' }) + '</div>';
     else html = '<div class="ve-tools">' + ALL + mainTools().map(tbtn).join('') + '</div>';
     barEl.innerHTML = html; barEl.classList.toggle('sel', selected);
-    var tools = barEl.querySelector('.ve-tools'); if (tools) tools.classList.toggle('fit', tools.scrollWidth <= tools.clientWidth + 1);
-    ctl();
+    var tools = barEl.querySelector('.ve-tools'); if (tools) tools.classList.toggle('fit', !VE.desk && tools.scrollWidth <= tools.clientWidth + 1);
+    ctl(); insp();
   }
   VE.bar = bar;
+  // desktop inspector when no panel is open: the selected item's Quick Actions as a list, or a hint
+  var NAMES = { clip: 'Clip', audio: 'Audio', text: 'Text', overlay: 'Overlay' };
+  function insp() {
+    var el = $('.ve-insp'); if (!el || !VE.desk) return; var s = sel();
+    if (!s) { el.innerHTML = '<div class="ve-ihint">' + ic('touch_app') + '<p>Select a clip, or pick a tool on the left</p></div>'; return; }
+    var keys = quickKeys(s.type), nm = s.type === 'text' ? (s.it.text || 'Text') : s.type === 'audio' ? (s.it.name || 'Audio') : (VE.media[s.it.mid] || {}).name || NAMES[s.type];
+    el.innerHTML = '<b class="ve-ititle">' + NAMES[s.type] + '</b><p class="ve-hint">' + esc(nm) + ' · ' + VE.fmtDur(VE.idur(s.it)) + '</p><b class="ve-lbl">Quick Actions</b><div class="ve-ilist">' +
+      keys.map(function (k) { var o = toolState(k, s); return o.hidden ? '' : '<button data-k="t:' + k + '"' + (o.disabled ? ' class="off"' : '') + '>' + ic(o.icon) + '<span>' + o.label + '</span></button>'; }).join('') + '<button data-k="more">' + ic('tune') + '<span>More</span></button></div>';
+  }
+  $('.ve-insp').addEventListener('click', function (e) { var b = e.target.closest('[data-k]'); if (!b) return; var k = b.getAttribute('data-k'); if (k === 'more') VE.panels.quick(); else action(k); });
   function mainTools() {
     var P = VE.P, l = [{ k: 'm:edit', icon: 'content_cut', label: 'Edit clip' }, { k: 'm:audio', icon: 'music_note', label: 'Audio' }, { k: 'm:text', icon: 'title', label: 'Text' }, { k: 'm:ratio', icon: 'aspect_ratio', label: 'Ratio' }, { k: 'm:overlay', icon: 'layers', label: 'Overlay' }, { k: 'm:bg', icon: 'wallpaper', label: 'Background' }];
     if (P.texts.some(function (t) { return t.length; }) || P.overlays.some(function (t) { return t.length; })) l.push({ k: 'm:layers', icon: 'stacks', label: 'Layers' });
@@ -334,7 +344,8 @@
   function ctl() {
     var tot = VE.total(), s = sel(), nine = Math.abs(VE.ratio() - 9 / 16) < 0.01;
     $('[data-a="play"]').classList.toggle('on', st.playing); $('[data-a="play"]').classList.toggle('dim', tot <= 0);
-    $('[data-a="undo"]').classList.toggle('off', !VE.hist.undo.length); $('[data-a="redo"]').classList.toggle('off', !VE.hist.redo.length);
+    $$('[data-a="undo"]').forEach(function (b) { b.classList.toggle('off', !VE.hist.undo.length); }); $$('[data-a="redo"]').forEach(function (b) { b.classList.toggle('off', !VE.hist.redo.length); });
+    $('[data-ratio]').textContent = VE.P.ratio === 'original' ? 'Original' : VE.P.ratio;
     $('[data-a="guides"]').classList.toggle('off', !nine); $('[data-a="guides"]').classList.toggle('accent', nine && !!st.guides);
     $('[data-a="full"] .ms').textContent = st.full ? 'fullscreen_exit' : 'fullscreen';
     $('[data-res]').textContent = VE.P.exp.res; time();
@@ -347,6 +358,8 @@
     else if (a === 'undo') { if (!st.panelOpen) VE.undo(); } else if (a === 'redo') { if (!st.panelOpen) VE.redo(); }
     else if (a === 'full') { st.full = !st.full; root.classList.toggle('full', st.full); ctl(); VE.pv.fit(); VE.pv.req(); }
     else if (a === 'frame') VE.saveFrame();
+    else if (a === 'ratio') VE.panels.ratio();
+    else if (a === 'zin') VE.tl.zoomTo(st.zoom * 1.4); else if (a === 'zout') VE.tl.zoomTo(st.zoom / 1.4); else if (a === 'zfit') VE.tl.fit();
     else if (a === 'guides') { if (b.classList.contains('off')) return VE.toast('Guidelines are only available for 9:16 ratio'); VE.panels.guides(); }
     else if (a === 'resize') VE.toast('Drag up or down to resize');
     else if (a === 'settings') VE.exportSettings();
@@ -360,10 +373,19 @@
   (function () {
     var hd = $('[data-a="resize"]'), d = null;
     function apply() { $('.ve-ed').style.setProperty('--split', st.split); VE.tl.resize(); VE.pv.fit(); VE.pv.req(); }
-    hd.addEventListener('pointerdown', function (e) { hd.setPointerCapture(e.pointerId); d = { y: e.clientY, s: st.split, h: $('.ve-prev').clientHeight + $('.ve-tl').clientHeight }; });
-    hd.addEventListener('pointermove', function (e) { if (!d) return; st.split = VE.clamp(d.s - (e.clientY - d.y) / d.h, 0.15, 0.7); apply(); });
-    ['pointerup', 'pointercancel'].forEach(function (n) { hd.addEventListener(n, function () { d = null; }); });
-    apply();
+    [hd, $('.ve-div')].forEach(function (hd) {
+      hd.addEventListener('pointerdown', function (e) { hd.setPointerCapture(e.pointerId); d = { y: e.clientY, s: st.split, h: VE.desk ? $('.ve-ed').clientHeight : $('.ve-prev').clientHeight + $('.ve-tl').clientHeight }; });
+      hd.addEventListener('pointermove', function (e) { if (!d) return; st.split = VE.clamp(d.s - (e.clientY - d.y) / d.h, VE.desk ? 0.2 : 0.15, VE.desk ? 0.6 : 0.7); apply(); });
+      ['pointerup', 'pointercancel'].forEach(function (n) { hd.addEventListener(n, function () { d = null; }); });
+    });
+    // desktop (from 1000 px): rail + inspector + header-column timeline, the workspace fills the window under the site header
+    function mode() {
+      var was = VE.desk, w = root.parentNode.clientWidth || root.clientWidth; VE.desk = w >= 1000; root.classList.toggle('desk', VE.desk);
+      if (VE.desk) { var top = root.getBoundingClientRect().top + window.scrollY; root.style.height = Math.max(520, window.innerHeight - Math.max(top, 64) - 8) + 'px'; } else root.style.height = '';
+      if (was !== VE.desk) { st.split = VE.desk ? 0.34 : 0.353; VE.tl.setDesk(VE.desk); bar(); }
+      apply();
+    }
+    window.addEventListener('resize', mode); mode(); setTimeout(mode, 400);
   })();
   root.addEventListener('click', function (e) { var b = e.target.closest('[data-p]'); if (!b) return; var a = b.getAttribute('data-p'); if (a === 'demo') VE.demo(); });
 
