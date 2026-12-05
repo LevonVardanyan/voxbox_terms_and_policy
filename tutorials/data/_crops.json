@@ -197,37 +197,73 @@
 750,
 1624
 ],
-"store_video_editor.png": [
+"R_home.png": [
 0.0,
 1.0,
-750,
-1624
+1080,
+2400
 ],
-"ve_all_tools_main.png": [
+"R_ve_picker.png": [
 0.0,
 1.0,
-750,
-1624
+1080,
+2400
 ],
-"ve_clips.png": [
-0.5142,
-1.0,
-750,
-789
-],
-"ve_clips_selected.png": [
-0.5117,
-1.0,
-750,
-793
-],
-"ve_all_tools_audio.png": [
+"R_ve_picker_selected.png": [
 0.0,
 1.0,
-750,
-1624
+1080,
+2400
 ],
 "R_ve_editor.png": [
+0.0,
+1.0,
+1080,
+2400
+],
+"R_ve_main2.png": [
+0.0,
+1.0,
+1080,
+2400
+],
+"R_ve_all_tools.png": [
+0.0,
+1.0,
+1080,
+2400
+],
+"R_ve_timeline_scrolled.png": [
+0.0,
+1.0,
+1080,
+2400
+],
+"R_ve_clip_bar.png": [
+0.0,
+1.0,
+1080,
+2400
+],
+"R_ve_audio_local.png": [
+0.0,
+1.0,
+1080,
+2400
+],
+"R_ve_audio_chooser.png": [
+0.0,
+1.0,
+1080,
+2400
+],
+"R_ve_audio_added.png": [
+0.0,
+1.0,
+1080,
+2400
+],
+"R_ve_audio_clip.png": [
 0.0,
 1.0,
 1080,
@@ -269,23 +305,29 @@
 1080,
 2400
 ],
-"vf_export_settings.png": [
+"R_ve_export_settings.png": [
 0.0,
 1.0,
-750,
-1624
+1080,
+2400
 ],
-"vf_export_exporting.png": [
+"R_ve_exporting2.png": [
 0.0,
 1.0,
-750,
-1624
+1080,
+2400
 ],
 "vf_export_done.png": [
 0.0,
 1.0,
 750,
 1624
+],
+"ve_clips.png": [
+0.5142,
+1.0,
+750,
+789
 ],
 "ve_clip_tools.png": [
 0.0,
@@ -311,11 +353,17 @@
 750,
 910
 ],
-"vv_stickers.png": [
-0.4323,
-0.9643,
-750,
-864
+"R_ve_sticker.png": [
+0.0,
+1.0,
+1080,
+2400
+],
+"R_ve_sticker_added.png": [
+0.0,
+1.0,
+1080,
+2400
 ],
 "vv_shape_add.png": [
 0.7365,
@@ -329,17 +377,29 @@
 750,
 588
 ],
+"R_ve_clip_popup.png": [
+0.0,
+1.0,
+1080,
+2400
+],
+"R_ve_filter_picked.png": [
+0.0,
+1.0,
+1080,
+2400
+],
+"ve_clips_selected.png": [
+0.5117,
+1.0,
+750,
+793
+],
 "ve_all_tools_clip.png": [
 0.0,
 1.0,
 750,
 1624
-],
-"vv_filters_set.png": [
-0.6047,
-0.9557,
-750,
-570
 ],
 "vv_adjust.png": [
 0.5382,
@@ -353,11 +413,23 @@
 750,
 912
 ],
-"vv_transition_presets.png": [
-0.3553,
-0.9458,
-750,
-959
+"R_ve_transition.png": [
+0.0,
+1.0,
+1080,
+2400
+],
+"R_ve_transition_picked.png": [
+0.0,
+1.0,
+1080,
+2400
+],
+"R_ve_transition_done.png": [
+0.0,
+1.0,
+1080,
+2400
 ],
 "vv_ratio.png": [
 0.7081,
@@ -370,6 +442,12 @@
 0.9606,
 750,
 592
+],
+"ve_all_tools_audio.png": [
+0.0,
+1.0,
+750,
+1624
 ],
 "ve_ai_voice.png": [
 0.3596,

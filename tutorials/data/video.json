@@ -3,6 +3,68 @@
  "intro": "The Video Editor cuts and decorates your videos. These guides show each job step by step, from the first cut to the saved video.",
  "tutorials": [
   {
+   "slug": "start-a-video",
+   "title": "Start a video",
+   "summary": "Pick your videos and photos and open them in the Video Editor.",
+   "goal": "You will have your clips on the timeline, ready to edit.",
+   "needs": "free",
+   "result": "Your videos and photos are clips on the timeline, in the order you picked them.",
+   "steps": [
+    {
+     "screen": "R_home.png",
+     "title": "Tap Video Editor",
+     "text": "On Home, tap the Video Editor card.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.733,
+       "y": 0.518,
+       "label": "Video Editor"
+      }
+     ]
+    },
+    {
+     "screen": "R_ve_picker.png",
+     "title": "Tap the circles",
+     "text": "You see the videos and photos on your phone. Tap the circle on each one you want. The first time, allow access to your photos.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.275,
+       "y": 0.254,
+       "label": "Circle"
+      }
+     ]
+    },
+    {
+     "screen": "R_ve_picker_selected.png",
+     "title": "Tap Add",
+     "text": "The numbers show the order. Your picks are listed at the bottom. Tap Add.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.667,
+       "y": 0.929,
+       "label": "Add"
+      }
+     ]
+    },
+    {
+     "screen": "R_ve_editor.png",
+     "title": "See your clips",
+     "text": "The editor opens. Your clips are on the timeline, and the preview above shows the video.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.747,
+       "y": 0.68,
+       "label": "Your clips"
+      }
+     ]
+    }
+   ]
+  },
+  {
    "slug": "editor-screen",
    "title": "Tour the editor screen",
    "summary": "A short tour of the Video Editor: preview, timeline, undo, Export and the tools.",
@@ -11,93 +73,93 @@
    "result": "You can find the preview, the timeline, undo, Export and every tool.",
    "steps": [
     {
-     "screen": "store_video_editor.png",
-     "title": "Open the Video Editor",
-     "text": "On Home, tap Video Editor and pick your videos and photos. They open on this screen. The preview at the top shows your video.",
+     "screen": "R_ve_main2.png",
+     "title": "Watch the preview",
+     "text": "The picture at the top is your video with everything you added: text, stickers and sound.",
      "markers": [
       {
        "n": 1,
-       "x": 0.5,
-       "y": 0.33,
+       "x": 0.499,
+       "y": 0.341,
        "label": "Preview"
       }
      ]
     },
     {
-     "screen": "store_video_editor.png",
+     "screen": "R_ve_main2.png",
      "title": "Tap play",
      "text": "Tap play to watch your video. Tap it again to pause.",
      "markers": [
       {
        "n": 1,
-       "x": 0.5,
-       "y": 0.54,
+       "x": 0.499,
+       "y": 0.593,
        "label": "Play"
       }
      ]
     },
     {
-     "screen": "store_video_editor.png",
+     "screen": "R_ve_main2.png",
      "title": "Find the timeline",
-     "text": "Your clips sit in a row on the timeline. Sound and text you add get their own rows below. The white line shows where you are.",
+     "text": "Your clips sit in a row. Sound, text and stickers get their own rows below. The white line shows where you are.",
      "markers": [
       {
        "n": 1,
-       "x": 0.42,
-       "y": 0.63,
-       "label": "Video clips"
+       "x": 0.747,
+       "y": 0.68,
+       "label": "Clips"
       }
      ]
     },
     {
-     "screen": "store_video_editor.png",
+     "screen": "R_ve_main2.png",
      "title": "Tap undo",
-     "text": "Made a mistake? Tap the left arrow to undo your last change. The right arrow next to it brings it back.",
+     "text": "Made a mistake? Tap the left arrow to undo your last change. The arrow next to it brings it back.",
      "markers": [
       {
        "n": 1,
-       "x": 0.837,
-       "y": 0.54,
+       "x": 0.836,
+       "y": 0.593,
        "label": "Undo"
       }
      ]
     },
     {
-     "screen": "store_video_editor.png",
+     "screen": "R_ve_main2.png",
      "title": "Find Export",
      "text": "The blue Export button saves your finished video. The button next to it shows the export quality.",
      "markers": [
       {
        "n": 1,
        "x": 0.863,
-       "y": 0.086,
+       "y": 0.087,
        "label": "Export"
       }
      ]
     },
     {
-     "screen": "store_video_editor.png",
+     "screen": "R_ve_main2.png",
      "title": "Tap All tools",
-     "text": "The tools are in one row at the bottom. Tap All tools, the first one, to see them all.",
+     "text": "The tools are in one row at the bottom. Swipe the row to see more, or tap All tools.",
      "markers": [
       {
        "n": 1,
        "x": 0.107,
-       "y": 0.916,
+       "y": 0.932,
        "label": "All tools"
       }
      ]
     },
     {
-     "screen": "ve_all_tools_main.png",
+     "screen": "R_ve_all_tools.png",
      "title": "Read the tools sheet",
-     "text": "The tools are sorted into Add, Canvas and Arrange. A purple gem marks a tool that uses credits. A gold star marks a Pro tool.",
+     "text": "The tools are sorted into Add, Canvas and Arrange. A purple gem marks a tool that uses credits.",
      "markers": [
       {
        "n": 1,
-       "x": 0.616,
-       "y": 0.456,
-       "label": "Captions"
+       "x": 0.848,
+       "y": 0.482,
+       "label": "A tool"
       }
      ]
     }
@@ -112,53 +174,53 @@
    "result": "The clip is now two separate clips on the timeline of your project.",
    "steps": [
     {
-     "screen": "ve_clips.png",
+     "screen": "R_ve_timeline_scrolled.png",
      "title": "Tap a clip",
      "text": "Open your project in the Video Editor. Tap a clip on the timeline to select it.",
      "markers": [
       {
        "n": 1,
-       "x": 0.34,
-       "y": 0.63,
-       "label": "Clip"
+       "x": 0.869,
+       "y": 0.68,
+       "label": "A clip"
       }
      ]
     },
     {
-     "screen": "ve_clips_selected.png",
+     "screen": "R_ve_clip_bar.png",
      "title": "Move the white line",
      "text": "The clip gets a white frame. Drag the timeline left or right until the white line is where you want the cut.",
      "markers": [
       {
        "n": 1,
-       "x": 0.5,
-       "y": 0.63,
+       "x": 0.499,
+       "y": 0.68,
        "label": "White line"
       }
      ]
     },
     {
-     "screen": "ve_clips_selected.png",
+     "screen": "R_ve_clip_bar.png",
      "title": "Tap Split",
      "text": "Tap Split. The clip is cut in two at the white line. Each part is now its own clip.",
      "markers": [
       {
        "n": 1,
-       "x": 0.624,
-       "y": 0.916,
+       "x": 0.426,
+       "y": 0.932,
        "label": "Split"
       }
      ]
     },
     {
-     "screen": "ve_clips_selected.png",
+     "screen": "R_ve_clip_bar.png",
      "title": "Tap the back arrow",
      "text": "Tap the arrow to leave the clip tools. Your cut stays. To take it back, tap undo under the preview.",
      "markers": [
       {
        "n": 1,
        "x": 0.085,
-       "y": 0.916,
+       "y": 0.932,
        "label": "Back"
       }
      ]
@@ -172,69 +234,69 @@
    "goal": "You will add a sound under your video and set its volume.",
    "needs": "free",
    "needs_note": "The Sounds library needs Pro to export. Text to speech, AI sound effect and AI music use credits.",
-   "result": "The sound plays with your video and sits on its own row under the clips.",
+   "result": "Your music plays under the video. It is a purple bar on the timeline that you can move, cut and make quieter.",
    "steps": [
     {
-     "screen": "ve_clips.png",
+     "screen": "R_ve_main2.png",
      "title": "Tap Audio",
-     "text": "In the Video Editor, tap Audio in the bottom tools. The add-sound tools show in the same row.",
+     "text": "In the Video Editor, tap Audio in the bottom tools.",
      "markers": [
       {
        "n": 1,
-       "x": 0.448,
-       "y": 0.916,
+       "x": 0.446,
+       "y": 0.932,
        "label": "Audio"
       }
      ]
     },
     {
-     "screen": "store_video_editor.png",
-     "title": "Add your sound",
-     "text": "Tap Local for a music file on your phone, or Record to use your microphone (not pictured). The sound shows as a purple bar under your clips.",
+     "screen": "R_ve_audio_local.png",
+     "title": "Tap Local",
+     "text": "Swipe the row to see every way to add sound. Tap Local for a music file on your phone. Record uses your microphone.",
      "markers": [
       {
        "n": 1,
-       "x": 0.64,
-       "y": 0.688,
-       "label": "Sound"
+       "x": 0.283,
+       "y": 0.929,
+       "label": "Local"
       }
      ]
     },
     {
-     "screen": "store_video_editor.png",
-     "title": "Tap the sound",
-     "text": "Tap the purple bar to select the sound. Its tools show in the bottom row.",
+     "screen": "R_ve_audio_chooser.png",
+     "title": "Tap + on a file",
+     "text": "Your audio files are listed. Tap the play button to listen first. Tap + to add the file.",
      "markers": [
       {
        "n": 1,
-       "x": 0.64,
-       "y": 0.688,
-       "label": "Sound"
+       "x": 0.915,
+       "y": 0.518,
+       "label": "+"
       }
      ]
     },
     {
-     "screen": "ve_all_tools_audio.png",
-     "title": "Tap Volume",
-     "text": "Tap All tools, the first tool in the bottom row. In the sheet, tap Volume.",
+     "screen": "R_ve_audio_added.png",
+     "title": "See the sound",
+     "text": "The sound is now a purple bar under your clips. It plays with the video.",
      "markers": [
       {
        "n": 1,
-       "x": 0.616,
-       "y": 0.333,
-       "label": "Volume"
+       "x": 0.747,
+       "y": 0.743,
+       "label": "Your sound"
       }
      ]
     },
     {
-     "screen": "ve_all_tools_audio.png",
-     "title": "Set how loud it is",
-     "text": "The Volume panel opens (not pictured). Drag its slider left for quieter or right for louder, then tap Done.",
+     "screen": "R_ve_audio_clip.png",
+     "title": "Tap the sound to change it",
+     "text": "Tap the purple bar. Its tools show at the bottom: Split, Volume and more. Tap Volume to make it quieter or louder.",
      "markers": [
       {
        "n": 1,
-       "x": 0.616,
-       "y": 0.333,
+       "x": 0.937,
+       "y": 0.932,
        "label": "Volume"
       }
      ]
@@ -352,66 +414,66 @@
    "result": "The video is in your phone's gallery, and you can share it from the last screen.",
    "steps": [
     {
-     "screen": "store_video_editor.png",
+     "screen": "R_ve_main2.png",
      "title": "Tap the quality button",
      "text": "In the Video Editor, tap the quality button next to Export. Export Settings opens.",
      "markers": [
       {
        "n": 1,
-       "x": 0.635,
-       "y": 0.086,
+       "x": 0.632,
+       "y": 0.087,
        "label": "Quality"
       }
      ]
     },
     {
-     "screen": "vf_export_settings.png",
+     "screen": "R_ve_export_settings.png",
      "title": "Drag Resolution",
-     "text": "Drag the Resolution slider to 480P, 720P or 1080P. Higher is sharper and makes a bigger file. 2K/4K has a gold star and needs Pro.",
+     "text": "Drag Resolution to 480P, 720P or 1080P. Higher is sharper and makes a bigger file. A gold star means Pro.",
      "markers": [
       {
        "n": 1,
-       "x": 0.373,
-       "y": 0.259,
+       "x": 0.37,
+       "y": 0.244,
        "label": "Resolution"
       }
      ]
     },
     {
-     "screen": "vf_export_settings.png",
+     "screen": "R_ve_export_settings.png",
      "title": "Tap Done",
      "text": "Tap Done to keep your settings and go back to the editor.",
      "markers": [
       {
        "n": 1,
-       "x": 0.872,
-       "y": 0.085,
+       "x": 0.873,
+       "y": 0.087,
        "label": "Done"
       }
      ]
     },
     {
-     "screen": "store_video_editor.png",
+     "screen": "R_ve_main2.png",
      "title": "Tap Export",
      "text": "Tap the blue Export button. The export starts.",
      "markers": [
       {
        "n": 1,
        "x": 0.863,
-       "y": 0.086,
+       "y": 0.087,
        "label": "Export"
       }
      ]
     },
     {
-     "screen": "vf_export_exporting.png",
+     "screen": "R_ve_exporting2.png",
      "title": "Wait for 100%",
      "text": "The number shows the progress. Keep this screen open until it is done.",
      "markers": [
       {
        "n": 1,
-       "x": 0.5,
-       "y": 0.804,
+       "x": 0.499,
+       "y": 0.624,
        "label": "Progress"
       }
      ]
@@ -509,14 +571,14 @@
    "result": "The captions are on your video as text, timed to the speech.",
    "steps": [
     {
-     "screen": "store_video_editor.png",
+     "screen": "R_ve_main2.png",
      "title": "Tap Captions",
      "text": "In the Video Editor, put the white line on the clip with speech. Tap Captions. Auto Captions opens.",
      "markers": [
       {
        "n": 1,
        "x": 0.79,
-       "y": 0.916,
+       "y": 0.932,
        "label": "Captions"
       }
      ]
@@ -598,60 +660,54 @@
    "result": "The sticker is on your video. Drag it on the preview to move it.",
    "steps": [
     {
-     "screen": "store_video_editor.png",
+     "screen": "R_ve_main2.png",
      "title": "Tap Sticker",
      "text": "In the Video Editor, tap Sticker in the bottom tools. Stickers & GIFs opens.",
      "markers": [
       {
        "n": 1,
-       "x": 0.96,
-       "y": 0.916,
+       "x": 0.964,
+       "y": 0.932,
        "label": "Sticker"
       }
      ]
     },
     {
-     "screen": "vv_stickers.png",
-     "title": "Type what you want",
-     "text": "Tap the search field and type a word, for example \"heart\".",
+     "screen": "R_ve_sticker.png",
+     "title": "Search for a sticker",
+     "text": "Tap the search field and type a word, for example sun. Stickers are still pictures, GIFs move.",
      "markers": [
       {
        "n": 1,
-       "x": 0.5,
-       "y": 0.587,
+       "x": 0.505,
+       "y": 0.584,
        "label": "Search"
       }
      ]
     },
     {
-     "screen": "vv_stickers.png",
-     "title": "Choose Stickers or GIFs",
-     "text": "Tap Stickers for still pictures or GIFs for moving ones.",
+     "screen": "R_ve_sticker.png",
+     "title": "Tap one",
+     "text": "Tap the sticker you like. It is added to your video and the panel closes.",
      "markers": [
       {
        "n": 1,
-       "x": 0.267,
-       "y": 0.648,
-       "label": "Stickers"
-      },
-      {
-       "n": 2,
-       "x": 0.733,
-       "y": 0.648,
-       "label": "GIFs"
+       "x": 0.182,
+       "y": 0.748,
+       "label": "A sticker"
       }
      ]
     },
     {
-     "screen": "vv_stickers.png",
-     "title": "Tap one",
-     "text": "The results show here. Tap one. You see \"Adding…\" until it is on your video, then the panel closes.",
+     "screen": "R_ve_sticker_added.png",
+     "title": "Drag it into place",
+     "text": "Drag the sticker on the video to move it. Drag the corner arrow to make it bigger or smaller.",
      "markers": [
       {
        "n": 1,
-       "x": 0.5,
-       "y": 0.78,
-       "label": "Results"
+       "x": 0.238,
+       "y": 0.277,
+       "label": "Your sticker"
       }
      ]
     }
@@ -666,27 +722,27 @@
    "result": "The shape is on your video and has its own bar on the timeline.",
    "steps": [
     {
-     "screen": "store_video_editor.png",
+     "screen": "R_ve_main2.png",
      "title": "Tap All tools",
      "text": "In the Video Editor, tap All tools in the bottom row.",
      "markers": [
       {
        "n": 1,
        "x": 0.107,
-       "y": 0.916,
+       "y": 0.932,
        "label": "All tools"
       }
      ]
     },
     {
-     "screen": "ve_all_tools_main.png",
+     "screen": "R_ve_all_tools.png",
      "title": "Tap Shape",
      "text": "Under Add, tap Shape. The Shape panel opens.",
      "markers": [
       {
        "n": 1,
        "x": 0.147,
-       "y": 0.563,
+       "y": 0.586,
        "label": "Shape"
       }
      ]
@@ -742,79 +798,66 @@
    "result": "The clip has the new look. To copy it to every clip, open Filters again and tap Apply to All.",
    "steps": [
     {
-     "screen": "ve_clips.png",
+     "screen": "R_ve_timeline_scrolled.png",
      "title": "Tap a clip",
-     "text": "Open your project in the Video Editor. Tap a clip on the timeline to select it.",
+     "text": "Open your project in the Video Editor. Tap a clip on the timeline.",
      "markers": [
       {
        "n": 1,
-       "x": 0.34,
-       "y": 0.63,
-       "label": "Clip"
+       "x": 0.869,
+       "y": 0.68,
+       "label": "A clip"
       }
      ]
     },
     {
-     "screen": "ve_clips_selected.png",
-     "title": "Tap All tools",
-     "text": "The clip gets a white frame and its tools show at the bottom. Tap All tools to see every clip tool.",
-     "markers": [
-      {
-       "n": 1,
-       "x": 0.256,
-       "y": 0.916,
-       "label": "All tools"
-      }
-     ]
-    },
-    {
-     "screen": "ve_all_tools_clip.png",
+     "screen": "R_ve_clip_popup.png",
      "title": "Tap Filters",
-     "text": "Under Look, tap Filters.",
+     "text": "A small bar appears under the clip. Tap Filters. You can also find Filters in All tools.",
      "markers": [
       {
        "n": 1,
-       "x": 0.147,
-       "y": 0.469,
+       "x": 0.554,
+       "y": 0.753,
        "label": "Filters"
       }
      ]
     },
     {
-     "screen": "vv_filters_set.png",
+     "screen": "R_ve_filter_picked.png",
      "title": "Tap a look",
      "text": "Tap a look, for example Vintage. A blue ring shows the one in use. None takes the filter off.",
      "markers": [
       {
        "n": 1,
-       "x": 0.699,
-       "y": 0.771,
+       "x": 0.697,
+       "y": 0.791,
        "label": "Vintage"
       }
      ]
     },
     {
-     "screen": "vv_filters_set.png",
+     "screen": "R_ve_filter_picked.png",
      "title": "Drag Intensity",
-     "text": "Drag Intensity right for a stronger look, or left for a weaker one.",
+     "text": "Drag Intensity left for a weaker look, or right for a stronger one.",
      "markers": [
       {
        "n": 1,
-       "x": 0.645,
-       "y": 0.861,
+       "x": 0.552,
+       "y": 0.879,
        "label": "Intensity"
       }
      ]
     },
     {
-     "screen": "vv_filters_set.png",
+     "screen": "R_ve_filter_picked.png",
      "title": "Tap Done",
-     "text": "Tap Done to keep the filter.",
+     "text": "Tap Done to keep the filter. Apply to All puts the same look on every clip.",
      "markers": [
       {
        "n": 1,
-       "x": 0.872,
-       "y": 0.67,
+       "x": 0.871,
+       "y": 0.695,
        "label": "Done"
       }
      ]
@@ -1015,41 +1058,67 @@
    "result": "The two clips now change with the transition you chose.",
    "steps": [
     {
-     "screen": "ve_clips.png",
-     "title": "Tap the button between clips",
-     "text": "In the Video Editor, find the place where two clips meet. Tap the small round + between them. Transition opens.",
+     "screen": "R_ve_timeline_scrolled.png",
+     "title": "Tap + between two clips",
+     "text": "On the timeline, find the place where two clips meet. Tap the small round + between them.",
      "markers": [
       {
        "n": 1,
-       "x": 0.715,
-       "y": 0.63,
-       "label": "Between clips"
+       "x": 0.713,
+       "y": 0.68,
+       "label": "+"
       }
      ]
     },
     {
-     "screen": "vv_transition_presets.png",
+     "screen": "R_ve_transition.png",
      "title": "Tap a transition",
-     "text": "Tap a transition, for example Fade. A blue ring shows the one in use. None takes it off.",
+     "text": "Transition opens. Tap one, for example Dissolve. The video above plays it so you can see it.",
      "markers": [
       {
        "n": 1,
-       "x": 0.381,
-       "y": 0.528,
-       "label": "Fade"
+       "x": 0.616,
+       "y": 0.555,
+       "label": "Dissolve"
       }
      ]
     },
     {
-     "screen": "vv_transition_presets.png",
+     "screen": "R_ve_transition_picked.png",
+     "title": "Set how long it lasts",
+     "text": "Drag Duration left for a quick change, or right for a slow one.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.525,
+       "y": 0.932,
+       "label": "Duration"
+      }
+     ]
+    },
+    {
+     "screen": "R_ve_transition_picked.png",
      "title": "Tap Done",
      "text": "Tap Done to keep the transition.",
      "markers": [
       {
        "n": 1,
-       "x": 0.872,
-       "y": 0.421,
+       "x": 0.871,
+       "y": 0.452,
        "label": "Done"
+      }
+     ]
+    },
+    {
+     "screen": "R_ve_transition_done.png",
+     "title": "See the mark",
+     "text": "A small mark between the two clips shows that they now have a transition. Tap it to change it.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.477,
+       "y": 0.68,
+       "label": "Transition"
       }
      ]
     }
@@ -1064,27 +1133,27 @@
    "result": "The whole video has the new shape.",
    "steps": [
     {
-     "screen": "store_video_editor.png",
+     "screen": "R_ve_main2.png",
      "title": "Tap All tools",
      "text": "In the Video Editor, tap All tools in the bottom row.",
      "markers": [
       {
        "n": 1,
        "x": 0.107,
-       "y": 0.916,
+       "y": 0.932,
        "label": "All tools"
       }
      ]
     },
     {
-     "screen": "ve_all_tools_main.png",
+     "screen": "R_ve_all_tools.png",
      "title": "Tap Ratio",
      "text": "Under Canvas, tap Ratio.",
      "markers": [
       {
        "n": 1,
        "x": 0.147,
-       "y": 0.714,
+       "y": 0.736,
        "label": "Ratio"
       }
      ]
@@ -1126,27 +1195,27 @@
    "result": "The empty space around your clips has the colour you chose.",
    "steps": [
     {
-     "screen": "store_video_editor.png",
+     "screen": "R_ve_main2.png",
      "title": "Tap All tools",
      "text": "In the Video Editor, tap All tools in the bottom row.",
      "markers": [
       {
        "n": 1,
        "x": 0.107,
-       "y": 0.916,
+       "y": 0.932,
        "label": "All tools"
       }
      ]
     },
     {
-     "screen": "ve_all_tools_main.png",
+     "screen": "R_ve_all_tools.png",
      "title": "Tap Background",
      "text": "Under Canvas, tap Background. The bottom row now shows None, Color and Image.",
      "markers": [
       {
        "n": 1,
-       "x": 0.381,
-       "y": 0.714,
+       "x": 0.382,
+       "y": 0.736,
        "label": "Background"
       }
      ]
@@ -1189,14 +1258,14 @@
    "result": "The sound in your video now has only the voice. Original in the same panel brings the old sound back.",
    "steps": [
     {
-     "screen": "store_video_editor.png",
+     "screen": "R_ve_main2.png",
      "title": "Tap the sound",
      "text": "In the Video Editor, tap a sound on the timeline to select it.",
      "markers": [
       {
        "n": 1,
-       "x": 0.64,
-       "y": 0.688,
+       "x": 0.747,
+       "y": 0.736,
        "label": "Sound"
       }
      ]
@@ -1252,14 +1321,14 @@
    "result": "The sound in your video is cleaner. It works best for speech, not music.",
    "steps": [
     {
-     "screen": "store_video_editor.png",
+     "screen": "R_ve_main2.png",
      "title": "Tap the sound",
      "text": "In the Video Editor, tap a sound on the timeline to select it.",
      "markers": [
       {
        "n": 1,
-       "x": 0.64,
-       "y": 0.688,
+       "x": 0.747,
+       "y": 0.736,
        "label": "Sound"
       }
      ]
