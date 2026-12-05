@@ -309,3 +309,65 @@ a.row:hover { background: var(--raised); color: var(--white); }
 @media (prefers-reduced-motion: reduce) { .js .rv { opacity: 1; transform: none; transition: none; } html { scroll-behavior: auto; } }
 .toast { position: fixed; left: 50%; bottom: 90px; transform: translateX(-50%); background: var(--raised); padding: 10px 16px; border-radius: 12px; font-size: 14px; z-index: 99; }
 @media (max-width: 420px) { .store { min-width: 0; flex: 1; padding: 0 12px; } .store span { font-size: 15.5px; } }
+
+/* ── Phone layout ───────────────────────────────── */
+/* Banner: stacked slides that cross-fade (no scroll offsets), swipe in JS. */
+.slides { display: block; position: relative; overflow: hidden; touch-action: pan-y; }
+.slide { position: absolute; inset: 0; transition: opacity .5s ease; }
+.slide ~ .slide { opacity: 0; pointer-events: none; }
+.js .slide { opacity: 0; pointer-events: none; }
+.js .slide.on { opacity: 1; pointer-events: auto; }
+@media (max-width: 900px) {
+  .hero-phone { display: none; }               /* Home's banner + cards below show the app */
+  .hero { padding-top: 22px; }
+  .hero .lead { margin-bottom: 20px; }
+  .split-media .phone { width: min(240px, 64vw); border-radius: 30px; padding: 6px; }
+  .split-media .phone img { border-radius: 25px; }
+  .split { gap: 24px; }
+  .split + .split { margin-top: 56px; }
+}
+@media (max-width: 620px) {
+  .page-title { font-size: 34px; }
+  .sec-title { font-size: 26px; }
+  .lead { font-size: 16.5px; }
+  section { padding: 40px 0; }
+  .sec-head { margin-bottom: 18px; }
+  .ask { margin-top: 18px; }
+  .ask-field { height: 52px; }
+  .ask-chips { flex-wrap: nowrap; overflow-x: auto; margin-left: -16px; margin-right: -16px; padding: 0 16px 2px; scrollbar-width: none; }
+  .ask-chips::-webkit-scrollbar { display: none; }
+  .facts { flex-wrap: nowrap; overflow-x: auto; margin-left: -16px; margin-right: -16px; padding: 0 16px; scrollbar-width: none; }
+  .facts::-webkit-scrollbar { display: none; }
+  .fact { flex: none; }
+  .banner { aspect-ratio: 4 / 3.4; }
+  .editors { gap: 8px; margin-top: 14px; }
+  .ed { padding: 14px; }
+  .ed .top2 { margin-bottom: 12px; }
+  .ed .sqc { width: 44px; height: 44px; border-radius: 12px; }
+  .ed b { font-size: 17px; }
+  .ed span.l { font-size: 14px; }
+  .ed.drum { grid-column: auto; }
+  .editors { grid-template-columns: repeat(3, 1fr); }
+  .ed .top2 > .ms { display: none; }
+  .ed span.l { display: none; }
+  .ed b { font-size: 14.5px; line-height: 1.2; }
+  .pics { grid-auto-columns: 62vw; margin-left: -16px; margin-right: -16px; padding: 0 16px 6px; scroll-padding-left: 16px; scrollbar-width: none; }
+  .pics::-webkit-scrollbar { display: none; }
+  .row { gap: 12px; padding: 9px; }
+  .row .sq { width: 42px; height: 42px; border-radius: 12px; }
+  .row .gem, .row .star { padding: 5px; font-size: 0; gap: 0; }   /* icon only */
+  .row .gem img, .row .star img { width: 15px; height: 15px; }
+  .demo { padding: 16px; }
+  .mode { height: 32px; padding: 0 12px; font-size: 13.5px; }
+  .vd-body { padding: 14px 16px 18px; }
+  .models { grid-auto-flow: column; grid-template-columns: none; grid-auto-columns: 74vw; overflow-x: auto; margin-left: -16px; margin-right: -16px; padding: 0 16px 4px; scroll-snap-type: x mandatory; scrollbar-width: none; }
+  .models::-webkit-scrollbar { display: none; }
+  .model { scroll-snap-align: start; }
+  .benefits { gap: 6px; }
+  .benefit { font-size: 13px; padding: 9px 8px; }
+  .cta { padding: 36px 18px; border-radius: 22px; }
+  .faq summary { font-size: 15.5px; padding: 15px 0; }
+  .split h2 { margin-bottom: 4px; }
+}
+/* grid/flex children must be allowed to shrink, or a sideways-scrolling row widens the page */
+.hero-grid > *, .demo-grid > *, .vdemo-grid > *, .groups > *, .split > *, .plans > *, .cards > *, .editors > *, .demo-top, .track { min-width: 0; }

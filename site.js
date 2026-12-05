@@ -91,20 +91,30 @@
     if (filter && location.hash) { var r = $(location.hash); if (r) r.style.outline = '1.5px solid var(--accent)'; }
   }
 
-  // Banner: dots follow the scroll position; auto-advance until touched.
+  // Banner (Home's hero): cross-fading slides, dots, swipe, auto-advance until touched.
   var slides = $('.slides'), dots = $('.dots');
   if (slides && dots) {
-    var n = slides.children.length, cur = 0, auto = true;
-    for (var i = 0; i < n; i++) (function (k) {
+    var items = $$('.slide', slides), cur = 0, auto = true;
+    items.forEach(function (_, k) {
       var b = document.createElement('button'); b.setAttribute('aria-label', 'Slide ' + (k + 1));
-      b.addEventListener('click', function () { auto = false; go(k); }); dots.appendChild(b);
-    })(i);
-    function go(k) { slides.scrollTo({ left: k * slides.clientWidth, behavior: 'smooth' }); }
-    function mark() { cur = Math.round(slides.scrollLeft / slides.clientWidth); $$('button', dots).forEach(function (b, k) { b.classList.toggle('on', k === cur); }); }
-    slides.addEventListener('scroll', mark, { passive: true }); mark();
-    ['pointerdown', 'touchstart', 'wheel'].forEach(function (e) { slides.addEventListener(e, function () { auto = false; }, { passive: true }); });
+      b.addEventListener('click', function () { auto = false; show(k); }); dots.appendChild(b);
+    });
+    function show(k) {
+      cur = (k + items.length) % items.length;
+      items.forEach(function (s, i) { s.classList.toggle('on', i === cur); s.setAttribute('aria-hidden', i !== cur); s.tabIndex = i === cur ? 0 : -1; });
+      $$('button', dots).forEach(function (b, i) { b.classList.toggle('on', i === cur); });
+    }
+    show(0);
+    var x0 = null, y0 = 0, moved = false;
+    slides.addEventListener('touchstart', function (e) { auto = false; x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; moved = false; }, { passive: true });
+    slides.addEventListener('touchend', function (e) {
+      if (x0 === null) return;
+      var dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0; x0 = null;
+      if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) { moved = true; show(cur + (dx < 0 ? 1 : -1)); }
+    }, { passive: true });
+    slides.addEventListener('click', function (e) { if (moved) { e.preventDefault(); moved = false; } }, true);
     if (!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches))
-      setInterval(function () { if (auto && !document.hidden) go((cur + 1) % n); }, 5000);
+      setInterval(function () { if (auto && !document.hidden) show(cur + 1); }, 5000);
   }
 
   // Reveal on scroll.
