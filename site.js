@@ -80,10 +80,16 @@
       var hits = TOOLS.map(function (t) { return { t: t, s: score(t, q) }; }).filter(function (x) { return x.s > 0; })
         .sort(function (a, b) { return b.s - a.s; });
       hits = hits.filter(function (x) { return x.s >= hits[0].s * 0.35; }).slice(0, 3);
+      var TUTS = window.TUTS || [], qw = q.split(/\s+/).filter(function (w) { return w.length > 2 && STOP.indexOf(w) < 0; });
+      var guides = TUTS.map(function (g) { var t = g[0].toLowerCase(), s = t.indexOf(q) >= 0 ? 5 : 0; qw.forEach(function (w) { if (t.indexOf(w) >= 0) s += 1; }); return { g: g, s: s }; })
+        .filter(function (x) { return x.s > 0; }).sort(function (a, b) { return b.s - a.s; }).slice(0, 3);
+      var guideHtml = guides.length ? '<p class="small" style="padding:6px 4px 0">How to</p>' + guides.map(function (x) {
+        return '<a class="row" href="' + x.g[1] + '"><span class="sq"><span class="ms" aria-hidden="true">school</span></span><span class="t"><b>' + esc(x.g[0]) + '</b><span>' + esc(x.g[2]) + ' tutorial</span></span></a>'; }).join('') : '';
+      if (!hits.length && guideHtml) { out.innerHTML = guideHtml; return; }
       out.innerHTML = hits.length ? hits.map(function (h) {
         var t = h.t;
         return '<a class="row" href="' + GET + '"><span class="sq">' + iconHtml(t.i) + '</span><span class="t"><b>' + esc(t.n) + '</b><span>' + esc(t.l) + '</span></span>' + tagHtml(t.k) + '</a>';
-      }).join('') + '<p class="small" style="padding:2px 4px">Tap a tool to get VoxBox — it opens on Home.</p>'
+      }).join('') + '<p class="small" style="padding:2px 4px">Tap a tool to get VoxBox — it opens on Home.</p>' + guideHtml
         : '<p class="ask-none">No tool for that yet. Try “remove vocals”, “song” or “captions”.</p>';
     }
     input.addEventListener('input', run);

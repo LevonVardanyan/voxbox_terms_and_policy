@@ -84,7 +84,7 @@ def cover_media(cover, cls="cv", lazy=True, crop=True):
 SLUGS = {"splitParts": "remove-vocals", "aiVideo": "ai-video-generator", "captions": "auto-captions", "aiSong": "ai-song-generator", "textToSpeech": "text-to-speech", "cleanNoise": "noise-remover", "talkingPhoto": "talking-photo"}
 
 ICON_NAMES = sorted({t[4] for t in TOOLS if not t[4].startswith("svg:")} |
-                    {"search", "arrow_forward", "school", "check_circle", "menu", "auto_awesome", "block", "tune", "4k", "library_music", "cloud_sync", "play_arrow", "language", "devices", "download", "video_call"})
+                    {"search", "arrow_forward", "school", "check_circle", "menu", "auto_awesome", "block", "tune", "4k", "library_music", "cloud_sync", "play_arrow", "language", "devices", "download", "video_call", "upload_file", "lock", "qr_code_2"})
 FONTS = ("https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700&display=swap",
          "https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0&icon_names=" + ",".join(ICON_NAMES) + "&display=block")
 
@@ -122,7 +122,9 @@ def stores():
 def phone(src, alt):
     return f'<div class="phone"><img src="/media/screens/{src}.webp" alt="{html.escape(alt)}" loading="lazy" width="750" height="1624"></div>'
 
-NAV = [("/tools/", "Tools"), ("/tutorials/", "Tutorials"), ("/models/", "AI models"), ("/#pricing", "Pricing"), ("/faq/", "FAQ"), ("/support/", "Support")]
+import tutorials as _tut0
+TUT_INDEX = [[t['title'], f"/tutorials/{a['slug']}/{t['slug']}/", a['name']] for a in _tut0.load() for t in a['tutorials']]
+NAV = [("/tools/", "Tools"), ("/online/", "Free tools"), ("/tutorials/", "Tutorials"), ("/models/", "AI models"), ("/#pricing", "Pricing"), ("/faq/", "FAQ"), ("/support/", "Support")]
 WORD = '<a class="word" href="/"><b>VoxBox</b><small>AI Media Editor</small></a>'
 
 def head(title, desc, path, current=None):
@@ -169,7 +171,7 @@ FOOT = f'''</main>
   <div class="wrap">
     <div class="foot-grid">
       <div>{WORD}<p>AI video and audio editor for iPhone, iPad and Android, by Zaza Media Apps.</p></div>
-      <div><h4>App</h4><a href="/tools/">All tools</a><a href="/tutorials/">Tutorials</a><a href="/models/">AI video models</a><a href="/#pricing">Pro and credits</a><a href="/get">Download</a></div>
+      <div><h4>App</h4><a href="/tools/">All tools</a><a href="/online/">Free online tools</a><a href="/tutorials/">Tutorials</a><a href="/models/">AI video models</a><a href="/#pricing">Pro and credits</a><a href="/get">Download</a></div>
       <div><h4>Help</h4><a href="/faq/">FAQ</a><a href="/support/">Support</a><a href="/press/">Press</a></div>
       <div><h4>Legal</h4><a href="/privacy-policy">Privacy policy</a><a href="/terms-of-use">Terms of use</a><a href="/app-ads.txt">app-ads.txt</a></div>
     </div>
@@ -177,7 +179,7 @@ FOOT = f'''</main>
   </div>
 </footer>
 <a class="float-get" data-get href="/#download"><img src="/media/icon-256.png" alt=""><span>VoxBox<small>Free on iPhone and Android</small></span><span class="btn btn-grad">Get</span></a>
-<script>window.TOOLS = {json.dumps([{"id": t[0], "n": t[1], "l": t[2], "i": t[4], "k": t[6], "w": t[7]} for t in TOOLS])};</script>
+<script>window.TUTS = {json.dumps(TUT_INDEX)};window.TOOLS = {json.dumps([{"id": t[0], "n": t[1], "l": t[2], "i": t[4], "k": t[6], "w": t[7]} for t in TOOLS])};</script>
 <script src="{ver("site.js")}" defer></script>
 </body>
 </html>
@@ -319,6 +321,14 @@ home += f'''
   </div>
 </section>
 
+<section id="free-tools">
+  <div class="wrap">
+    <div class="sec-head"><h2 class="sec-title">Try it here, free</h2><p class="lead">Small tools that work right in your browser. No sign-up, and your files never leave your device.</p></div>
+    <div class="cards">{"".join(f'<a class="card rv" href="/online/{sl}/"><h3>{h}</h3><p>{l}</p></a>' for sl, h, l in [("audio-trimmer", "Trim audio", "Cut a song to the part you need."), ("video-to-mp3", "Video to MP3", "Save the sound of a video."), ("audio-converter", "Convert to MP3 or WAV", "Change the format of a sound."), ("voice-recorder", "Voice recorder", "Record and save as MP3.")])}</div>
+    <p style="margin-top:16px"><a href="/online/">All free online tools →</a></p>
+  </div>
+</section>
+
 <section id="models">
   <div class="wrap">
     <div class="sec-head"><h2 class="sec-title">Four AI video models, one credit balance</h2><p class="lead">Start from text or your own photo. Every model makes sound with the video.</p></div>
@@ -373,7 +383,7 @@ home += f'''
 
 <section id="download">
   <div class="wrap">
-    <div class="cta rv"><img class="app-icon" src="/media/icon-256.png" alt="VoxBox app icon"><h2 class="sec-title">Get VoxBox</h2><p class="lead">Free on the App Store and Google Play.</p>{stores()}</div>
+    <div class="cta rv"><img class="app-icon" src="/media/icon-256.png" alt="VoxBox app icon"><h2 class="sec-title">Get VoxBox</h2><p class="lead">Free on the App Store and Google Play.</p>{stores()}<div class="qr"><img src="/media/qr-get.svg" alt="QR code to download VoxBox" width="132" height="132" loading="lazy"><span>On a computer? Point your phone camera at this code to get the app.</span></div></div>
   </div>
 </section>
 <script>window.CAP_WORDS = {json.dumps(CAP_WORDS)};</script>
@@ -591,6 +601,8 @@ for slug, tid, title, h1, lead, demo, steps, qa, related in TOOL_PAGES:
 PAGES = {"index.html": home, "tools/index.html": tools, "models/index.html": models, "faq/index.html": faq, "support/index.html": support, "press/index.html": press, **TOOL_HTML}
 import tutorials as _tut
 PAGES.update(_tut.pages(head, FOOT, stores, icon))
+import online as _online
+PAGES.update(_online.pages(head, FOOT, stores, tool_row, icon, ver))
 # stale tutorial pages (a tutorial was renamed or dropped): remove their folders
 import shutil
 for _d, _sub, _f in os.walk(os.path.join(ROOT, "tutorials"), topdown=False):

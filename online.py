@@ -1,0 +1,97 @@
+"""Free online tools (/online/): small real tools that run in the visitor's browser (lab.js).
+No upload, no server, no cost. Each page ends with the matching VoxBox tool."""
+import html
+
+# slug, tool key, title, h1, lead, icon, accept, related app tools, tutorial url, button label
+TOOLS = [
+    ("audio-trimmer", "trim", "Online audio trimmer — cut MP3 and other audio free", "Trim audio online",
+     "Cut a song or recording to the part you need. Drag Start and End, listen, and save.", "svg:tool_cut", "audio/*,video/*",
+     ["cut", "splitParts", "cleanNoise"], "/tutorials/tools/quick-edits-trim-volume-speed/"),
+    ("audio-converter", "convert", "Online audio converter — to MP3 or WAV, free", "Convert audio to MP3 or WAV",
+     "Open a sound or a video and save its audio as MP3 or WAV.", "svg:tool_convert", "audio/*,video/*",
+     ["converter", "videoToMp3", "cut"], "/tutorials/tools/convert-audio/"),
+    ("video-to-mp3", "extract", "Video to MP3 online — save the sound of a video, free", "Video to MP3",
+     "Pick a video and save its sound as an MP3 file.", "svg:tool_convert", "video/*,audio/*",
+     ["videoToMp3", "captions", "splitParts"], None),
+    ("volume-changer", "volume", "Make audio louder online — change volume, fade in and out", "Change volume online",
+     "Make a file louder or quieter, and add a soft start or ending.", "svg:tool_volume", "audio/*,video/*",
+     ["volume", "equalizer", "effects"], "/tutorials/tools/change-volume/"),
+    ("speed-changer", "speed", "Change audio speed online — faster or slower, free", "Change audio speed online",
+     "Make a sound faster or slower. Like a tape: faster also sounds higher.", "svg:tool_speed", "audio/*,video/*",
+     ["speed", "cut", "voiceEffects"], "/tutorials/tools/change-speed/"),
+    ("reverse-audio", "reverse", "Reverse audio online — play a sound backwards, free", "Reverse audio online",
+     "Turn a sound around and hear it backwards.", "svg:reverse", "audio/*,video/*",
+     ["reverse", "voiceEffects", "effects"], "/tutorials/tools/reverse-audio/"),
+    ("voice-recorder", "record", "Online voice recorder — record and save as MP3, free", "Voice recorder online",
+     "Record your voice with your microphone and save it as MP3 or WAV.", "svg:tool_recorder", None,
+     ["record", "cleanNoise", "speechToText"], "/tutorials/tools/record-your-voice/"),
+    ("metronome", "metronome", "Online metronome with tap tempo — free", "Metronome",
+     "A steady click to play along with. Set the tempo or tap it.", "graphic_eq", None,
+     ["drumPad", "record", "aiMusic"], "/tutorials/audio-mixer/metronome/"),
+]
+
+PLAY = '<svg viewBox="0 0 24 24" fill="currentColor" class="i-play"><path d="M8 5v14l11-7z"/></svg><svg viewBox="0 0 24 24" fill="currentColor" class="i-stop"><path d="M7 7h10v10H7z"/></svg>'
+
+def controls(key):
+    if key == "trim":
+        return ('<div class="ctl"><div class="ctl-h"><b>Start</b><span data-start>0:00.0</span></div><input type="range" min="0" max="1000" value="0" data-k="start" aria-label="Start"></div>'
+                '<div class="ctl"><div class="ctl-h"><b>End</b><span data-end>0:00.0</span></div><input type="range" min="0" max="1000" value="1000" data-k="end" aria-label="End"></div>')
+    if key == "volume":
+        return ('<div class="ctl"><div class="ctl-h"><b>Volume</b><span data-gain>100%</span></div><input type="range" min="0" max="300" value="100" data-k="gain" aria-label="Volume"></div>'
+                '<div class="chips"><button class="chip" data-toggle="fadeIn">Fade in</button><button class="chip" data-toggle="fadeOut">Fade out</button></div>')
+    if key == "speed":
+        return '<div class="ctl"><div class="ctl-h"><b>Speed</b><span data-rate>1×</span></div><input type="range" min="50" max="200" value="100" step="5" data-k="rate" aria-label="Speed"></div>'
+    if key == "reverse":
+        return '<p class="small">The sound is turned around. Press play to hear it backwards.</p>'
+    return ""
+
+def lab(key, accept):
+    if key == "metronome":
+        return ('<div id="lab" class="lab" data-tool="metronome" data-state="ready"><div class="metro">'
+                '<div class="bpm"><button class="rb" data-m="minus" aria-label="Slower">−</button><div><b data-bpm>120</b><span>BPM</span></div><button class="rb" data-m="plus" aria-label="Faster">+</button></div>'
+                '<input type="range" min="40" max="240" value="120" data-m="bpm" aria-label="Tempo">'
+                '<div class="beats"></div>'
+                '<div class="ctl-h" style="justify-content:center;gap:14px"><b>Beats per bar</b><button class="rb sm" data-m="b-">−</button><span data-beats>4</span><button class="rb sm" data-m="b+">+</button></div>'
+                '<div class="lab-actions"><button class="btn btn-white" data-m="tap">Tap tempo</button><button class="btn btn-grad" data-m="go"><span>Start</span></button></div>'
+                '</div></div>')
+    if key == "record":
+        empty = ('<div class="rec"><b class="timer" data-timer>0:00.0</b><button class="recbtn" data-rec aria-label="Record"><i></i></button>'
+                 '<p class="small rec-hint">Tap the red button to record. Tap it again to stop.</p><p class="err" data-err></p></div>')
+    else:
+        empty = (f'<label class="drop"><input type="file" accept="{accept}" hidden><span class="ms">upload_file</span><b>Choose a file</b>'
+                 '<span class="small">or drop it here. It stays on your device.</span></label><p class="err" data-err></p>')
+    fmts = '<div class="chips fmt"><button class="chip on" data-fmt="mp3">MP3</button><button class="chip" data-fmt="wav">WAV</button></div>'
+    return (f'<div id="lab" class="lab" data-tool="{key}" data-state="empty">'
+            f'<div class="s-empty">{empty}</div>'
+            '<div class="s-loading"><span class="spin"></span><p data-msg>Opening…</p></div>'
+            '<div class="s-ready"><div class="filecard"><span class="sq"><img src="/icons/mixer_tool.svg" alt=""></span><span class="t"><b data-name></b><span data-dur></span></span><button class="chip" data-again>Change</button></div>'
+            f'<canvas></canvas>{controls(key)}'
+            '<div class="ctl-h out"><b>Result</b><span data-len></span></div>'
+            f'<div class="lab-row">{fmts}<div class="lab-actions"><button class="play" data-play aria-label="Play">{PLAY}</button><button class="btn btn-grad" data-save>Save</button></div></div></div>'
+            '<div class="s-saving"><span class="spin"></span><p>Saving… <b data-prog>0%</b></p></div>'
+            '<div class="s-done"><span class="ms ok">check_circle</span><b>Saved</b><a class="dl" data-dl href="#"><span></span></a>'
+            '<div class="lab-actions"><button class="btn btn-white" data-again>Do another</button></div></div>'
+            '</div>')
+
+def pages(head, FOOT, stores, tool_row, icon, ver):
+    out = {}
+    rows = "".join(f'<a class="row" href="/online/{slug}/"><span class="sq">{icon(ic)}</span><span class="t"><b>{html.escape(h1)}</b><span>{html.escape(lead)}</span></span><span class="need">Free</span></a>'
+                   for slug, key, title, h1, lead, ic, acc, rel, tut in TOOLS)
+    idx = head("Free online audio tools — VoxBox", "Free tools that work in your browser: trim audio, convert to MP3, video to MP3, change volume and speed, reverse, record, metronome.", "/online/", "/online/")
+    idx += (f'<div class="page-head"><div class="wrap narrow"><h1 class="page-title">Free online tools</h1><p class="lead">Quick jobs you can do right here, in your browser. No sign-up. Your files never leave your device.</p></div></div>'
+            f'<section style="padding-top:6px"><div class="wrap narrow"><div class="rows">{rows}</div>'
+            f'<div class="cta rv" style="margin-top:28px"><img class="app-icon" src="/media/icon-256.png" alt=""><h2 class="sec-title">Need more?</h2><p class="lead">Remove vocals, AI songs and video, multitrack mixing and a full video editor are in the app.</p>{stores()}</div></div></section>')
+    out["online/index.html"] = idx + FOOT
+    for slug, key, title, h1, lead, ic, acc, rel, tut in TOOLS:
+        pg = head(title, lead + " Free, in your browser, nothing is uploaded.", f"/online/{slug}/", "/online/")
+        tl = f'<p style="margin-top:14px"><a href="{tut}">How to do this in the app, step by step →</a></p>' if tut else ""
+        others = "".join(f'<a class="chip" href="/online/{s}/">{html.escape(h)}</a>' for s, k, t, h, *_ in TOOLS if s != slug)
+        pg += (f'<div class="page-head"><div class="wrap narrow"><a class="kicker" href="/online/">Free online tools /</a><h1 class="page-title">{html.escape(h1)}</h1><p class="lead">{html.escape(lead)}</p></div></div>'
+               f'<section style="padding-top:6px"><div class="wrap narrow">{lab(key, acc)}'
+               '<p class="small" style="margin-top:12px;display:flex;gap:8px;align-items:center"><span class="ms" style="font-size:18px">lock</span>Works in your browser. Your file is not uploaded anywhere.</p>'
+               f'<div class="group-head" style="margin-top:32px">Do more in the VoxBox app</div><div class="rows">{"".join(tool_row(r) for r in rel)}</div>{tl}'
+               f'<div class="cta rv" style="margin-top:28px"><img class="app-icon" src="/media/icon-256.png" alt=""><h2 class="sec-title">Get VoxBox</h2><p class="lead">Free on the App Store and Google Play.</p>{stores()}</div>'
+               f'<div class="group-head" style="margin-top:28px">More free tools</div><div class="ask-chips toc">{others}</div></div></section>'
+               f'<script src="{ver("lab.js")}" defer></script>')
+        out[f"online/{slug}/index.html"] = pg + FOOT
+    return out
