@@ -24,6 +24,9 @@ VIDEO = [
     ("video-to-gif", "Video to GIF online — free", "Video to GIF",
      "Turn a few seconds of a video into a GIF you can share.", "image", "video.js",
      ["collage", "captions", "aiVideo"], "/tutorials/video-editor/"),
+    ("video-collage", "Video collage maker online — free", "Video collage online",
+     "Put two to four videos or photos in one frame, side by side or in a grid.", "auto_awesome_mosaic", "collage.js",
+     ["collage", "captions", "aiVideo"], "/tutorials/video-editor/make-a-video-collage/"),
 ]
 VKEY = {"video-trimmer": "vtrim", "mute-video": "vmute", "add-music-to-video": "vmusic", "video-to-gif": "vgif"}
 WIDE = {"mixer"}
@@ -91,7 +94,24 @@ def video_body(key):
             '<div class="lab-actions"><button class="btn btn-white" data-again>Do another</button></div></div>'
             '</div><p class="small" style="margin-top:12px;display:flex;gap:8px;align-items:center"><span class="ms" style="font-size:18px">lock</span>Works in your browser. Your video is not uploaded anywhere.</p>')
 
-BODIES = {"drum-pad": drum_body, "mixer": mixer_body}
+def collage_body():
+    return ('<div id="clab" class="lab" data-state="empty">'
+            '<div class="s-empty"><label class="drop"><input type="file" accept="video/*,image/*" multiple hidden><span class="ms">upload_file</span><b>Choose videos or photos</b>'
+            '<span class="small">Two to four. They stay on your device.</span></label><p class="err" data-err></p></div>'
+            '<div class="s-loading"><span class="spin"></span></div>'
+            '<div class="s-ready"><div class="cprev"></div>'
+            '<div class="group-head" style="margin:14px 0 8px">Layout</div><div class="chips wrapc" data-layouts></div>'
+            '<div class="group-head" style="margin:14px 0 8px">Shape</div><div class="chips wrapc"><button class="chip on" data-pick="shape" data-v="square">Square</button><button class="chip" data-pick="shape" data-v="portrait">Tall</button><button class="chip" data-pick="shape" data-v="wide">Wide</button></div>'
+            '<div data-list class="jlist" style="margin-top:14px"></div>'
+            '<label class="chip cmore" style="margin-top:10px">Add more<input type="file" accept="video/*,image/*" multiple hidden></label>'
+            '<p class="small" style="margin-top:10px" data-hint></p><p class="err" data-err></p>'
+            '<div class="lab-actions" style="margin-top:14px"><button class="btn btn-grad" data-save>Save</button></div></div>'
+            '<div class="s-saving"><span class="spin"></span><p><span data-msg>Working…</span> <b data-prog></b></p><p class="small" style="margin-top:8px">Keep this page open. This can take a minute.</p></div>'
+            '<div class="s-done"><span class="ms ok">check_circle</span><b>Saved</b><div class="pv"></div><a class="dl" data-dl href="#"><span></span></a>'
+            '<div class="lab-actions"><button class="btn btn-white" data-again>Make another</button></div></div>'
+            '</div><p class="small" style="margin-top:12px;display:flex;gap:8px;align-items:center"><span class="ms" style="font-size:18px">lock</span>Works in your browser. Your files are not uploaded anywhere.</p>')
+
+BODIES = {"drum-pad": drum_body, "mixer": mixer_body, "video-collage": collage_body}
 for _s, _k in VKEY.items(): BODIES[_s] = (lambda k: (lambda: video_body(k)))(_k)
 
 def rows(icon):
@@ -111,6 +131,6 @@ def pages(head, FOOT, stores, tool_row, icon, ver):
                f'<section style="padding-top:6px"><div class="{wrap}">{BODIES[slug]()}</div><div class="wrap narrow">'
                f'<div class="group-head" style="margin-top:32px">Do more in the VoxBox app</div><div class="rows">{"".join(tool_row(r) for r in rel)}</div>{tl}'
                f'<div class="cta rv" style="margin-top:28px"><img class="app-icon" src="/media/icon-256.png" alt=""><h2 class="sec-title">Get VoxBox</h2><p class="lead">Free on the App Store and Google Play.</p>{stores()}</div>'
-               f'</div></section><script src="{ver("lab.js")}" defer></script><script src="{ver(js)}" defer></script>')
+               f'</div></section><script src="{ver("lab.js")}" defer></script>' + (f'<script src="{ver("video.js")}" defer></script>' if js == "collage.js" else "") + f'<script src="{ver(js)}" defer></script>')
         out[f"online/{slug}/index.html"] = pg + FOOT
     return out

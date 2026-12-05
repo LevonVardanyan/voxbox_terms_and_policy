@@ -100,11 +100,15 @@ def tag(kind):
         return '<span class="star"><img src="/icons/star.svg" alt="">Pro</span>'
     return ""
 
+# tools that also work on this site, in the browser (/online/<slug>/)
+WEB = {"drumPad": "drum-pad", "record": "voice-recorder", "voiceEffects": "voice-changer", "collage": "video-collage", "videoToMp3": "video-to-mp3", "cut": "audio-trimmer",
+       "volume": "volume-changer", "speed": "speed-changer", "reverse": "reverse-audio", "converter": "audio-converter", "equalizer": "equalizer", "effects": "reverb-and-echo"}
 def tool_row(tid, href=None):
     _, name, line, _, ic, _, kind, _ = T[tid]
-    href = f"/{SLUGS[tid]}/" if tid in SLUGS else (href or f"/tools/#{tid}")
+    web = '<span class="need web">Try online</span>' if tid in WEB else ""
+    href = f"/{SLUGS[tid]}/" if tid in SLUGS else f"/online/{WEB[tid]}/" if tid in WEB else (href or f"/tools/#{tid}")
     return (f'<a class="row" href="{href}" id="{tid}"><span class="sq">{icon(ic)}</span>'
-            f'<span class="t"><b>{name}</b><span>{line}</span></span>{tag(kind)}</a>')
+            f'<span class="t"><b>{name}</b><span>{line}</span></span>{web}{tag(kind)}</a>')
 
 def pic_card(tid, href="/tools/"):
     _, name, line, _, _, cover, kind, _ = T[tid]
@@ -325,7 +329,7 @@ home += f'''
 <section id="free-tools">
   <div class="wrap">
     <div class="sec-head"><h2 class="sec-title">Try it here, free</h2><p class="lead">Small tools that work right in your browser. No sign-up, and your files never leave your device.</p></div>
-    <div class="cards">{"".join(f'<a class="card rv" href="/online/{sl}/"><h3>{h}</h3><p>{l}</p></a>' for sl, h, l in [("mixer", "Audio mixer", "Mix songs and your voice on tracks."), ("drum-pad", "Drum pad", "Play and record a beat."), ("audio-trimmer", "Trim audio", "Cut a song to the part you need."), ("video-to-mp3", "Video to MP3", "Save the sound of a video."), ("audio-converter", "Convert to MP3 or WAV", "Change the format of a sound."), ("voice-recorder", "Voice recorder", "Record and save as MP3.")])}</div>
+    <div class="cards">{"".join(f'<a class="card rv" href="/online/{sl}/"><h3>{h}</h3><p>{l}</p></a>' for sl, h, l in [("mixer", "Audio mixer", "Mix songs and your voice on tracks."), ("drum-pad", "Drum pad", "Play and record a beat."), ("add-music-to-video", "Add music to a video", "Put a song under your video."), ("video-collage", "Video collage", "Several videos in one frame."), ("audio-trimmer", "Trim audio", "Cut a song to the part you need."), ("voice-changer", "Voice changer", "Robot, chipmunk, giant and more.")])}</div>
     <p style="margin-top:16px"><a href="/online/">All free online tools →</a></p>
   </div>
 </section>

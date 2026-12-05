@@ -1,20 +1,9 @@
 // VoxBox online video tools. The video is processed in the visitor's browser (ffmpeg compiled to
 // WebAssembly, loaded only when needed). Nothing is uploaded.
 (function () {
-  var root = document.getElementById('vlab'); if (!root) return;
-  var tool = root.getAttribute('data-tool');
-  var $ = function (s) { return root.querySelector(s); };
   var CORE = 'https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.10/dist/umd/';
-  var file = null, music = null, dur = 0, url = '', ff = null, loading = null;
-  var st = { start: 0, end: 1, cut: 'exact', mode: 'replace', vol: 100, gstart: 0, glen: 4, gw: 480 };
-  var vid = $('video');
-
-  function show(s) { root.setAttribute('data-state', s); }
-  function fmt(s) { var m = Math.floor(s / 60), r = s - m * 60; return m + ':' + (r < 10 ? '0' : '') + r.toFixed(1); }
-  function msg(t) { root.querySelectorAll('[data-msg]').forEach(function (e) { e.textContent = t; }); }
-  function err(t) { root.querySelectorAll('[data-err]').forEach(function (e) { e.textContent = t || ''; }); }
-  function ext(n, d) { var m = /\.([a-z0-9]+)$/i.exec(n || ''); return m ? m[1].toLowerCase() : d; }
-
+  var ff = null, loading = null, hooks = { msg: function () {}, prog: function () {} };
+  function msg(t) { hooks.msg(t); }
   // ── the engine: two small files from this site, the big one from the CDN (cached by the browser) ──
   function script(src) { return new Promise(function (ok, no) { var s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = no; document.head.appendChild(s); }); }
   function blobUrl(u, type, onp) {
@@ -32,10 +21,25 @@
       return Promise.all([blobUrl(CORE + 'ffmpeg-core.js', 'text/javascript'), blobUrl(CORE + 'ffmpeg-core.wasm', 'application/wasm', function (g) { msg('Getting the video engine ready… ' + (g / 1048576).toFixed(0) + ' MB'); })]);
     }).then(function (u) {
       var f = new FFmpegWASM.FFmpeg();
-      f.on('progress', function (p) { if (p.progress > 0 && p.progress <= 1) $('[data-prog]').textContent = Math.round(p.progress * 100) + '%'; });
+      f.on('progress', function (p) { if (p.progress > 0 && p.progress <= 1) hooks.prog(p.progress); });
       return f.load({ coreURL: u[0], wasmURL: u[1] }).then(function () { ff = f; return f; });
     }).catch(function (e) { loading = null; throw e; }));
   }
+
+  window.VBV = { engine: engine, hooks: hooks, loaded: function () { return !!ff; } };
+  var root = document.getElementById('vlab'); if (!root) return;
+  var tool = root.getAttribute('data-tool');
+  var $ = function (s) { return root.querySelector(s); };
+  var file = null, music = null, dur = 0, url = '';
+  hooks.msg = function (t) { root.querySelectorAll('[data-msg]').forEach(function (e) { e.textContent = t; }); };
+  hooks.prog = function (p) { $('[data-prog]').textContent = Math.round(p * 100) + '%'; };
+  var st = { start: 0, end: 1, cut: 'exact', mode: 'replace', vol: 100, gstart: 0, glen: 4, gw: 480 };
+  var vid = $('video');
+
+  function show(s) { root.setAttribute('data-state', s); }
+  function fmt(s) { var m = Math.floor(s / 60), r = s - m * 60; return m + ':' + (r < 10 ? '0' : '') + r.toFixed(1); }
+  function err(t) { root.querySelectorAll('[data-err]').forEach(function (e) { e.textContent = t || ''; }); }
+  function ext(n, d) { var m = /\.([a-z0-9]+)$/i.exec(n || ''); return m ? m[1].toLowerCase() : d; }
 
   // ── screen ──
   function info() {

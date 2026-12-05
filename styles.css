@@ -617,3 +617,8 @@ a.card { color: var(--white); display: block; } a.card:hover { background: var(-
 .a-actions { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 20px; flex-wrap: wrap; }
 .del-ask { margin-top: 14px; background: var(--raised); border-radius: 14px; padding: 14px; text-align: center; } .del-ask p { margin-bottom: 12px; }
 .danger-btn { background: #ff4d6a; }
+.cprev { position: relative; width: 100%; max-width: 420px; margin: 0 auto; background: #000; border-radius: 14px; overflow: hidden; }
+.cprev video, .cprev img { position: absolute; object-fit: cover; max-width: none; }
+.cmore[hidden] { display: none; }
+.need.web { color: var(--accent); margin-right: 6px; }
+@media (max-width: 640px) { .row .need.web { display: none; } }
