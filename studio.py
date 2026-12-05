@@ -38,26 +38,30 @@ WIDE = {"mixer", "video-editor"}
 PLAY = ('<svg viewBox="0 0 24 24" fill="currentColor" class="i-play"><path d="M8 5v14l11-7z"/></svg>'
         '<svg viewBox="0 0 24 24" fill="currentColor" class="i-stop"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>')
 
+PLAY_STOP = ('<svg viewBox="0 0 24 24" fill="currentColor" class="i-play"><path d="M8 5v14l11-7z"/></svg>'
+             '<svg viewBox="0 0 24 24" fill="currentColor" class="i-stop"><path d="M7 7h10v10H7z"/></svg>')
+
 def ib(attr, ic, label):
     return f'<button class="ib" {attr} aria-label="{label}" title="{label}"><i class="ms">{ic}</i></button>'
-
-def drum_body():
-    return ('<div id="drum" class="lab drum"><div class="drum-grid">'
-            '<div class="pads"></div><div class="drum-side">'
-            '<p class="small drum-info" data-info></p>'
-            '<div class="drum-bar"><button class="btn btn-grad recb" data-rec><i></i><span>Record</span></button>'
-            '<button class="btn btn-white hasonly" data-playtake><span>Play</span></button>'
-            '<button class="chip hasonly" data-clear>Clear</button>'
-            '<button class="chip" data-edit>Change sounds</button></div>'
-            '<p class="small edit-hint">Tap a pad to put your own sound on it.</p>'
-            '<div class="drum-save hasonly"><b>Save your beat</b><div class="lab-actions"><button class="btn btn-white" data-save="mp3">MP3</button><button class="btn btn-white" data-save="wav">WAV</button></div>'
-            '<p class="small" data-status></p><a class="dl" data-dl href="#" hidden></a></div>'
-            '<input type="file" accept="audio/*" hidden>'
-            '</div></div></div>')
 
 def tb(attr, ic, label):
     """One tool of the bottom tool row, as in the app: a round icon with its name under it."""
     return f'<button class="tl" {attr}><span class="ti"><i class="ms">{ic}</i></span><span>{label}</span></button>'
+
+def drum_body():
+    # The app's Drum Pad screen, adapted to the web: round tools on top, coloured pads, the beat grid.
+    return ('<div id="drum" class="ws drum">'
+            '<div class="dp-tools">' + tb('data-t="grid"', "grid_on", "Beat grid") + tb('data-t="rec"', "circle", "Record") + tb('data-t="edit"', "library_music", "Change sounds") + tb('data-t="stop"', "stop_circle", "Stop All") + '</div>'
+            '<p class="dp-info" data-info></p>'
+            '<div class="dp-body">'
+            '<div class="dp-seq"><div class="sq-h"><span class="sq-dot"></span><b data-pname></b><span class="grow"></span><button class="chip" data-clearsteps>Clear steps</button>'
+            f'<button class="sq-play" data-seq aria-label="Play the beat grid">{PLAY_STOP}</button></div>'
+            '<div class="sq-bpm"></div><div class="sq-steps"></div></div>'
+            '<div class="pads"></div></div>'
+            '<div class="dp-save"><div><b>Save your beat</b><span class="small" data-what></span></div>'
+            '<div class="sh-row"><button class="chip" data-playtake><span>Play recording</span></button><button class="chip" data-clear>Clear</button>'
+            '<button class="btn btn-white" data-save="mp3">MP3</button><button class="btn btn-white" data-save="wav">WAV</button><span class="small" data-status></span><a class="dl" data-dl href="#" hidden></a></div></div>'
+            '<input type="file" accept="audio/*" hidden></div>')
 
 def mixer_body():
     # The app's Audio Mixer screen, adapted to the web: same places for everything.
