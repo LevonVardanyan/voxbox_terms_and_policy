@@ -1,0 +1,64 @@
+"""The VoxBox video editor on the web (/online/video-editor/): a port of the app's editor screen.
+studio.py plugs this in: body() is the page part, SCRIPTS are loaded in order after lab.js and video.js."""
+import sys
+
+CSS = "ve/ve.css"
+SCRIPTS = ["ve/core.js", "ve/media.js", "ve/fx.js", "ve/timeline.js", "ve/preview.js", "ve/ui.js", "ve/panels.js", "ve/export.js"]
+
+# Material Symbols the editor uses (build.py's ICON_NAMES carries them too; here they are loaded with the FILL axis,
+# because the app draws its toolbar icons filled).
+ICONS = {"close", "tune", "fullscreen", "fullscreen_exit", "photo_camera", "grid_on", "undo", "redo", "grid_view", "content_cut", "music_note", "title", "aspect_ratio",
+         "layers", "wallpaper", "stacks", "swap_horiz", "arrow_back", "speed", "volume_up", "volume_off", "delete", "auto_awesome", "sync_alt", "link_off", "crop", "transform",
+         "animation", "opacity", "gradient", "find_replace", "content_copy", "ac_unit", "shuffle", "blur_linear", "edit", "add", "flip", "rotate_90_degrees_cw", "restart_alt",
+         "fit_screen", "block", "palette", "blur_on", "audiotrack", "phone_android", "mic", "remove", "content_paste", "image", "movie", "play_circle", "chevron_left",
+         "chevron_right", "text_fields", "border_color", "filter_none", "format_color_fill", "format_align_left", "format_align_center", "format_align_right", "download",
+         "exposure", "contrast", "water_drop", "device_thermostat", "change_history", "vignette", "wb_sunny", "tonality", "colorize", "brightness_high", "brightness_low",
+         "add_photo_alternate", "open_in_full"}
+
+
+def _site_icons():
+    for n in ("__main__", "build"):
+        m = sys.modules.get(n)
+        if m is not None and hasattr(m, "ICON_NAMES"):
+            return set(m.ICON_NAMES)
+    return set()
+
+
+def _ci(attr, icon, label, svg=None):
+    inner = svg or f'<i class="ms">{icon}</i>'
+    return f'<button class="ve-ci" data-a="{attr}" aria-label="{label}" title="{label}">{inner}</button>'
+
+
+RESIZE = ('<svg viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">'
+          '<path d="M4 9.5h14M4 12.5h14M8 6l3-3 3 3M8 16l3 3 3-3"/></svg>')
+PLAY = ('<svg class="p1" viewBox="0 0 24 24" width="24" height="24" fill="#fff"><path d="M8 5v14l11-7z"/></svg>'
+        '<svg class="p2" viewBox="0 0 24 24" width="24" height="24" fill="#fff"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>')
+
+
+def body():
+    names = ",".join(sorted(ICONS | _site_icons()))
+    font = ('<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0..1,0'
+            f'&icon_names={names}&display=block">')
+    return (font + '<div id="ved" class="vex" data-state="picker">'
+            '<div class="ve-picker"><label class="ve-drop"><i class="ms">add_photo_alternate</i><b>Add videos or photos</b>'
+            '<span class="s">Choose files or drop them here. They stay on your device.</span>'
+            '<input type="file" accept="video/*,image/*" multiple hidden data-files></label>'
+            '<button class="ve-btn" data-p="demo">Try with demo clips</button><span data-note></span></div>'
+            '<div class="ve-ed">'
+            '<div class="ve-top"><button class="ve-x" data-a="close" aria-label="Close"><i class="ms">close</i></button><span class="grow"></span>'
+            '<button class="ve-set" data-a="settings" aria-label="Export settings"><i class="ms">tune</i><b data-res>720P</b></button>'
+            '<button class="ve-export" data-a="export">Export</button></div>'
+            '<div class="ve-prev"><canvas></canvas><div class="ve-giz"><div class="ve-gbox" hidden>'
+            '<button data-g="del" aria-label="Delete"><i class="ms">close</i></button><button data-g="edit" aria-label="Edit"><i class="ms">edit</i></button>'
+            '<button data-g="dup" aria-label="Duplicate"><i class="ms">content_copy</i></button><button data-g="scale" aria-label="Resize"><i class="ms">open_in_full</i></button>'
+            '</div><div class="ve-clipframe" hidden></div><div class="ve-guides"></div></div></div>'
+            '<div class="ve-ctl">' + _ci("full", "fullscreen", "Fullscreen") + _ci("resize", "", "Resize", RESIZE) + _ci("frame", "photo_camera", "Save frame")
+            + _ci("guides", "grid_on", "Guidelines") + '<span class="grow"></span>'
+            f'<button class="ve-play" data-a="play" aria-label="Play">{PLAY}</button>'
+            + _ci("undo", "undo", "Undo") + _ci("redo", "redo", "Redo") + '</div>'
+            '<div class="ve-tl"><canvas></canvas><b class="ve-time">00:00 / 00:00</b></div>'
+            '<div class="ve-bar"></div>'
+            '<div class="ve-panel" hidden></div><div class="ve-quick" hidden></div><div class="ve-sheetwrap" hidden></div>'
+            '<div class="ve-toast" role="status"></div></div>'
+            '<div class="ve-screen" hidden></div><div class="ve-dialog" hidden></div>'
+            '</div>')

@@ -1,0 +1,320 @@
+// Preview: a canvas compositor (background, main clips with transitions, overlays, text) fed by
+// <video>/<audio> players that follow the timeline clock. The same painter makes the saved frame
+// and the text pictures of the export.
+(function () {
+  var VE = window.VE; if (!VE) return;
+  var st = VE.st, cv = VE.$('.ve-prev canvas'), g = cv.getContext('2d'), wrap = VE.$('.ve-prev'), giz = VE.$('.ve-giz');
+  var players = {}, scratch = [document.createElement('canvas'), document.createElement('canvas')], small = document.createElement('canvas');
+  var hasFilter = (function () { try { var c = document.createElement('canvas').getContext('2d'); c.filter = 'blur(2px)'; return c.filter === 'blur(2px)'; } catch (e) { return false; } })();
+  var boxes = [], need = false, clock = null;
+  VE.BLUR = [0, 0.012, 0.025, 0.045, 0.08];   // None, Light, Medium, Heavy, Max: sigma as a fraction of the canvas short side
+
+  // ── transitions the web can do (name -> ffmpeg xfade) ──
+  VE.TRANS = [['', 'None'], ['fade', 'Fade'], ['dissolve', 'Dissolve'], ['fadeblack', 'Black'], ['fadewhite', 'Flash'], ['hblur', 'Blur'], ['slideleft', 'Slide Left'], ['slideright', 'Slide Right'], ['slideup', 'Slide Up'], ['slidedown', 'Slide Down'],
+    ['wipeleft', 'Wipe Left'], ['wiperight', 'Wipe Right'], ['wipeup', 'Wipe Up'], ['wipedown', 'Wipe Down'], ['circleopen', 'Circle'], ['circleclose', 'Circle 2'], ['vertopen', 'Open Hor'], ['horzopen', 'Open Vert'], ['vertclose', 'Close Hor'], ['horzclose', 'Close Vert']];
+
+  // ── text ──
+  VE.FONTS = [['Roboto', 'Sans Serif'], ['Montserrat', 'Sans Serif'], ['Poppins', 'Sans Serif'], ['Oswald', 'Sans Serif'], ['Raleway', 'Sans Serif'], ['Nunito', 'Sans Serif'], ['Inter', 'Sans Serif'], ['Barlow', 'Sans Serif'],
+    ['Playfair Display', 'Serif'], ['Merriweather', 'Serif'], ['Lora', 'Serif'], ['Arvo', 'Serif'], ['Abril Fatface', 'Display'], ['Alfa Slab One', 'Display'], ['Anton', 'Display'], ['Bebas Neue', 'Display'], ['Lobster', 'Display'], ['Righteous', 'Display'],
+    ['Pacifico', 'Handwriting'], ['Dancing Script', 'Handwriting'], ['Caveat', 'Handwriting'], ['Amatic SC', 'Handwriting'], ['Roboto Mono', 'Monospace'], ['Space Mono', 'Monospace'], ['Noto Sans Armenian', 'Armenian'], ['Noto Sans Georgian', 'Georgian'], ['Noto Sans Arabic', 'Arabic']];
+  var fontState = { Roboto: 2 };
+  VE.loadFont = function (name) {
+    if (fontState[name] === 2) return Promise.resolve(); if (fontState[name]) return fontState[name];
+    var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=' + name.replace(/ /g, '+') + ':wght@400;700&display=swap'; document.head.appendChild(l);
+    var done = function () { fontState[name] = 2; VE.emit('seek'); };
+    return (fontState[name] = new Promise(function (ok) { l.onload = function () { Promise.all([document.fonts.load('400 20px "' + name + '"'), document.fonts.load('700 20px "' + name + '"')]).then(ok, ok); }; l.onerror = ok; setTimeout(ok, 6000); }).then(done));
+  };
+  VE.newText = function (start) {
+    return { id: VE.id(), start: start, dur: 3000, text: '', x: 0.5, y: 0.5, scale: 1, rot: 0, size: 50, color: '#FFFFFF', grad: null, opacity: 1, weight: 'bold', align: 'center', spacing: 0, lineH: 1, font: 'Roboto',
+      stroke: { on: false, color: '#000000', width: 3 }, shadow: { on: false, color: '#000000', opacity: 0.6, blur: 4, dist: 4, angle: 45 }, bgc: { on: false, color: '#000000', opacity: 0.6, radius: 4, padH: 8, padV: 4 }, animIn: null, animOut: null };
+  };
+  function rgba(hex, a) { var n = parseInt(hex.slice(1), 16); return 'rgba(' + (n >> 16) + ',' + (n >> 8 & 255) + ',' + (n & 255) + ',' + a + ')'; }
+  VE.rgba = rgba;
+  function textFont(t) { return (t.weight === 'italic' ? 'italic 400 ' : t.weight === 'bold' ? '700 ' : '400 ') + t.size + 'px "' + t.font + '", Roboto, sans-serif'; }
+  function layoutText(c, t) {   // in the app's 700-wide reference units
+    c.font = textFont(t); try { c.letterSpacing = t.spacing + 'px'; } catch (e) {}
+    var lines = [], maxW = 630;
+    (t.text || ' ').split('\n').forEach(function (par) {
+      var words = par.split(' '), l = '';
+      words.forEach(function (w) { var tt = l ? l + ' ' + w : w; if (l && c.measureText(tt).width > maxW) { lines.push(l); l = w; } else l = tt; }); lines.push(l);
+    });
+    var w = 0; lines.forEach(function (l) { w = Math.max(w, c.measureText(l).width); });
+    var lh = t.size * 1.17 * t.lineH; return { lines: lines, w: w, lh: lh, h: lh * lines.length };
+  }
+  VE.drawText = function (c, W, H, t, alpha) {
+    var k = W / 700 * t.scale, L = layoutText(c, t), padH = t.bgc.on ? t.bgc.padH : 0, padV = t.bgc.on ? t.bgc.padV : 0;
+    c.save(); c.translate(t.x * W, t.y * H); c.rotate(t.rot * Math.PI / 180); c.scale(k, k); c.globalAlpha = alpha * t.opacity; c.textBaseline = 'middle'; c.lineJoin = 'round';
+    if (t.bgc.on) { c.fillStyle = rgba(t.bgc.color, t.bgc.opacity); c.beginPath(); if (c.roundRect) c.roundRect(-L.w / 2 - padH, -L.h / 2 - padV, L.w + padH * 2, L.h + padV * 2, t.bgc.radius); else c.rect(-L.w / 2 - padH, -L.h / 2 - padV, L.w + padH * 2, L.h + padV * 2); c.fill(); }
+    c.textAlign = t.align; var ax = t.align === 'left' ? -L.w / 2 : t.align === 'right' ? L.w / 2 : 0;
+    var fill = t.color;
+    if (t.grad) { var a = t.grad.angle * Math.PI / 180, r = Math.max(L.w, L.h) / 2, gr = c.createLinearGradient(-Math.cos(a) * r, -Math.sin(a) * r, Math.cos(a) * r, Math.sin(a) * r); gr.addColorStop(0, t.grad.c1); gr.addColorStop(1, t.grad.c2); fill = gr; }
+    L.lines.forEach(function (ln, i) {
+      var y = -L.h / 2 + L.lh * (i + 0.5);
+      if (t.shadow.on) { var sa = t.shadow.angle * Math.PI / 180; c.shadowColor = rgba(t.shadow.color, t.shadow.opacity); c.shadowBlur = t.shadow.blur * k; c.shadowOffsetX = Math.cos(sa) * t.shadow.dist * k; c.shadowOffsetY = Math.sin(sa) * t.shadow.dist * k; }
+      if (t.stroke.on) { c.strokeStyle = t.stroke.color; c.lineWidth = t.stroke.width * 2; c.strokeText(ln, ax, y); c.shadowColor = 'transparent'; }
+      c.fillStyle = fill; c.fillText(ln, ax, y); c.shadowColor = 'transparent'; c.shadowBlur = 0; c.shadowOffsetX = c.shadowOffsetY = 0;
+    });
+    c.restore(); try { c.letterSpacing = '0px'; } catch (e) {}
+    return { cx: t.x * W, cy: t.y * H, w: (L.w + padH * 2 + 8) * k, h: (L.h + padV * 2 + 4) * k, rot: t.rot };
+  };
+
+  // ── one visual (clip / overlay) ──
+  function blurDraw(c, W, H, src, sw, sh, sx, sy, scw, sch, sigma) {   // the source scaled to fill the canvas, blurred
+    var k = Math.max(W / scw, H / sch), dw = scw * k, dh = sch * k;
+    if (hasFilter) { c.save(); c.filter = 'blur(' + sigma + 'px)'; c.drawImage(src, sx, sy, scw, sch, (W - dw) / 2 - sigma * 2, (H - dh) / 2 - sigma * 2, dw + sigma * 4, dh + sigma * 4); c.restore(); return; }
+    var f = Math.max(2, sigma * 1.5), w = Math.max(4, Math.round(W / f)), h = Math.max(4, Math.round(H / f)); small.width = w; small.height = h;
+    var s = small.getContext('2d'); s.drawImage(src, sx, sy, scw, sch, (w - dw / f) / 2, (h - dh / f) / 2, dw / f, dh / f); c.save(); c.imageSmoothingQuality = 'high'; c.drawImage(small, 0, 0, w, h, 0, 0, W, H); c.restore();
+  }
+  VE.visualBox = function (W, H, it, sw, sh, main) {
+    var cr = it.crop, tf = it.tf, cw = sw * (cr.r - cr.l), ch = sh * (cr.b - cr.t), sw2 = tf.rot % 180 ? ch : cw, sh2 = tf.rot % 180 ? cw : ch;
+    var k = (main && tf.fill ? Math.max(W / sw2, H / sh2) : Math.min(W / sw2, H / sh2)) * tf.scale;
+    return { cw: cw, ch: ch, k: k, w: sw2 * k, h: sh2 * k, cx: tf.x * W, cy: tf.y * H };
+  };
+  function drawVisual(c, W, H, it, src, sw, sh, main, alpha, maxSide) {
+    var cr = it.crop, tf = it.tf, B = VE.visualBox(W, H, it, sw, sh, main);
+    var fr = VE.fxFrame(src, sw, sh, it.fx, maxSide), fk = fr === src ? 1 : fr.width / sw, fh = fr === src ? 1 : fr.height / sh;
+    if (main && it.bgBlur > 0) { var bs = it.bgFx ? fr : src, bk = it.bgFx ? fk : 1, bh = it.bgFx ? fh : 1; blurDraw(c, W, H, bs, sw, sh, cr.l * sw * bk, cr.t * sh * bh, B.cw * bk, B.ch * bh, VE.BLUR[it.bgBlur] * Math.min(W, H)); }
+    c.save(); c.translate(B.cx, B.cy); c.scale(tf.flipH ? -1 : 1, tf.flipV ? -1 : 1); c.rotate((tf.rot + (it.rot || 0)) * Math.PI / 180); c.globalAlpha = alpha * it.opacity;
+    var dw = B.cw * B.k, dh = B.ch * B.k;
+    c.drawImage(fr, cr.l * sw * fk, cr.t * sh * fh, B.cw * fk, B.ch * fh, -dw / 2, -dh / 2, dw, dh);
+    if (it.fx.vignette > 0) c.drawImage(VE.vignette(it.fx.vignette, B.cw / B.ch), -dw / 2, -dh / 2, dw, dh);
+    c.restore();
+    return { cx: B.cx, cy: B.cy, w: B.w, h: B.h, rot: it.rot || 0 };
+  }
+  function animAlpha(it, local, len) { var a = 1; if (it.animIn && local < it.animIn.dur) a = Math.min(a, local / it.animIn.dur); if (it.animOut && local > len - it.animOut.dur) a = Math.min(a, (len - local) / it.animOut.dur); return VE.clamp(a, 0, 1); }
+  function paintBg(c, W, H) {
+    var bg = VE.P.bg; c.fillStyle = '#000'; c.fillRect(0, 0, W, H);
+    if (bg.type === 'color') { c.fillStyle = bg.color; c.fillRect(0, 0, W, H); }
+    else if (bg.type === 'gradient') {
+      var gr, G = bg.grad;
+      if (G.kind === 'radial') gr = c.createRadialGradient(W / 2, H / 2, 0, W / 2, H / 2, Math.hypot(W, H) / 2);
+      else { var a = G.angle * Math.PI / 180, r = (Math.abs(Math.cos(a)) * W + Math.abs(Math.sin(a)) * H) / 2; gr = c.createLinearGradient(W / 2 - Math.cos(a) * r, H / 2 - Math.sin(a) * r, W / 2 + Math.cos(a) * r, H / 2 + Math.sin(a) * r); }
+      gr.addColorStop(0, G.c1); gr.addColorStop(1, G.c2); c.fillStyle = gr; c.fillRect(0, 0, W, H);
+    }
+  }
+  VE.paintBg = paintBg;
+
+  // ── what is on screen at time t ──
+  function mainAt(t) {
+    var P = VE.P, stt = VE.starts(), ov = VE.overlaps(), out = [];
+    for (var i = 0; i < P.clips.length; i++) {
+      var c = P.clips[i], len = VE.dur(c);
+      if (t >= stt[i] && t < stt[i] + len) { out.push({ c: c, i: i, local: t - stt[i], len: len }); if (out.length === 2) break; }
+    }
+    if (out.length === 2) out.p = VE.clamp(out[1].local / Math.max(1, ov[out[0].i]), 0, 1);
+    return out;
+  }
+  VE.mainAt = mainAt;
+  function frameOf(key, it, local) {
+    var m = VE.media[it.mid]; if (!m) return null;
+    if (m.kind === 'photo') return { src: m.img, w: m.w, h: m.h };
+    var p = players[key]; if (!p || p.mid !== m.id || !p.el.videoWidth || p.el.readyState < 2) return null;
+    return { src: p.el, w: p.el.videoWidth, h: p.el.videoHeight };
+  }
+  function layerMain(c, W, H, e, maxSide, raw) {
+    paintBg(c, W, H); var f = frameOf('m' + (e.i % 2), e.c, e.local); if (!f) return null;
+    var it = raw ? Object.assign({}, e.c, { fx: VE.FX0 }) : e.c;
+    return drawVisual(c, W, H, it, f.src, f.w, f.h, true, animAlpha(e.c, e.local, e.len), maxSide);
+  }
+  function transition(c, W, H, A, B, type, p) {
+    var q = 1 - p, D = Math.hypot(W, H) / 2;
+    function clipDraw(img, path) { c.save(); c.beginPath(); path(); c.clip(); c.drawImage(img, 0, 0, W, H); c.restore(); }
+    if (type === 'fadeblack' || type === 'fadewhite') {   // the same weights as ffmpeg's xfade
+      var P = q, sm = function (a, b, x) { var t = VE.clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }, wA = sm(0.8, 1, P) * P, wB = (1 - sm(0.2, 1, P)) * (1 - P);
+      c.fillStyle = '#000'; c.fillRect(0, 0, W, H); c.save(); c.globalCompositeOperation = 'lighter';
+      if (type === 'fadewhite') { c.globalAlpha = Math.max(0, 1 - wA - wB); c.fillStyle = '#fff'; c.fillRect(0, 0, W, H); }
+      c.globalAlpha = wA; c.drawImage(A, 0, 0, W, H); c.globalAlpha = wB; c.drawImage(B, 0, 0, W, H); c.restore();
+    }
+    else if (type === 'hblur') { var s = Math.sin(p * Math.PI) * W * 0.04; c.save(); if (hasFilter) c.filter = 'blur(' + s + 'px)'; c.drawImage(A, 0, 0, W, H); c.globalAlpha = p; c.drawImage(B, 0, 0, W, H); c.restore(); }
+    else if (/^slide/.test(type)) { var dx = type === 'slideleft' ? -1 : type === 'slideright' ? 1 : 0, dy = type === 'slideup' ? -1 : type === 'slidedown' ? 1 : 0; c.drawImage(A, dx * p * W, dy * p * H, W, H); c.drawImage(B, dx * p * W - dx * W, dy * p * H - dy * H, W, H); }
+    else if (/^wipe/.test(type)) { c.drawImage(A, 0, 0, W, H); clipDraw(B, function () { if (type === 'wipeleft') c.rect(W * q, 0, W * p, H); else if (type === 'wiperight') c.rect(0, 0, W * p, H); else if (type === 'wipeup') c.rect(0, H * q, W, H * p); else c.rect(0, 0, W, H * p); }); }
+    else if (type === 'circleopen') { c.drawImage(A, 0, 0, W, H); clipDraw(B, function () { c.arc(W / 2, H / 2, D * p, 0, 7); }); }
+    else if (type === 'circleclose') { c.drawImage(B, 0, 0, W, H); clipDraw(A, function () { c.arc(W / 2, H / 2, D * q, 0, 7); }); }
+    else if (type === 'vertopen') { c.drawImage(A, 0, 0, W, H); clipDraw(B, function () { c.rect(W / 2 * q, 0, W * p, H); }); }
+    else if (type === 'horzopen') { c.drawImage(A, 0, 0, W, H); clipDraw(B, function () { c.rect(0, H / 2 * q, W, H * p); }); }
+    else if (type === 'vertclose') { c.drawImage(B, 0, 0, W, H); clipDraw(A, function () { c.rect(W / 2 * p, 0, W * q, H); }); }
+    else if (type === 'horzclose') { c.drawImage(B, 0, 0, W, H); clipDraw(A, function () { c.rect(0, H / 2 * p, W, H * q); }); }
+    else { c.drawImage(A, 0, 0, W, H); c.globalAlpha = p; c.drawImage(B, 0, 0, W, H); c.globalAlpha = 1; }
+  }
+  VE.drawTransition = transition;
+  function eachItem(key, t, fn) { VE.P[key].forEach(function (tr, ti) { tr.forEach(function (it) { var len = VE.idur(it); if (t >= it.start && t < it.start + len) fn(it, ti, t - it.start, len); }); }); }
+  // paints the whole frame; returns the boxes of text / overlays for the gizmo
+  VE.render = function (c, W, H, t, opt) {
+    opt = opt || {}; var out = [], ms = opt.maxSide || 1280, M = mainAt(t);
+    c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1;
+    if (M.length === 2 && M[0].c.trans && M[0].c.trans.type) {
+      scratch.forEach(function (s, i) { if (s.width !== W || s.height !== H) { s.width = W; s.height = H; } layerMain(s.getContext('2d'), W, H, M[i], ms, opt.raw); });
+      transition(c, W, H, scratch[0], scratch[1], M[0].c.trans.type, M.p);
+    } else if (M.length) { var e = M[M.length - 1]; var b = layerMain(c, W, H, e, ms, opt.raw); if (b) out.push({ type: 'clip', id: e.c.id, b: b }); } else paintBg(c, W, H);
+    for (var ti = VE.P.overlays.length - 1; ti >= 0; ti--) {   // track 0 is in front
+      if (st.hidden.overlay[ti] && !opt.final) continue; if (st.hidden.overlay[ti]) continue;
+      VE.P.overlays[ti].forEach(function (it) {
+        var len = VE.idur(it), local = t - it.start; if (local < 0 || local >= len) return;
+        var f = frameOf('o' + it.id, it, local); if (!f) return;
+        out.push({ type: 'overlay', id: it.id, b: drawVisual(c, W, H, it, f.src, f.w, f.h, false, animAlpha(it, local, len), ms) });
+      });
+    }
+    for (ti = VE.P.texts.length - 1; ti >= 0; ti--) {
+      if (st.hidden.text[ti]) continue;
+      VE.P.texts[ti].forEach(function (it) { var local = t - it.start; if (local < 0 || local >= it.dur) return; out.push({ type: 'text', id: it.id, b: VE.drawText(c, W, H, it, animAlpha(it, local, it.dur)) }); });
+    }
+    return out;
+  };
+
+  // ── players ──
+  function player(key, m, video) {
+    var p = players[key];
+    if (!p) {
+      var el = document.createElement(video ? 'video' : 'audio'); el.playsInline = true; el.preload = 'auto'; p = players[key] = { el: el, mid: null, gain: null };
+      try { var ac = window.VB.ac(); var s = ac.createMediaElementSource(el); p.gain = ac.createGain(); s.connect(p.gain); p.gain.connect(ac.destination); } catch (e) {}
+      el.addEventListener('seeked', function () { if (p.want != null) { var w = p.want; p.want = null; seekEl(p, w); } req(); }); el.addEventListener('loadeddata', req); el.addEventListener('canplay', req);
+    }
+    if (p.mid !== m.id) { p.el.src = m.url; p.mid = m.id; p.want = null; }
+    return p;
+  }
+  function seekEl(p, s) { if (p.el.seeking) { p.want = s; return; } if (Math.abs(p.el.currentTime - s) > 0.015) { try { p.el.currentTime = s; } catch (e) {} } }
+  function setGain(p, v) { if (p.gain) { p.gain.gain.value = v; p.el.muted = false; } else { p.el.volume = Math.min(1, v); p.el.muted = v === 0; } }
+  function wanted(t) {
+    var list = [], P = VE.P, M = mainAt(t), stt = null;
+    M.forEach(function (e) {
+      var c = e.c, m = VE.media[c.mid]; if (!m || m.kind !== 'video') return;
+      var on = m.hasAudio && !c.detached && !P.mainMuted;
+      list.push({ key: 'm' + (e.i % 2), m: m, video: true, s: (c.a + e.local * c.speed) / 1000, rate: c.speed, pitch: c.pitch, gain: on ? c.vol / 100 * VE.fadeGain(c, e.local, e.len) : 0 });
+    });
+    if (M.length === 1 && M[0].i + 1 < P.clips.length) {   // get the next clip ready on the other player
+      var n = P.clips[M[0].i + 1], nm = VE.media[n.mid]; if (nm && nm.kind === 'video' && M[0].len - M[0].local < 1500 * Math.max(1, M[0].c.speed)) list.push({ key: 'm' + ((M[0].i + 1) % 2), m: nm, video: true, s: n.a / 1000, rate: n.speed, gain: 0, hold: true });
+    }
+    eachItem('overlays', t, function (it, ti, local, len) {
+      var m = VE.media[it.mid]; if (!m || m.kind !== 'video') return;
+      list.push({ key: 'o' + it.id, m: m, video: true, s: (it.a + local * it.speed) / 1000, rate: it.speed, pitch: true, gain: m.hasAudio && !it.detached && !st.hidden.overlay[ti] ? it.vol / 100 * VE.fadeGain(it, local, len) : 0 });
+    });
+    eachItem('audio', t, function (it, ti, local, len) {
+      var m = VE.media[it.mid]; if (!m) return;
+      list.push({ key: 'a' + it.id, m: m, video: false, s: (it.a + local * it.speed) / 1000, rate: it.speed, pitch: false, gain: st.amuted[ti] ? 0 : it.vol / 100 * VE.fadeGain(it, local, len) });
+    });
+    return list;
+  }
+  function sync(t, playing) {
+    var list = wanted(t), used = {};
+    list.forEach(function (w) {
+      var p = player(w.key, w.m, w.video), el = p.el; used[w.key] = 1;
+      if (playing && !w.hold && w.rate <= 16) {
+        var r = VE.clamp(w.rate, 0.0625, 16); if (el.playbackRate !== r) el.playbackRate = r;
+        if ('preservesPitch' in el) el.preservesPitch = !w.pitch;
+        if (el.paused) { if (Math.abs(el.currentTime - w.s) > 0.05) { try { el.currentTime = w.s; } catch (e) {} } var pr = el.play(); if (pr && pr.catch) pr.catch(function () {}); }
+        else if (Math.abs(el.currentTime - w.s) > Math.max(0.3, 0.2 * r)) { try { el.currentTime = w.s; } catch (e) {} }
+        setGain(p, w.gain);
+      } else { if (!el.paused) el.pause(); setGain(p, 0); seekEl(p, w.s); }
+    });
+    Object.keys(players).forEach(function (k) { if (!used[k] && !players[k].el.paused) players[k].el.pause(); });
+  }
+  VE.on('change', function () {   // drop the players of deleted items
+    Object.keys(players).forEach(function (k) {
+      if (k[0] === 'm') return; var f = VE.find(k[0] === 'o' ? 'overlay' : 'audio', +k.slice(1));
+      if (!f) { players[k].el.pause(); players[k].el.removeAttribute('src'); delete players[k]; }
+    });
+    fit(); req();
+  });
+
+  // ── size + paint ──
+  function fit() {
+    var r = VE.ratio(), aw = wrap.clientWidth, ah = wrap.clientHeight; if (!aw || !ah) return;
+    var w = Math.min(aw, ah * r), h = w / r, d = Math.min(2, window.devicePixelRatio || 1), k = Math.min(d, 1280 / Math.max(w, h));
+    var pw = Math.max(2, Math.round(w * k)), ph = Math.max(2, Math.round(h * k));
+    if (cv.width !== pw || cv.height !== ph) { cv.width = pw; cv.height = ph; }
+    cv.style.width = w + 'px'; cv.style.height = h + 'px'; giz.style.width = w + 'px'; giz.style.height = h + 'px';
+  }
+  function req() { if (need) return; need = true; requestAnimationFrame(function () { need = false; paint(); }); }
+  function paint() {
+    if (!VE.P.clips.length || !cv.width || st.playing) return;   // while playing, tick() paints
+    var t = st.peek != null && !st.playing ? st.peek : st.pos;
+    if (!st.playing) sync(t, false);
+    boxes = VE.render(g, cv.width, cv.height, t, { raw: st.compare });
+    gizmo(); VE.emit('painted');
+  }
+  VE.pv = { req: req, fit: fit, boxes: function () { return boxes; }, players: players };
+  ['seek', 'sel', 'thumb'].forEach(function (n) { VE.on(n, req); });
+  window.addEventListener('resize', function () { fit(); req(); });
+  if (window.ResizeObserver) new ResizeObserver(function () { fit(); req(); }).observe(wrap);
+
+  // ── transport ──
+  VE.play = function () {
+    if (st.playing || !VE.P.clips.length) return; var total = VE.total(); if (st.pos >= total - 60) st.pos = 0;
+    try { var ac = window.VB.ac(); if (ac.state === 'suspended') ac.resume(); } catch (e) {}
+    st.playing = true; st.peek = null; clock = { t0: st.pos, w0: performance.now() }; VE.emit('playing'); tick();
+  };
+  VE.pause = function () { if (!st.playing) return; st.playing = false; sync(st.pos, false); VE.emit('playing'); req(); };
+  VE.toggle = function () { st.playing ? VE.pause() : VE.play(); };
+  VE.on('pause', VE.pause);
+  function tick() {
+    if (!st.playing) return;
+    var t = clock.t0 + (performance.now() - clock.w0), total = VE.total();
+    if (t >= total - 1) { st.pos = Math.max(0, total - 1); VE.pause(); VE.emit('seek'); return; }
+    st.pos = t; sync(t, true);
+    boxes = VE.render(g, cv.width, cv.height, t, {}); gizmo();
+    VE.seek(t); requestAnimationFrame(tick);
+  }
+  VE.on('seek', function () { if (st.playing && clock && Math.abs(clock.t0 + (performance.now() - clock.w0) - st.pos) > 40) clock = { t0: st.pos, w0: performance.now() }; });
+
+  // saved frame at the export size
+  VE.saveFrame = function () {
+    var s = VE.exportSize(), c = document.createElement('canvas'); c.width = s.w; c.height = s.h; VE.render(c.getContext('2d'), s.w, s.h, st.pos, { maxSide: 1920 });
+    c.toBlob(function (b) { var a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'voxbox-frame.png'; a.click(); VE.toast('Frame saved'); }, 'image/png');
+  };
+  VE.RES = { '480P': 480, '720P': 720, '1080P': 1080 };
+  VE.exportSize = function () {   // the resolution's height is the short edge, scaled to the ratio, even numbers
+    var r = VE.ratio(), s = VE.RES[VE.P.exp.res], w = r >= 1 ? s * r : s, h = r >= 1 ? s : s / r; return { w: Math.round(w / 2) * 2, h: Math.round(h / 2) * 2 };
+  };
+
+  // ── gizmo: move / scale / rotate the selected text or overlay on the preview ──
+  function selBox() { var s = st.sel; if (!s || (s.type !== 'text' && s.type !== 'overlay')) return null; for (var i = 0; i < boxes.length; i++) if (boxes[i].type === s.type && boxes[i].id === s.id) return boxes[i].b; return null; }
+  function gizmo() {
+    var b = selBox(), box = giz.firstElementChild, k = cv.clientWidth / cv.width, s = st.sel;
+    giz.classList.toggle('guides', !!st.guides && Math.abs(VE.ratio() - 9 / 16) < 0.01);
+    var cb = null; if (s && s.type === 'clip') boxes.forEach(function (x) { if (x.type === 'clip' && x.id === s.id) cb = x.b; });
+    var fr = giz.querySelector('.ve-clipframe');
+    if (cb) { fr.hidden = false; var x0 = Math.max(0, cb.cx - cb.w / 2), y0 = Math.max(0, cb.cy - cb.h / 2), x1 = Math.min(cv.width, cb.cx + cb.w / 2), y1 = Math.min(cv.height, cb.cy + cb.h / 2); fr.style.cssText = 'left:' + x0 * k + 'px;top:' + y0 * k + 'px;width:' + (x1 - x0) * k + 'px;height:' + (y1 - y0) * k + 'px'; } else fr.hidden = true;
+    if (!b || st.playing) { box.hidden = true; return; }
+    box.hidden = false; box.style.width = b.w * k + 'px'; box.style.height = b.h * k + 'px'; box.style.left = (b.cx - b.w / 2) * k + 'px'; box.style.top = (b.cy - b.h / 2) * k + 'px'; box.style.transform = 'rotate(' + b.rot + 'deg)';
+    box.setAttribute('data-type', s.type);
+  }
+  function hitBox(x, y) {
+    for (var i = boxes.length - 1; i >= 0; i--) { var o = boxes[i], b = o.b; if (o.type === 'clip') continue; var a = -b.rot * Math.PI / 180, dx = x - b.cx, dy = y - b.cy, rx = dx * Math.cos(a) - dy * Math.sin(a), ry = dx * Math.sin(a) + dy * Math.cos(a); if (Math.abs(rx) <= b.w / 2 + 6 && Math.abs(ry) <= b.h / 2 + 6) return o; }
+    return null;
+  }
+  var gd = null, gp = {};
+  giz.addEventListener('pointerdown', function (e) {
+    if (e.button > 0) return; var btn = e.target.closest('[data-g]'), r = cv.getBoundingClientRect(), k = cv.width / r.width, x = (e.clientX - r.left) * k, y = (e.clientY - r.top) * k;
+    gp[e.pointerId] = { x: x, y: y }; giz.setPointerCapture(e.pointerId);
+    var it = VE.selItem(), n = Object.keys(gp).length;
+    if (n === 2 && it && selBox()) { var a = Object.keys(gp).map(function (q) { return gp[q]; }); if (!gd || gd.kind === 'tap') VE.dragBegin(); gd = { kind: 'pinch', d0: Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y), s0: it.a == null ? it.scale : it.tf.scale, it: it }; return; }
+    if (btn) {
+      var act = btn.getAttribute('data-g');
+      if (act === 'scale' && it) { var b = selBox(); VE.dragBegin(); gd = { kind: 'scale', it: it, cx: b.cx, cy: b.cy, d0: Math.hypot(x - b.cx, y - b.cy), a0: Math.atan2(y - b.cy, x - b.cx), s0: it.a == null ? it.scale : it.tf.scale, r0: it.rot || 0 }; }
+      else gd = { kind: 'btn', act: act };
+      return;
+    }
+    var h = hitBox(x, y); gd = { kind: 'tap', x0: x, y0: y, hit: h };
+    if (h && st.sel && st.sel.id === h.id && st.sel.type === h.type) { gd.it = it; gd.ix = it.a == null ? it.x : it.tf.x; gd.iy = it.a == null ? it.y : it.tf.y; }
+  });
+  giz.addEventListener('pointermove', function (e) {
+    if (!gd || !gp[e.pointerId]) return; var r = cv.getBoundingClientRect(), k = cv.width / r.width, x = (e.clientX - r.left) * k, y = (e.clientY - r.top) * k; gp[e.pointerId] = { x: x, y: y };
+    var it = gd.it;
+    if (gd.kind === 'pinch') { var a = Object.keys(gp).map(function (q) { return gp[q]; }); if (a.length < 2) return; var s = VE.clamp(gd.s0 * Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y) / Math.max(1, gd.d0), 0.1, 8); if (it.a == null) it.scale = s; else it.tf.scale = s; return req(); }
+    if (gd.kind === 'scale') { var sc = VE.clamp(gd.s0 * Math.hypot(x - gd.cx, y - gd.cy) / Math.max(1, gd.d0), 0.1, 8), ro = gd.r0 + (Math.atan2(y - gd.cy, x - gd.cx) - gd.a0) * 180 / Math.PI; ro = Math.abs(ro % 90) < 3 ? Math.round(ro / 90) * 90 : ro; if (it.a == null) it.scale = sc; else it.tf.scale = sc; it.rot = ro; return req(); }
+    if (gd.kind === 'tap' && Math.hypot(x - gd.x0, y - gd.y0) > 6) { if (!gd.it) { gd.kind = 'none'; return; } gd.kind = 'move'; VE.dragBegin(); }
+    if (gd.kind === 'move') {
+      var nx = gd.ix + (x - gd.x0) / cv.width, ny = gd.iy + (y - gd.y0) / cv.height; if (Math.abs(nx - 0.5) < 0.012) nx = 0.5; if (Math.abs(ny - 0.5) < 0.012) ny = 0.5;   // snap to the centre
+      if (it.a == null) { it.x = nx; it.y = ny; } else { it.tf.x = nx; it.tf.y = ny; } req();
+    }
+  });
+  function gend(e) {
+    delete gp[e.pointerId]; var d = gd; if (!d) return; if (Object.keys(gp).length) return; gd = null;
+    var word = st.sel && st.sel.type === 'text' ? 'text' : 'overlay';
+    if (d.kind === 'move') VE.dragEnd('Move ' + word); else if (d.kind === 'scale' || d.kind === 'pinch') VE.dragEnd('Resize ' + word);
+    else if (d.kind === 'btn') VE.emit('gizmo', d.act);
+    else if (d.kind === 'tap') { if (st.playing) return VE.pause(); if (d.hit) { if (st.sel && st.sel.id === d.hit.id && st.sel.type === d.hit.type) { if (d.hit.type === 'text') VE.emit('edittext'); } else VE.select(d.hit.type, d.hit.id); } else if (st.sel) VE.select(null); else VE.toggle(); }
+  }
+  giz.addEventListener('pointerup', gend); giz.addEventListener('pointercancel', gend);
+  giz.addEventListener('wheel', function (e) { var it = VE.selItem(); if (!it || !selBox()) return; e.preventDefault(); var f = Math.exp(-e.deltaY / 400); if (it.a == null) it.scale = VE.clamp(it.scale * f, 0.1, 8); else it.tf.scale = VE.clamp(it.tf.scale * f, 0.1, 8); req(); VE.emit('wheelscale'); }, { passive: false });
+})();

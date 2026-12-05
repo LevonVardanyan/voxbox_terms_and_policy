@@ -1,0 +1,239 @@
+// Export: settings screen, Pro check, and the render itself with ffmpeg (WebAssembly, in the browser).
+// Every clip becomes one WxH segment (crop, speed, LUT, vignette, rotation, background, opacity),
+// segments are joined with concat / xfade, then overlays and text pictures go on top; all sound is
+// delayed to its place and mixed.
+(function () {
+  var VE = window.VE; if (!VE) return;
+  var st = VE.st, $ = VE.$, h = VE.h, ic = VE.ic, esc = VE.esc, scr = $('.ve-screen'), dead = false, running = null;
+  var CORE = 'https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.10/dist/umd/';
+  var RES = [['480P', 'Standard definition', 5], ['720P', 'Standard definition – the resolution used for most TikTok and Instagram videos', 10], ['1080P', 'Full HD resolution', 20]], FPS = [24, 25, 30, 50, 60];
+
+  function show(cls, html) { scr.className = 've-screen vs-' + cls; scr.innerHTML = html; scr.hidden = false; scr.onclick = null; }
+  function hide() { scr.hidden = true; scr.innerHTML = ''; scr.onclick = null; }
+
+  // ── Export Settings ──
+  VE.exportSettings = function () {
+    var E = VE.P.exp; VE.pause();
+    function stops(list, cur) { return '<div class="ve-stops">' + list.map(function (x) { return '<span' + (x === cur ? ' class="on"' : '') + '>' + x + '</span>'; }).join('') + '</div>'; }
+    function paint() {
+      var ri = RES.map(function (r) { return r[0]; }).indexOf(E.res), fi = FPS.indexOf(E.fps), secs = VE.total() / 1000, mb = ((E.mbps * 1e6 + (E.mute ? 0 : 192000)) * secs / 8 / 1048576);
+      show('settings', '<div class="ve-shead"><button class="ve-x" data-c="close" aria-label="Close">' + ic('close') + '</button><b>Export Settings</b><span class="grow"></span><button class="ve-done" data-c="close">Done</button></div><div class="ve-sbody">' +
+        '<div class="ve-sec"><b>Resolution</b><p>' + esc(RES[ri][1]) + '</p><input class="ve-disc" type="range" min="0" max="2" step="1" value="' + ri + '" data-s="res" aria-label="Resolution" style="--p:' + ri * 50 + '%">' + stops(['480P', '720P', '1080P'], E.res) + '</div>' +
+        '<div class="ve-sec"><div class="hd"><b>Frame rate</b><span>Smoother playback</span></div><input class="ve-disc" type="range" min="0" max="4" step="1" value="' + fi + '" data-s="fps" aria-label="Frame rate" style="--p:' + fi * 25 + '%">' + stops(FPS, E.fps) + '</div>' +
+        '<div class="ve-sec"><div class="hd"><b>Bitrate – ' + E.mbps + ' Mbps</b><span>Recommended: ' + RES[ri][2] + ' Mbps</span></div><p>Higher means a sharper picture and a bigger file.</p><input class="ve-disc" type="range" min="1" max="20" step="1" value="' + E.mbps + '" data-s="mbps" aria-label="Bitrate" style="--p:' + (E.mbps - 1) / 19 * 100 + '%"><div class="ve-stops"><span>1</span><span>20 Mbps</span></div></div>' +
+        '<label class="ve-sw big"><span><b>Mute Audio</b><em>Remove audio from exported video</em></span><input type="checkbox" data-s="mute"' + (E.mute ? ' checked' : '') + '><i></i></label>' +
+        '</div><p class="ve-est">Estimated file size: ' + (mb < 10 ? mb.toFixed(1) : mb.toFixed(1)) + ' MB</p>');
+      scr.onclick = function (e) { if (e.target.closest('[data-c]')) { hide(); VE.bar(); } };
+      scr.oninput = function (e) {
+        var k = e.target.getAttribute('data-s'); if (!k) return; var v = +e.target.value;
+        if (k === 'res') { E.res = RES[v][0]; E.mbps = RES[v][2]; } else if (k === 'fps') E.fps = FPS[v]; else if (k === 'mbps') E.mbps = v; else E.mute = e.target.checked;
+        paint(); var again = scr.querySelector('[data-s="' + k + '"]'); if (again) again.focus();
+      };
+    }
+    paint();
+  };
+
+  // ── Pro check (free to use, checked at Export) ──
+  VE.exportStart = function () {
+    VE.pause(); if (st.panelOpen) VE.closePanel();
+    var used = VE.proUsed();
+    if (used.length && !(window.vbPro && window.vbPro())) {
+      return VE.dialog({ title: 'This video uses Pro features', column: true, html: '<ul class="ve-pro">' + used.map(function (u) { return '<li><img src="/icons/star.svg" alt="">' + esc(u) + '</li>'; }).join('') + '</ul><p>Pro is in the VoxBox app. Get the app to export with these, or go back and remove them.</p>',
+        buttons: [{ t: 'Get the app', grad: 1, href: '/#download' }, { t: 'Back to editor' }] });
+    }
+    run();
+  };
+
+  // ── helpers ──
+  function ext(n, d) { var m = /\.([a-z0-9]+)$/i.exec(n || ''); return m ? m[1].toLowerCase() : d; }
+  function f3(v) { return (Math.round(v * 1000) / 1000).toString(); }
+  function even(v) { return Math.max(2, Math.round(v / 2) * 2); }
+  function pngBytes(c) { return new Promise(function (ok) { c.toBlob(function (b) { b.arrayBuffer().then(function (ab) { ok(new Uint8Array(ab)); }); }, 'image/png'); }); }
+  function hex(c) { return '0x' + c.replace('#', ''); }
+  var CURVE = ['tri', 'qua', 'ipar', 'hsin', 'squ'];   // Linear, Ease In (t²), Ease Out, Smooth, Equal Power (√t)
+  function atempo(sp) { var out = []; while (sp < 0.5) { out.push('atempo=0.5'); sp /= 0.5; } while (sp > 100) { out.push('atempo=100'); sp /= 100; } out.push('atempo=' + f3(sp)); return out.join(','); }
+
+  // ── the render ──
+  function build(W, H, F, hasAudio, names, is709) {
+    is709 = is709 || {};   // sources coded with the HD matrix are brought to the one ffmpeg uses for pictures and text (BT.601); the file is tagged so
+    var P = VE.P, a = ['-hide_banner'], fl = [], files = [], idx = 0, T = VE.total() / 1000, stt = VE.starts(), ov = VE.overlaps(), aud = [], seq = 0;
+    function input(args) { Array.prototype.push.apply(a, args); return idx++; }
+    function mediaIn(it, len) {   // len = source ms needed
+      var m = VE.media[it.mid];
+      if (it.kind === 'photo') return input(['-loop', '1', '-framerate', String(F), '-t', f3(len / 1000 + 0.5), '-i', names[m.id]]);
+      return input(['-ss', f3(it.a / 1000), '-t', f3((it.b - it.a) / 1000 + 0.1), '-i', names[m.id]]);
+    }
+    function still(name, dur) { return input(['-loop', '1', '-framerate', String(F), '-t', f3(dur + 0.5), '-i', name]); }
+    function J(c) { return c.length ? c.join(',') : 'null'; }
+    // picture of one clip/overlay at its placed size: stream = src + chain
+    function visual(it, i, main, dur) {
+      var m = VE.media[it.mid], B = VE.visualBox(W, H, it, m.w, m.h, main), cr = it.crop, tf = it.tf, dw = even(B.cw * B.k), dh = even(B.ch * B.k), id = 'p' + (seq++);
+      var head = [it.kind === 'photo' ? 'setpts=PTS-STARTPTS' : 'setpts=(PTS-STARTPTS)/' + f3(it.speed), 'fps=' + F];
+      if (cr.l > 0.0005 || cr.t > 0.0005 || cr.r < 0.9995 || cr.b < 0.9995) head.push('crop=iw*' + f3(cr.r - cr.l) + ':ih*' + f3(cr.b - cr.t) + ':iw*' + f3(cr.l) + ':ih*' + f3(cr.t));
+      var cm = is709[m.id] ? ':in_color_matrix=bt709:out_color_matrix=bt601' : '', tail = ['scale=' + dw + ':' + dh + ':flags=bilinear' + cm, 'setsar=1'];
+      if (VE.fxHasColor(it.fx)) { var ln = 'lut' + (seq++) + '.cube'; files.push([ln, VE.cube(it.fx)]); tail.push('lut3d=file=' + ln); }
+      if (it.fx.sharpness > 0) tail.push('unsharp=5:5:' + f3(it.fx.sharpness * 1.6) + ':5:5:0');
+      var post = [];
+      if (tf.rot === 90) post.push('transpose=1'); else if (tf.rot === 180) post.push('transpose=1', 'transpose=1'); else if (tf.rot === 270) post.push('transpose=2');
+      if (tf.flipH) post.push('hflip'); if (tf.flipV) post.push('vflip');
+      var src = '[' + i + ':v]', chain = head.concat(tail), bg = null;
+      if (main && it.bgBlur > 0) {   // a blurred copy of the clip fills the canvas behind it
+        var sig = VE.BLUR[it.bgBlur] * Math.min(W, H), q = 4, bw = even(W / q), bh = even(H / q);
+        if (it.bgFx) fl.push(src + J(chain) + ',split[' + id + 'a][' + id + 'b]');
+        else { fl.push(src + J(head) + ',split[' + id + 'r][' + id + 'b]'); fl.push('[' + id + 'r]' + J(tail) + '[' + id + 'a]'); }
+        fl.push('[' + id + 'b]' + J(post.concat(['scale=' + bw + ':' + bh + ':force_original_aspect_ratio=increase:flags=bilinear' + (it.bgFx ? '' : cm), 'crop=' + bw + ':' + bh, 'gblur=sigma=' + f3(sig / q), 'scale=' + W + ':' + H + ':flags=bilinear', 'setsar=1'])) + '[' + id + 'bg]');
+        bg = '[' + id + 'bg]'; src = '[' + id + 'a]'; chain = [];
+      }
+      if (it.fx.vignette > 0) {   // the same vignette picture as the preview, at the clip's size
+        var vc = document.createElement('canvas'); vc.width = dw; vc.height = dh; vc.getContext('2d').drawImage(VE.vignette(it.fx.vignette, B.cw / B.ch), 0, 0, dw, dh);
+        var vn = 'vig' + (seq++) + '.png'; files.push([vn, vc]); var vi = still(vn, dur);
+        fl.push(src + J(chain) + '[' + id + 'v]'); fl.push('[' + id + 'v][' + vi + ':v]overlay=0:0:shortest=1[' + id + 'w]'); src = '[' + id + 'w]'; chain = [];
+      }
+      return { src: src, chain: chain.concat(post), B: B, w: tf.rot % 180 ? dh : dw, h: tf.rot % 180 ? dw : dh, bg: bg };
+    }
+    function fades(it, dur) { var o = []; if (it.animIn) o.push('fade=t=in:st=0:d=' + f3(it.animIn.dur / 1000) + ':alpha=1'); if (it.animOut) o.push('fade=t=out:st=' + f3(dur - it.animOut.dur / 1000) + ':d=' + f3(it.animOut.dur / 1000) + ':alpha=1'); return o; }
+    function sound(label, it, len, start, pitchFollows) {   // len in s on the timeline
+      if (P.exp.mute) return;
+      var c = ['aformat=sample_rates=44100:channel_layouts=stereo', 'asetpts=PTS-STARTPTS'], sp = it.speed || 1;
+      if (sp !== 1) c.push(pitchFollows ? 'asetrate=' + Math.round(44100 * sp) + ',aresample=44100' : atempo(sp));
+      c.push('atrim=0:' + f3(len)); if (it.vol !== 100) c.push('volume=' + f3(it.vol / 100));
+      if (it.fadeIn > 0) c.push('afade=t=in:st=0:d=' + f3(it.fadeIn / 1000) + ':curve=' + CURVE[it.fic || 0]);
+      if (it.fadeOut > 0) c.push('afade=t=out:st=' + f3(len - it.fadeOut / 1000) + ':d=' + f3(it.fadeOut / 1000) + ':curve=' + CURVE[it.foc || 0]);
+      if (start > 0.0005) c.push('adelay=' + Math.round(start * 1000) + ':all=1');
+      var o = 'a' + aud.length; fl.push(label + c.join(',') + '[' + o + ']'); aud.push('[' + o + ']');
+    }
+    // main clips -> segments
+    var acc = null, accDur = 0, bgPng = null;
+    if (P.bg.type === 'gradient' || (P.bg.type === 'color' && P.bg.color !== '#000000')) { /* as a picture, so its colours take the same path as the clips */ var gc = document.createElement('canvas'); gc.width = W; gc.height = H; VE.paintBg(gc.getContext('2d'), W, H); bgPng = 'bg.png'; files.push([bgPng, gc]); }
+    P.clips.forEach(function (c, k) {
+      var m = VE.media[c.mid], dur = VE.dur(c) / 1000, i = mediaIn(c, VE.dur(c)), V = visual(c, i, true, dur), B = V.B, fd = fades(c, dur), seg = 'v' + k;
+      var simple = !V.bg && c.opacity >= 0.999 && !fd.length && Math.abs(c.tf.x - 0.5) < 1e-4 && Math.abs(c.tf.y - 0.5) < 1e-4 && V.w >= W && V.h >= H;
+      var end = ['format=yuv420p', 'setsar=1', 'tpad=stop_mode=clone:stop_duration=2', 'trim=duration=' + f3(dur), 'setpts=PTS-STARTPTS', 'settb=AVTB'];
+      if (simple) fl.push(V.src + J(V.chain.concat(['crop=' + W + ':' + H], end)) + '[' + seg + ']');
+      else {
+        var fg = 'f' + k, bg = V.bg, fgc = V.chain.slice();
+        if (c.opacity < 0.999 || fd.length) { fgc.push('format=rgba'); if (c.opacity < 0.999) fgc.push('colorchannelmixer=aa=' + f3(c.opacity)); fgc = fgc.concat(fd); }
+        fl.push(V.src + J(fgc) + '[' + fg + ']');
+        if (!bg) {
+          if (bgPng) { var bi = still(bgPng, dur); bg = '[' + bi + ':v]'; }
+          else { fl.push('color=c=' + (P.bg.type === 'color' ? hex(P.bg.color) : 'black') + ':s=' + W + 'x' + H + ':r=' + F + ':d=' + f3(dur + 0.5) + '[b' + k + ']'); bg = '[b' + k + ']'; }
+        }
+        fl.push(bg + '[' + fg + ']overlay=' + Math.round(B.cx - V.w / 2) + ':' + Math.round(B.cy - V.h / 2) + ':eof_action=repeat,' + J(end) + '[' + seg + ']');
+      }
+      if (acc == null) { acc = seg; accDur = dur; }
+      else {
+        var o = ov[k - 1] / 1000, x = 'x' + k;
+        if (o > 0.001) { fl.push('[' + acc + '][' + seg + ']xfade=transition=' + P.clips[k - 1].trans.type + ':duration=' + f3(o) + ':offset=' + f3(accDur - o) + '[' + x + ']'); accDur += dur - o; }
+        else { fl.push('[' + acc + '][' + seg + ']concat=n=2:v=1:a=0[' + x + ']'); accDur += dur; }
+        acc = x;
+      }
+      if (m.kind === 'video' && hasAudio[m.id] && !c.detached && !P.mainMuted && c.vol > 0) sound('[' + i + ':a]', c, dur, stt[k] / 1000, c.pitch);
+    });
+    if (T - accDur > 0.02) { fl.push('[' + acc + ']tpad=stop_mode=add:stop_duration=' + f3(T - accDur + 0.1) + ':color=' + (P.bg.type === 'color' ? hex(P.bg.color) : 'black') + '[vpad]'); acc = 'vpad'; }   // content after the last clip plays over the background
+    // overlays: last track first, track 0 in front
+    for (var ti = P.overlays.length - 1; ti >= 0; ti--) {
+      if (st.hidden.overlay[ti]) continue;
+      P.overlays[ti].forEach(function (o) {
+        if (o.start >= T * 1000) return; var m = VE.media[o.mid], dur = VE.idur(o) / 1000, s = o.start / 1000, i = mediaIn(o, VE.idur(o)), V = visual(o, i, false, dur), B = V.B, lab = 'o' + (seq++), ch = V.chain.slice(), w = V.w, hh = V.h;
+        ch.push('format=rgba'); if (o.opacity < 0.999) ch.push('colorchannelmixer=aa=' + f3(o.opacity)); ch = ch.concat(fades(o, dur));
+        if (o.rot) { var r = o.rot * Math.PI / 180, nw = even(Math.abs(w * Math.cos(r)) + Math.abs(hh * Math.sin(r))), nh = even(Math.abs(w * Math.sin(r)) + Math.abs(hh * Math.cos(r))); ch.push('rotate=' + f3(r) + ':ow=' + nw + ':oh=' + nh + ':c=black@0'); w = nw; hh = nh; }
+        ch.push('trim=duration=' + f3(dur), 'setpts=PTS-STARTPTS+' + f3(s) + '/TB');
+        fl.push(V.src + J(ch) + '[' + lab + ']');
+        fl.push('[' + acc + '][' + lab + "]overlay=" + Math.round(B.cx - w / 2) + ':' + Math.round(B.cy - hh / 2) + ":eof_action=pass:enable='between(t," + f3(s) + ',' + f3(s + dur) + ")'[" + lab + 'm]'); acc = lab + 'm';
+        if (m.kind === 'video' && hasAudio[m.id] && !o.detached && o.vol > 0) sound('[' + i + ':a]', o, dur, s, true);
+      });
+    }
+    // text: one transparent picture per text, drawn by the preview's own painter
+    for (ti = P.texts.length - 1; ti >= 0; ti--) {
+      if (st.hidden.text[ti]) continue;
+      P.texts[ti].forEach(function (t) {
+        if (t.start >= T * 1000 || !t.text.trim()) return; var tc = document.createElement('canvas'); tc.width = W; tc.height = H; VE.drawText(tc.getContext('2d'), W, H, t, 1);
+        var n = 't' + (seq++) + '.png', dur = t.dur / 1000, s = t.start / 1000; files.push([n, tc]); var i = still(n, dur), lab = 'o' + (seq++);
+        fl.push('[' + i + ':v]' + ['format=rgba'].concat(fades(t, dur)).concat(['trim=duration=' + f3(dur), 'setpts=PTS-STARTPTS+' + f3(s) + '/TB']).join(',') + '[' + lab + ']');
+        fl.push('[' + acc + '][' + lab + "]overlay=0:0:eof_action=pass:enable='between(t," + f3(s) + ',' + f3(s + dur) + ")'[" + lab + 'm]'); acc = lab + 'm';
+      });
+    }
+    // audio items
+    P.audio.forEach(function (tr, ti) {
+      if (st.amuted[ti]) return;
+      tr.forEach(function (it) {
+        if (it.start >= T * 1000 || it.vol <= 0) return; var m = VE.media[it.mid]; if (!hasAudio[m.id]) return;
+        var i = input(['-ss', f3(it.a / 1000), '-t', f3((it.b - it.a) / 1000), '-i', names[m.id]]); sound('[' + i + ':a]', it, Math.min(VE.idur(it) / 1000, T - it.start / 1000), it.start / 1000, false);
+      });
+    });
+    var mute = P.exp.mute, aout = null;
+    if (!mute) {
+      if (aud.length === 0) { fl.push('anullsrc=r=44100:cl=stereo,atrim=0:' + f3(T) + '[am]'); }
+      else if (aud.length === 1) fl.push(aud[0] + 'apad,atrim=0:' + f3(T) + '[am]');
+      else fl.push(aud.join('') + 'amix=inputs=' + aud.length + ':duration=longest:dropout_transition=0:normalize=0,apad,atrim=0:' + f3(T) + '[am]');
+      aout = '[am]';
+    }
+    fl.push('[' + acc + ']format=yuv420p[vout]');
+    var graph = fl.join(';');
+    a.push('-filter_complex', graph, '-map', '[vout]'); if (aout) a.push('-map', aout);
+    a.push('-c:v', 'libx264', '-preset', 'ultrafast', '-b:v', P.exp.mbps + 'M', '-maxrate', P.exp.mbps + 'M', '-bufsize', P.exp.mbps * 2 + 'M', '-r', String(F), '-pix_fmt', 'yuv420p', '-colorspace', 'smpte170m', '-color_primaries', 'bt709', '-color_trc', 'bt709');
+    if (aout) a.push('-c:a', 'aac', '-b:a', '192k'); else a.push('-an');
+    a.push('-t', f3(T), '-movflags', '+faststart', 'out.mp4');
+    return { args: a, files: files, graph: graph };
+  }
+  VE.buildExport = build;
+
+  function reload(ff) {   // after a cancel the engine has to be started again
+    function blobUrl(u, type) { return fetch(u).then(function (r) { return r.arrayBuffer(); }).then(function (ab) { return URL.createObjectURL(new Blob([ab], { type: type })); }); }
+    return Promise.all([blobUrl(CORE + 'ffmpeg-core.js', 'text/javascript'), blobUrl(CORE + 'ffmpeg-core.wasm', 'application/wasm')]).then(function (u) { return ff.load({ coreURL: u[0], wasmURL: u[1] }); }).then(function () { dead = false; return ff; });
+  }
+  function statusFor(p) { return p < 5 ? 'Mixing audio...' : p < 30 ? 'Rendering video...' : p < 70 ? 'Encoding frames...' : p < 95 ? 'Finalizing...' : 'Almost done...'; }
+
+  function run() {
+    var size = VE.exportSize(), W = size.w, H = size.h, F = VE.P.exp.fps, T = VE.total() / 1000, job = { cancelled: false }; running = job;
+    var thumb = document.createElement('canvas'), tr = W / H; thumb.width = Math.round(tr >= 1 ? 480 : 480 * tr); thumb.height = Math.round(tr >= 1 ? 480 / tr : 480); VE.render(thumb.getContext('2d'), thumb.width, thumb.height, st.pos, {});
+    show('exporting', '<div class="ve-shead"><b>Exporting</b><span class="grow"></span><button class="ve-btn" data-c="cancel">Cancel</button></div><div class="ve-xbody"><div class="ve-xframe" style="aspect-ratio:' + W + '/' + H + '"><svg viewBox="0 0 100 100" preserveAspectRatio="none"><rect class="tr" x="1.5" y="1.5" width="97" height="97" rx="4" pathLength="100"/><rect class="pg" x="1.5" y="1.5" width="97" height="97" rx="4" pathLength="100"/></svg></div><b class="pc">0%</b><p class="stt">Mixing audio...</p><p>Please keep this screen open.</p></div>');
+    scr.querySelector('.ve-xframe').appendChild(thumb);
+    var pc = scr.querySelector('.pc'), stt = scr.querySelector('.stt'), pg = scr.querySelector('.pg'), ff = null, logs = [], names = {}, hasAudio = {}, is709 = {}, written = [], lastP = 0;
+    function prog(p, msg) { if (running !== job) return; p = Math.max(lastP, Math.min(99, Math.round(p))); lastP = p; pc.textContent = p + '%'; stt.textContent = msg || statusFor(p); pg.style.strokeDasharray = p + ' 100'; job.p = p; }
+    var onLog = function (e) { var m = e.message || ''; logs.push(m); if (logs.length > 400) logs.splice(0, 200); var x = /time=(\d+):(\d+):(\d+\.\d+)/.exec(m); if (x && job.render) prog(5 + (+x[1] * 3600 + +x[2] * 60 + +x[3]) / T * 95); };
+    scr.onclick = function (e) {
+      if (!e.target.closest('[data-c="cancel"]')) return;
+      VE.dialog({ title: 'Cancel Export?', text: 'The video made so far will be lost.', buttons: [{ t: 'Keep exporting' }, { t: 'Cancel export', red: 1, fn: function () { job.cancelled = true; if (running === job) running = null; if (ff) { try { ff.terminate(); } catch (er) {} dead = true; } hide(); } }] });
+    };
+    window.VBV.hooks.msg = function (t) { if (running === job) stt.textContent = t; }; window.VBV.hooks.prog = function () {};
+    var medias = {}, P = VE.P;
+    P.clips.concat([].concat.apply([], P.overlays), [].concat.apply([], P.audio)).forEach(function (it) { var m = VE.media[it.mid]; if (m) medias[m.id] = m; });
+    var fontsReady = Promise.all([].concat.apply([], P.texts).map(function (t) { return VE.loadFont(t.font); }));
+    window.VBV.engine().then(function (x) { ff = x; return dead ? reload(ff) : ff; }).then(function () {
+      if (job.cancelled) throw new Error('cancelled'); ff.on('log', onLog); prog(1, 'Mixing audio...');
+      return Object.keys(medias).reduce(function (p, id) {
+        var m = medias[id], n = 'm' + id + '.' + ext(m.name, m.kind === 'photo' ? 'jpg' : m.kind === 'audio' ? 'm4a' : 'mp4'); names[id] = n;
+        return p.then(function () { return m.file.arrayBuffer(); }).then(function (ab) { written.push(n); return ff.writeFile(n, new Uint8Array(ab)); }).then(function () {
+          if (m.kind === 'photo') return; logs.length = 0; return ff.exec(['-hide_banner', '-i', n]).then(function () { hasAudio[id] = logs.some(function (l) { return /Stream #0.*Audio:/.test(l); }); var vl = logs.filter(function (l) { return /Stream #0.*Video:/.test(l); })[0] || ''; is709[id] = /bt709/.test(vl) ? true : /smpte170m|bt470bg|bt601/.test(vl) ? false : (m.w >= 1280 || m.h > 576); });
+        });
+      }, Promise.resolve());
+    }).then(function () { return fontsReady; }).then(function () {
+      if (job.cancelled) throw new Error('cancelled'); prog(3);
+      var b = build(W, H, F, hasAudio, names, is709); job.graph = b.graph; VE.lastGraph = b.args;
+      return b.files.reduce(function (p, f) { return p.then(function () { return typeof f[1] === 'string' ? new TextEncoder().encode(f[1]) : pngBytes(f[1]); }).then(function (d) { written.push(f[0]); return ff.writeFile(f[0], d); }); }, Promise.resolve()).then(function () { prog(5); job.render = true; logs.length = 0; return ff.exec(b.args); });
+    }).then(function (code) { if (job.cancelled) throw new Error('cancelled'); if (code !== 0) throw new Error('ffmpeg ' + code + '\n' + logs.slice(-12).join('\n')); return ff.readFile('out.mp4'); })
+      .then(function (data) {
+        var blob = new Blob([data.buffer], { type: 'video/mp4' }); if (blob.size < 1000) throw new Error('empty'); running = null; doneScreen(blob);
+      }).catch(function (e) {
+        if (job.cancelled) return; running = null; VE.lastError = String(e && e.message || e); if (ff && /Aborted|memory|RuntimeError/i.test(VE.lastError)) { try { ff.terminate(); } catch (er) {} dead = true; }
+        show('failed', '<div class="ve-xbody"><div class="ve-dbox"><b class="t">Export Failed</b><p>' + (window.VBV.loaded() ? 'Export failed. Please try again.' : 'The video engine could not be loaded. Check your connection and try again.') + '</p><div class="ve-dbtns"><button class="ve-btn" data-c="back">Back to editor</button><button class="ve-btn grad" data-c="retry">Retry</button></div></div></div>');
+        scr.onclick = function (ev) { var b = ev.target.closest('[data-c]'); if (!b) return; hide(); if (b.getAttribute('data-c') === 'retry') run(); };
+      }).then(function () { if (ff && !dead) { ff.off('log', onLog); written.concat(['out.mp4']).forEach(function (n) { ff.deleteFile(n).catch(function () {}); }); } });
+  }
+  VE.exportRun = run;
+  function doneScreen(blob) {
+    var url = URL.createObjectURL(blob), name = 'voxbox-video.mp4'; VE.lastExport = { blob: blob, url: url };
+    show('done', '<div class="ve-shead"><button class="ve-x" data-c="back" aria-label="Back">' + ic('arrow_back') + '</button><b>Export Complete</b></div><div class="ve-xbody"><video controls playsinline src="' + url + '"></video><p class="stt">Saved to your downloads · ' + (blob.size / 1048576).toFixed(1) + ' MB</p>' +
+      '<div class="ve-dbtns col"><a class="ve-btn grad" download="' + name + '" href="' + url + '">' + ic('download') + 'Save</a><button class="ve-btn" data-c="back">Keep editing</button></div></div>');
+    scr.onclick = function (e) { if (e.target.closest('[data-c="back"]')) { var v = scr.querySelector('video'); if (v) v.pause(); hide(); } };
+    if (!window.__veNoDownload) { var a = scr.querySelector('a[download]'); try { a.click(); } catch (e) {} }
+  }
+
+  // ── test API ──
+  window.__ve = {
+    VE: VE,
+    state: function () { var P = VE.P; return { state: VE.root.getAttribute('data-state'), pos: st.pos, total: VE.total(), playing: st.playing, zoom: st.zoom, sel: st.sel, mode: st.mode, ratio: P.ratio, clips: P.clips.map(function (c) { return { id: c.id, kind: c.kind, a: Math.round(c.a), b: Math.round(c.b), dur: Math.round(VE.dur(c)), speed: c.speed, trans: c.trans && c.trans.type }; }), audio: P.audio.map(function (t) { return t.map(function (i) { return { id: i.id, start: Math.round(i.start), dur: Math.round(VE.idur(i)) }; }); }), texts: P.texts.map(function (t) { return t.map(function (i) { return { id: i.id, start: Math.round(i.start), dur: i.dur, text: i.text }; }); }), overlays: P.overlays.map(function (t) { return t.map(function (i) { return { id: i.id, start: Math.round(i.start), dur: Math.round(VE.idur(i)) }; }); }), undo: VE.hist.undo.length, redo: VE.hist.redo.length, screen: scr.hidden ? null : scr.className, exportP: running && running.p }; },
+    demo: function () { return VE.demo(); }, select: VE.select, seek: VE.seek, act: VE.action, tool: VE.runTool, ops: VE.ops, exportNow: function () { VE.exportStart(); }, last: function () { return VE.lastExport; }
+  };
+})();
