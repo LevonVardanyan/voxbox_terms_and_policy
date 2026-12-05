@@ -1,6 +1,7 @@
 """Free online tools (/online/): small real tools that run in the visitor's browser (lab.js).
 No upload, no server, no cost. Each page ends with the matching VoxBox tool."""
 import html
+import ui
 
 # slug, tool key, title, h1, lead, icon, accept, related app tools, tutorial url, button label
 TOOLS = [
@@ -98,32 +99,40 @@ def lab(key, accept):
     return (f'<div id="lab" class="lab" data-tool="{key}" data-state="empty"{" data-pro" if key in PRO else ""}>'
             f'<div class="s-empty">{empty}</div>'
             '<div class="s-loading"><span class="spin"></span><p data-msg>Opening…</p></div>'
-            '<div class="s-ready">' + ('<div data-list class="jlist"></div>' if key == "join" else '<div class="filecard"><span class="sq"><img src="/icons/mixer_tool.svg" alt=""></span><span class="t"><b data-name></b><span data-dur></span></span><button class="chip" data-again>Change</button></div>') +
-            f'<canvas></canvas>{controls(key)}'
+            '<div class="s-ready"><div class="col-a">' + ('<div data-list class="jlist"></div>' + controls(key) if key == "join" else '<div class="filecard"><span class="sq"><img src="/icons/mixer_tool.svg" alt=""></span><span class="t"><b data-name></b><span data-dur></span></span><button class="chip" data-again>Change</button></div>') +
+            f'<canvas></canvas></div><div class="col-b">{"" if key == "join" else controls(key)}'
             '<div class="ctl-h out"><b>Result</b><span data-len></span></div>'
-            f'<div class="lab-row">{fmts}<div class="lab-actions"><button class="play" data-play aria-label="Play">{PLAY}</button><button class="btn btn-grad" data-save>Save</button></div></div></div>'
+            f'<div class="lab-row">{fmts}<div class="lab-actions"><button class="play" data-play aria-label="Play">{PLAY}</button><button class="btn btn-grad" data-save>Save</button></div></div></div></div>'
             '<div class="s-saving"><span class="spin"></span><p>Saving… <b data-prog>0%</b></p></div>'
             '<div class="s-done"><span class="ms ok">check_circle</span><b>Saved</b><a class="dl" data-dl href="#"><span></span></a>'
             '<div class="lab-actions"><button class="btn btn-white" data-again>Do another</button></div></div>'
             + locked + '</div>')
 
+def steps(a, b, c="Save"):
+    # the three things to do, lit one after another as the tool moves on (CSS reads the tool's state)
+    return f'<ol class="steps"><li><i>1</i>{a}</li><li><i>2</i>{b}</li><li><i>3</i>{c}</li></ol>'
+
+STEPS = {"record": ("Record", "Listen"), "join": ("Choose files", "Put them in order"), "convert": ("Choose a file", "Pick the format"), "extract": ("Choose a video", "Listen"),
+         "trim": ("Choose a file", "Set start and end"), "ringtone": ("Choose a song", "Set start and end")}
+
 def pages(head, FOOT, stores, tool_row, icon, ver, top_rows=""):
     out = {}
-    rows = "".join(f'<a class="row" href="/online/{slug}/"><span class="sq">{icon(ic)}</span><span class="t"><b>{html.escape(h1)}</b><span>{html.escape(lead)}</span></span>' + ('<span class="need"><img src="/icons/star.svg" alt="">Pro</span>' if key in PRO else '<span class="need">Free</span>') + '</a>'
+    rows = "".join(ui.card(f"/online/{slug}/", h1, lead, ui.icon_media(icon(ic)), '<span class="need"><img src="/icons/star.svg" alt="">Pro</span>' if key in PRO else '<span class="need">Free</span>')
                    for slug, key, title, h1, lead, ic, acc, rel, tut in TOOLS)
     idx = head("Free online audio tools — VoxBox", "Free tools that work in your browser: trim audio, convert to MP3, video to MP3, change volume and speed, reverse, record, metronome.", "/online/", "/online/")
-    idx += (f'<div class="page-head"><div class="wrap narrow"><h1 class="page-title">Free online tools</h1><p class="lead">Quick jobs you can do right here, in your browser. No sign-up. Your files never leave your device.</p></div></div>'
-            f'<section style="padding-top:6px"><div class="wrap narrow">' + top_rows + f'<div class="rows">{rows}</div>'
+    idx += (f'<style>:root{{--max:1640px}}</style><div class="page-head tool-head"><div class="wrap"><h1 class="page-title">Free online tools</h1><p class="lead">Quick jobs you can do right here, in your browser. No sign-up. Your files never leave your device.</p></div></div>'
+            f'<section style="padding-top:6px"><div class="wrap">' + top_rows + f'<div class="tcards tiles">{rows}</div>'
             f'<div class="cta rv" style="margin-top:28px"><img class="app-icon" src="/media/icon-256.png" alt=""><h2 class="sec-title">Need more?</h2><p class="lead">Remove vocals, AI songs and video, multitrack mixing and a full video editor are in the app.</p>{stores()}</div></div></section>')
     out["online/index.html"] = idx + FOOT
     for slug, key, title, h1, lead, ic, acc, rel, tut in TOOLS:
         pg = head(title, lead + (" In your browser, nothing is uploaded." if key in PRO else " Free, in your browser, nothing is uploaded."), f"/online/{slug}/", "/online/")
         tl = f'<p style="margin-top:14px"><a href="{tut}">How to do this in the app, step by step →</a></p>' if tut else ""
         others = "".join(f'<a class="chip" href="/online/{s}/">{html.escape(h)}</a>' for s, k, t, h, *_ in TOOLS if s != slug)
-        pg += (f'<div class="page-head"><div class="wrap narrow"><a class="kicker" href="/online/">Free online tools /</a><h1 class="page-title">{html.escape(h1)}</h1><p class="lead">{html.escape(lead)}</p></div></div>'
-               f'<section style="padding-top:6px"><div class="wrap narrow">{lab(key, acc)}'
+        st = "" if key == "metronome" else steps(*STEPS.get(key, ("Choose a file", "Listen and adjust")))
+        pg += (f'<style>:root{{--max:1640px}}</style><div class="page-head tool-head"><div class="wrap"><a class="kicker" href="/online/">Free online tools /</a><h1 class="page-title">{html.escape(h1)}</h1><p class="lead">{html.escape(lead)}</p></div></div>'
+               f'<section style="padding-top:6px"><div class="wrap"><div class="toolbox{" slim" if key == "metronome" else ""}">{st}{lab(key, acc)}</div>'
                '<p class="small" style="margin-top:12px;display:flex;gap:8px;align-items:center"><span class="ms" style="font-size:18px">lock</span>Works in your browser. Your file is not uploaded anywhere.</p>'
-               f'<div class="group-head" style="margin-top:32px">Do more in the VoxBox app</div><div class="rows">{"".join(tool_row(r) for r in rel)}</div>{tl}'
+               f'<div class="group-head" style="margin-top:32px">Do more in the VoxBox app</div><div class="rows cols">{"".join(tool_row(r) for r in rel)}</div>{tl}'
                f'<div class="cta rv" style="margin-top:28px"><img class="app-icon" src="/media/icon-256.png" alt=""><h2 class="sec-title">Get VoxBox</h2><p class="lead">Free on the App Store and Google Play.</p>{stores()}</div>'
                f'<div class="group-head" style="margin-top:28px">More free tools</div><div class="ask-chips toc">{others}</div></div></section>'
                f'<script src="{ver("lab.js")}" defer></script>')

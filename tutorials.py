@@ -6,6 +6,7 @@ Data: tutorials/data/<area>.json — {"area", "intro", "tutorials": [{"slug", "t
 test/new_look/goldens/; `python3 tutorials.py sync` copies the ones in use into
 media/tut/ as small WebP. Marker x/y are fractions of the screenshot.
 """
+import ui
 import os, json, html, sys
 CROPS = {}
 
@@ -103,8 +104,18 @@ def step_html(s, i, n):
             f'<a class="win" href="/media/tut/{name}.webp" target="_blank" rel="noopener" style="aspect-ratio:{W}/{win}" title="Open the whole screen">'
             f'<img src="/media/tut/{name}.webp" alt="{html.escape(s["title"])}" loading="lazy" style="top:{-off / win * 100:.2f}%">{marks}</a></li>')
 
+USES = {}   # screen name -> how many steps (of all tutorials) show it
 def thumb(t):
-    s = t["steps"][0]; return f'/media/tut/{s["screen"][:-4]}.webp'
+    """The picture for a tutorial's card: its most telling step — the screen fewest other
+    tutorials show (real phone screenshots first, later steps win ties) — centred on the ring."""
+    best = None
+    for i, s in enumerate(t["steps"]):
+        key = (USES.get(s["screen"], 1), 0 if s["screen"].startswith("R_") else 1, -i)
+        if best is None or key < best[0]: best = (key, s)
+    s = best[1]; c = CROPS.get(s["screen"], [0, 1, 750, 1624]); span = (c[1] - c[0]) or 1
+    ms = [m for m in s.get("markers", []) if c[0] <= m["y"] <= c[1]]
+    x, y = (ms[0]["x"], (ms[0]["y"] - c[0]) / span) if ms else (0.5, 0.3)
+    return ui.window_media(f'/media/tut/{s["screen"][:-4]}.webp', c[2], c[3], x, y, t["title"])
 
 def pages(head, FOOT, stores, icon):
     """Returns {path: html}: /tutorials/, one page per area, one page per tutorial."""
@@ -112,25 +123,35 @@ def pages(head, FOOT, stores, icon):
     cp = os.path.join(DATA, "_crops.json"); CROPS = json.load(open(cp)) if os.path.exists(cp) else {}
     areas = load(); out = {}
     if not areas: return out
+    USES.clear()
+    for a in areas:
+        for t in a["tutorials"]:
+            for s in t["steps"]: USES[s["screen"]] = USES.get(s["screen"], 0) + 1
     total = sum(len(a["tutorials"]) for a in areas)
+    def tcard(a, t, k):
+        return ui.card(f'/tutorials/{a["slug"]}/{t["slug"]}/', t["title"], t["summary"], thumb(t),
+                       needs_badge(t) + f'<span class="need">{len(t["steps"])} steps</span>', cid=t["slug"], num=k, below=True)
     def row(a, t, k):
         return (f'<a class="row" id="{t["slug"]}" href="/tutorials/{a["slug"]}/{t["slug"]}/"><span class="sq num">{k}</span>'
                 f'<span class="t"><b>{html.escape(t["title"])}</b><span>{html.escape(t["summary"])}</span></span>{needs_badge(t)}</a>')
     idx = head("Tutorials — how to use VoxBox", "Step-by-step guides for the VoxBox Audio Mixer, Video Editor, Drum Pad and AI tools, with real app screens.", "/tutorials/", "/tutorials/")
     idx += (f'<div class="page-head"><div class="wrap"><h1 class="page-title">Tutorials</h1><p class="lead">{total} short step-by-step guides. Every step shows the real app screen with a ring on the button to tap.</p>'
-            '<div class="ask-chips toc">' + "".join(f'<a class="chip" href="#{a["slug"]}">{a["name"]}</a>' for a in areas) + '</div></div></div><section style="padding-top:10px"><div class="wrap">')
+            '</div></div><section style="padding-top:6px"><div class="wrap"><div class="areas">'
+            + "".join(f'<a class="area" href="/tutorials/{a["slug"]}/" style="--ac:{a["colour"]}"><span class="sqc" style="background:{a["colour"]}">{icon(a["icon"])}</span>'
+                      f'<b>{a["name"]}</b><span class="l">{html.escape(a["intro"])}</span><span class="go">{len(a["tutorials"])} guides →</span></a>' for a in areas) + '</div>')
     for a in areas:
-        idx += (f'<div class="tut-area rv" id="{a["slug"]}"><a class="tut-ah" href="/tutorials/{a["slug"]}/"><span class="sqc" style="background:{a["colour"]}">{icon(a["icon"])}</span>'
-                f'<span><b>{a["name"]}</b><span class="l">{html.escape(a["intro"])}</span></span></a><div class="rows">'
-                + "".join(row(a, t, k) for k, t in enumerate(a["tutorials"], 1)) + '</div></div>')
+        ts = a["tutorials"]
+        idx += (f'<div class="tut-area rv" id="{a["slug"]}"><div class="tut-top"><a class="tut-ah" href="/tutorials/{a["slug"]}/"><span class="sqc" style="background:{a["colour"]}">{icon(a["icon"])}</span>'
+                f'<span><b>{a["name"]}</b><span class="l">Start here</span></span></a><a class="chip" href="/tutorials/{a["slug"]}/">All {len(ts)} guides →</a></div>'
+                + ui.cards([tcard(a, t, k) for k, t in enumerate(ts[:4], 1)], "four") + '</div>')
     idx += '</div></section>' + FOOT
     out["tutorials/index.html"] = idx
     for a in areas:
         ts = a["tutorials"]
         pg = head(f'{a["name"]} tutorials — VoxBox', f'How to use the VoxBox {a["name"]}: ' + ", ".join(t["title"].lower() for t in ts[:6]) + ".", f'/tutorials/{a["slug"]}/', "/tutorials/")
         pg += (f'<div class="page-head"><div class="wrap"><a class="kicker" href="/tutorials/">Tutorials /</a><h1 class="page-title">{a["name"]}</h1><p class="lead">{html.escape(a["intro"])}</p>'
-               f'<p class="small" style="margin-top:10px">New here? Start with number 1 and go down the list.</p></div></div>'
-               f'<section style="padding-top:6px"><div class="wrap"><div class="rows">' + "".join(row(a, t, k) for k, t in enumerate(ts, 1)) + '</div>'
+               f'<p class="small" style="margin-top:10px">New here? Start with number 1.</p></div></div>'
+               f'<section style="padding-top:6px"><div class="wrap">' + ui.cards([tcard(a, t, k) for k, t in enumerate(ts, 1)]) +
                f'<div class="group-head" style="margin-top:28px">More tutorials</div><div class="ask-chips">' + "".join(f'<a class="chip" href="/tutorials/{o["slug"]}/">{o["name"]}</a>' for o in areas if o is not a) + '</div></div></section>')
         out[f'tutorials/{a["slug"]}/index.html'] = pg + FOOT
         for k, t in enumerate(ts):

@@ -1,6 +1,7 @@
 """Bigger things that run in the browser: Drum pad, Mixer, video tools (/online/…).
 Listed on /online/ above the small tools. Each has its own script."""
 import html
+import ui
 
 # slug, title, h1, lead, icon, script, related app tools, tutorial url
 APPS = [
@@ -38,8 +39,8 @@ def ib(attr, ic, label):
     return f'<button class="ib" {attr} aria-label="{label}" title="{label}"><i class="ms">{ic}</i></button>'
 
 def drum_body():
-    return ('<div id="drum" class="lab drum"><div>'
-            '<div class="pads"></div>'
+    return ('<div id="drum" class="lab drum"><div class="drum-grid">'
+            '<div class="pads"></div><div class="drum-side">'
             '<p class="small drum-info" data-info></p>'
             '<div class="drum-bar"><button class="btn btn-grad recb" data-rec><i></i><span>Record</span></button>'
             '<button class="btn btn-white hasonly" data-playtake><span>Play</span></button>'
@@ -49,7 +50,7 @@ def drum_body():
             '<div class="drum-save hasonly"><b>Save your beat</b><div class="lab-actions"><button class="btn btn-white" data-save="mp3">MP3</button><button class="btn btn-white" data-save="wav">WAV</button></div>'
             '<p class="small" data-status></p><a class="dl" data-dl href="#" hidden></a></div>'
             '<input type="file" accept="audio/*" hidden>'
-            '</div></div>')
+            '</div></div></div>')
 
 def mixer_body():
     return ('<div id="mixer" class="mx" data-state="empty">'
@@ -86,9 +87,9 @@ def video_body(key):
             '<div class="s-empty"><label class="drop"><input type="file" accept="video/*" hidden data-video><span class="ms">upload_file</span><b>Choose a video</b>'
             '<span class="small">or drop it here. It stays on your device.</span></label><p class="err" data-err></p></div>'
             '<div class="s-loading"><span class="spin"></span><p data-msg>Opening…</p></div>'
-            '<div class="s-ready"><div class="filecard"><span class="sq"><i class="ms">movie</i></span><span class="t"><b data-name></b><span data-dur></span></span><button class="chip" data-again>Change</button></div>'
-            f'<video class="vprev" controls playsinline preload="metadata"></video>{c}<p class="err" data-err></p>'
-            '<div class="lab-actions" style="margin-top:14px"><button class="btn btn-grad" data-save>Save</button></div></div>'
+            '<div class="s-ready"><div class="col-a"><div class="filecard"><span class="sq"><i class="ms">movie</i></span><span class="t"><b data-name></b><span data-dur></span></span><button class="chip" data-again>Change</button></div>'
+            f'<video class="vprev" controls playsinline preload="metadata"></video></div><div class="col-b">{c}<p class="err" data-err></p>'
+            '<div class="lab-actions" style="margin-top:14px"><button class="btn btn-grad" data-save>Save</button></div></div></div>'
             '<div class="s-saving"><span class="spin"></span><p><span data-msg>Working…</span> <b data-prog></b></p><p class="small" style="margin-top:8px">Keep this page open.</p></div>'
             '<div class="s-done"><span class="ms ok">check_circle</span><b>Saved</b><div class="pv"></div><a class="dl" data-dl href="#"><span></span></a>'
             '<div class="lab-actions"><button class="btn btn-white" data-again>Do another</button></div></div>'
@@ -99,13 +100,13 @@ def collage_body():
             '<div class="s-empty"><label class="drop"><input type="file" accept="video/*,image/*" multiple hidden><span class="ms">upload_file</span><b>Choose videos or photos</b>'
             '<span class="small">Two to four. They stay on your device.</span></label><p class="err" data-err></p></div>'
             '<div class="s-loading"><span class="spin"></span></div>'
-            '<div class="s-ready"><div class="cprev"></div>'
-            '<div class="group-head" style="margin:14px 0 8px">Layout</div><div class="chips wrapc" data-layouts></div>'
+            '<div class="s-ready"><div class="col-a"><div class="cprev"></div></div><div class="col-b">'
+            '<div class="group-head" style="margin:0 0 8px">Layout</div><div class="chips wrapc" data-layouts></div>'
             '<div class="group-head" style="margin:14px 0 8px">Shape</div><div class="chips wrapc"><button class="chip on" data-pick="shape" data-v="square">Square</button><button class="chip" data-pick="shape" data-v="portrait">Tall</button><button class="chip" data-pick="shape" data-v="wide">Wide</button></div>'
             '<div data-list class="jlist" style="margin-top:14px"></div>'
             '<label class="chip cmore" style="margin-top:10px">Add more<input type="file" accept="video/*,image/*" multiple hidden></label>'
             '<p class="small" style="margin-top:10px" data-hint></p><p class="err" data-err></p>'
-            '<div class="lab-actions" style="margin-top:14px"><button class="btn btn-grad" data-save>Save</button></div></div>'
+            '<div class="lab-actions" style="margin-top:14px"><button class="btn btn-grad" data-save>Save</button></div></div></div>'
             '<div class="s-saving"><span class="spin"></span><p><span data-msg>Working…</span> <b data-prog></b></p><p class="small" style="margin-top:8px">Keep this page open. This can take a minute.</p></div>'
             '<div class="s-done"><span class="ms ok">check_circle</span><b>Saved</b><div class="pv"></div><a class="dl" data-dl href="#"><span></span></a>'
             '<div class="lab-actions"><button class="btn btn-white" data-again>Make another</button></div></div>'
@@ -116,20 +117,20 @@ for _s, _k in VKEY.items(): BODIES[_s] = (lambda k: (lambda: video_body(k)))(_k)
 
 def rows(icon):
     def grp(name, items, top=0):
-        return (f'<div class="group-head" style="margin-top:{top}px">{name}</div><div class="rows">' +
-                "".join(f'<a class="row" href="/online/{slug}/"><span class="sq">{icon(ic)}</span><span class="t"><b>{html.escape(h1)}</b><span>{html.escape(lead)}</span></span><span class="need">Free</span></a>'
+        return (f'<div class="group-head big" style="margin-top:{top}px">{name}</div><div class="tcards tiles">' +
+                "".join(ui.card(f"/online/{slug}/", h1, lead, ui.icon_media(icon(ic)), '<span class="need">Free</span>')
                         for slug, title, h1, lead, ic, js, rel, tut in items) + '</div>')
-    return grp("Play and create", APPS) + grp("Video tools", VIDEO, 24) + '<div class="group-head" style="margin-top:24px">Audio tools</div>' 
+    return grp("Play and create", APPS) + grp("Video tools", VIDEO, 28) + '<div class="group-head big" style="margin-top:28px">Audio tools</div>' 
 
 def pages(head, FOOT, stores, tool_row, icon, ver):
     out = {}
     for slug, title, h1, lead, ic, js, rel, tut in APPS + VIDEO:
         pg = head(title, lead + " Free, in your browser.", f"/online/{slug}/", "/online/")
         tl = f'<p style="margin-top:14px"><a href="{tut}">How to do this in the app, step by step →</a></p>' if tut else ""
-        wrap = "wrap" if slug in WIDE else "wrap narrow"
-        pg += (f'<div class="page-head"><div class="wrap narrow"><a class="kicker" href="/online/">Free online tools /</a><h1 class="page-title">{html.escape(h1)}</h1><p class="lead">{html.escape(lead)}</p></div></div>'
-               f'<section style="padding-top:6px"><div class="{wrap}">{BODIES[slug]()}</div><div class="wrap narrow">'
-               f'<div class="group-head" style="margin-top:32px">Do more in the VoxBox app</div><div class="rows">{"".join(tool_row(r) for r in rel)}</div>{tl}'
+        st = ('<ol class="steps"><li><i>1</i>' + ("Choose videos or photos" if slug == "video-collage" else "Choose a video") + '</li><li><i>2</i>' + ("Pick a layout" if slug == "video-collage" else "Set it up") + '</li><li><i>3</i>Save</li></ol>') if slug in BODIES and slug not in ("mixer", "drum-pad") else ""
+        pg += (f'<style>:root{{--max:1640px}}</style><div class="page-head tool-head"><div class="wrap"><a class="kicker" href="/online/">Free online tools /</a><h1 class="page-title">{html.escape(h1)}</h1><p class="lead">{html.escape(lead)}</p></div></div>'
+               f'<section style="padding-top:6px"><div class="wrap"><div class="toolbox">{st}{BODIES[slug]()}</div></div><div class="wrap">'
+               f'<div class="group-head" style="margin-top:32px">Do more in the VoxBox app</div><div class="rows cols">{"".join(tool_row(r) for r in rel)}</div>{tl}'
                f'<div class="cta rv" style="margin-top:28px"><img class="app-icon" src="/media/icon-256.png" alt=""><h2 class="sec-title">Get VoxBox</h2><p class="lead">Free on the App Store and Google Play.</p>{stores()}</div>'
                f'</div></section><script src="{ver("lab.js")}" defer></script>' + (f'<script src="{ver("video.js")}" defer></script>' if js == "collage.js" else "") + f'<script src="{ver(js)}" defer></script>')
         out[f"online/{slug}/index.html"] = pg + FOOT

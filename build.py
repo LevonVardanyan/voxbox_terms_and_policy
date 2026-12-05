@@ -110,6 +110,15 @@ def tool_row(tid, href=None):
     return (f'<a class="row" href="{href}" id="{tid}"><span class="sq">{icon(ic)}</span>'
             f'<span class="t"><b>{name}</b><span>{line}</span></span>{web}{tag(kind)}</a>')
 
+import ui
+def tool_card(tid, href="/#download"):
+    # picture card for the Tools page: the app's cover (with its loop) or, for tools without one, the icon
+    _, name, line, _, ic, cover, kind, _ = T[tid]
+    href = f"/{SLUGS[tid]}/" if tid in SLUGS else f"/online/{WEB[tid]}/" if tid in WEB else href
+    media = cover_media(cover) if cover else ui.icon_media(icon(ic))
+    tags = tag(kind) + ('<span class="need web">Try online</span>' if tid in WEB else "")
+    return ui.card(href, name, line, media, tags, cid=tid)
+
 def pic_card(tid, href="/tools/"):
     _, name, line, _, _, cover, kind, _ = T[tid]
     href = f"/{SLUGS[tid]}/" if tid in SLUGS else href
@@ -128,7 +137,7 @@ def phone(src, alt):
 
 import tutorials as _tut0
 TUT_INDEX = [[t['title'], f"/tutorials/{a['slug']}/{t['slug']}/", a['name']] for a in _tut0.load() for t in a['tutorials']]
-NAV = [("/tools/", "Tools"), ("/online/", "Free tools"), ("/tutorials/", "Tutorials"), ("/models/", "AI models"), ("/#pricing", "Pricing"), ("/faq/", "FAQ"), ("/support/", "Support")]
+NAV = [("/online/", "Online tools"), ("/tools/", "All tools"), ("/tutorials/", "Tutorials"), ("/models/", "AI models"), ("/#pricing", "Pricing"), ("/faq/", "FAQ"), ("/support/", "Support")]
 WORD = '<a class="word" href="/"><b>VoxBox</b><small>AI Media Editor</small></a>'
 
 def head(title, desc, path, current=None):
@@ -184,7 +193,7 @@ FOOT = f'''</main>
   </div>
 </footer>
 <a class="float-get" data-get href="/#download"><img src="/media/icon-256.png" alt=""><span>VoxBox<small>Free on iPhone and Android</small></span><span class="btn btn-grad">Get</span></a>
-<script>window.TUTS = {json.dumps(TUT_INDEX)};window.TOOLS = {json.dumps([{"id": t[0], "n": t[1], "l": t[2], "i": t[4], "k": t[6], "w": t[7]} for t in TOOLS])};</script>
+<script>window.TUTS = {json.dumps(TUT_INDEX)};window.TOOLS = {json.dumps([{"id": t[0], "n": t[1], "l": t[2], "i": t[4], "k": t[6], "w": t[7], "o": WEB.get(t[0], "")} for t in TOOLS])};</script>
 <script src="{ver("site.js")}" defer></script>
 </body>
 </html>
@@ -211,12 +220,19 @@ ASK_CHIPS = ["remove vocals", "make a song", "subtitles", "voiceover", "noise", 
 home = head("VoxBox — AI Video & Audio Editor for iPhone and Android",
             "VoxBox is one app to make videos, songs and voiceovers with AI, remove vocals and noise, add captions, and edit audio and video. Free for iPhone, iPad and Android.",
             "/")
+import online as _on_early, studio as _st_early
+ONLINE_COUNT = len(_on_early.TOOLS) + len(_st_early.APPS) + len(_st_early.VIDEO)
+_all_online = {a[0]: (a[2], a[3], a[4]) for a in _st_early.APPS + _st_early.VIDEO}
+_all_online.update({t[0]: (t[3], t[4], t[5]) for t in _on_early.TOOLS})
+ONLINE_PICKS = [(s,) + _all_online[s] for s in ["mixer", "drum-pad", "add-music-to-video", "video-trimmer", "video-collage", "audio-trimmer", "voice-recorder", "ringtone-maker"]]
 home += f'''
 <section class="hero">
   <div class="wrap hero-grid">
     <div>
       <h1 class="page-title">Make videos, songs and voices with AI.</h1>
       <p class="lead">VoxBox is one app for everything you hear and see: create with AI, fix your recordings, and finish your clip in a real audio and video editor.</p>
+      <div class="hero-web"><a class="btn btn-grad" href="#online"><span class="ms">play_arrow</span>Use the tools online</a><span>{ONLINE_COUNT} tools work right here in your browser. No install.</span></div>
+      <p class="small hero-or">Or get the app for everything:</p>
       {stores()}
       <div class="ask" id="ask">
         <label class="ask-field"><span class="ms">auto_awesome</span><input type="search" placeholder="What do you want to do?" aria-label="What do you want to do?" autocomplete="off"></label>
@@ -230,6 +246,14 @@ home += f'''
       </div>
     </div>
     <div class="hero-phone rv">{phone("home", "VoxBox Home screen")}</div>
+  </div>
+</section>
+
+<section id="online" style="padding-top:20px">
+  <div class="wrap">
+    <div class="sec-head"><h2 class="sec-title">Use VoxBox right here</h2><p class="lead">These tools open in your browser. Pick one and start: no install and no sign-up.</p></div>
+    {ui.cards([ui.card(f"/online/{sl}/", h, l, ui.icon_media(icon(ic)), '<span class="need web">Open</span>') for sl, h, l, ic in ONLINE_PICKS], "tiles")}
+    <p style="margin-top:16px"><a class="btn btn-white" href="/online/">See all {ONLINE_COUNT} online tools</a></p>
   </div>
 </section>
 
@@ -326,14 +350,6 @@ home += f'''
   </div>
 </section>
 
-<section id="free-tools">
-  <div class="wrap">
-    <div class="sec-head"><h2 class="sec-title">Try it here, free</h2><p class="lead">Small tools that work right in your browser. No sign-up, and your files never leave your device.</p></div>
-    <div class="cards">{"".join(f'<a class="card rv" href="/online/{sl}/"><h3>{h}</h3><p>{l}</p></a>' for sl, h, l in [("mixer", "Audio mixer", "Mix songs and your voice on tracks."), ("drum-pad", "Drum pad", "Play and record a beat."), ("add-music-to-video", "Add music to a video", "Put a song under your video."), ("video-collage", "Video collage", "Several videos in one frame."), ("audio-trimmer", "Trim audio", "Cut a song to the part you need."), ("ringtone-maker", "Ringtone maker", "Cut a song into a ringtone.")])}</div>
-    <p style="margin-top:16px"><a href="/online/">All free online tools →</a></p>
-  </div>
-</section>
-
 <section id="models">
   <div class="wrap">
     <div class="sec-head"><h2 class="sec-title">Four AI video models, one credit balance</h2><p class="lead">Start from text or your own photo. Every model makes sound with the video.</p></div>
@@ -401,9 +417,9 @@ tools = head("All tools — VoxBox", "Every tool in VoxBox: AI video, songs, voi
 tools += f'''<div class="page-head"><div class="wrap"><h1 class="page-title">All tools</h1>
 <p class="lead">{len(TOOLS)} tools in five groups, as in the app. <span class="gem" style="vertical-align:2px"><img src="/icons/credit.svg" alt="">Credits</span> tools run on our servers and show their price first. <span class="star" style="vertical-align:2px"><img src="/icons/star.svg" alt="">Pro</span> tools are free to try and need Pro to export.</p>
 <div class="ask" id="ask"><label class="ask-field"><span class="ms">search</span><input type="search" placeholder="Search tools" aria-label="Search tools" autocomplete="off" data-filter></label></div></div></div>
-<section style="padding-top:10px"><div class="wrap"><div class="groups" id="tool-groups">'''
+<section style="padding-top:10px"><div class="wrap"><div id="tool-groups">'''
 for g, gname in GROUPS:
-    tools += f'<div class="rv tg-group"><div class="group-head">{gname}</div><div class="rows">' + "".join(tool_row(t[0], href="/#download") for t in TOOLS if t[3] == g) + '</div></div>'
+    tools += f'<div class="rv tg-group"><div class="group-head big">{gname}</div>' + ui.cards([tool_card(t[0]) for t in TOOLS if t[3] == g]) + '</div>'
 tools += f'''</div><p class="ask-none" id="no-tools" hidden>No tool matches. Try “vocals”, “video” or “voice”.</p></div></section>
 <section><div class="wrap"><div class="cta rv"><img class="app-icon" src="/media/icon-256.png" alt=""><h2 class="sec-title">Try them all for free</h2><p class="lead">Every tool is one tap away on Home.</p>{stores()}</div></div></section>
 '''

@@ -69,7 +69,7 @@
         var any = false;
         $$('.tg-group').forEach(function (g) {
           var vis = 0;
-          $$('.row', g).forEach(function (r) {
+          $$('.row, .tc', g).forEach(function (r) {
             var t = TOOLS.filter(function (x) { return x.id === r.id; })[0];
             var ok = !q || (t && score(t, q) > 0);
             r.hidden = !ok; if (ok) vis++;
@@ -91,8 +91,8 @@
       if (!hits.length && guideHtml) { out.innerHTML = guideHtml; return; }
       out.innerHTML = hits.length ? hits.map(function (h) {
         var t = h.t;
-        return '<a class="row" href="' + GET + '"><span class="sq">' + iconHtml(t.i) + '</span><span class="t"><b>' + esc(t.n) + '</b><span>' + esc(t.l) + '</span></span>' + tagHtml(t.k) + '</a>';
-      }).join('') + '<p class="small" style="padding:2px 4px">Tap a tool to get VoxBox — it opens on Home.</p>' + guideHtml
+        return '<a class="row" href="' + (t.o ? '/online/' + t.o + '/' : GET) + '"><span class="sq">' + iconHtml(t.i) + '</span><span class="t"><b>' + esc(t.n) + '</b><span>' + esc(t.l) + '</span></span>' + (t.o ? '<span class="need web">Open online</span>' : tagHtml(t.k)) + '</a>';
+      }).join('') + '<p class="small" style="padding:2px 4px">' + (hits.some(function (h) { return h.t.o; }) ? '“Open online” tools work right here. The others open in the VoxBox app.' : 'Tap a tool to get VoxBox — it opens on Home.') + '</p>' + guideHtml
         : '<p class="ask-none">No tool for that yet. Try “remove vocals”, “song” or “captions”.</p>';
     }
     input.addEventListener('input', run);
