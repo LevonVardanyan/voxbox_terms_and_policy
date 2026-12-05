@@ -1,16 +1,20 @@
 {
  "area": "Audio Mixer",
- "intro": "The Audio Mixer is where you put several sounds together on tracks: songs from your phone, your own recordings and sounds from the library. You can cut them, change them with tools and effects, and save the result as one audio file.",
+ "intro": "The Audio Mixer puts several sounds together on tracks: songs from your phone, your own recordings and more. You can cut and change them, then save the result as one audio file.",
  "tutorials": [
   {
    "slug": "add-audio",
-   "title": "Start a mix and add audio",
-   "summary": "Add songs or recordings from your phone and place them on tracks.",
+   "title": "Add audio to a mix",
+   "summary": "Put a song or recording from your phone on a track.",
+   "goal": "You will start a mix, add a sound file from your phone and hear it play.",
+   "needs": "free",
+   "needs_note": "Free with two tracks. A third track needs Pro. On an empty mix a card also offers Open example project, a ready-made song to try.",
+   "result": "Your mix has its first clip and is saved as a project. Find it on the Projects tab under Audio.",
    "steps": [
     {
      "screen": "mixer_core_empty.png",
      "title": "Tap + Audio",
-     "text": "A new mix is empty. Tap the white + Audio button at the top to choose a sound from your phone.",
+     "text": "On Home, tap Audio Mixer. A new mix is empty. Tap the white + Audio button at the top.",
      "markers": [
       {
        "n": 1,
@@ -22,23 +26,11 @@
     },
     {
      "screen": "mixer_gap_audio_chooser.png",
-     "title": "Find your file",
-     "text": "The Local Audios tab lists the audio on your phone. Use Search to find a file. Tap the play button to listen first.",
+     "title": "Listen to a file",
+     "text": "The Local Audios tab lists the audio on your phone. Tap the play button on a row to hear it first.",
      "markers": [
       {
        "n": 1,
-       "x": 0.348,
-       "y": 0.39,
-       "label": "Local Audios"
-      },
-      {
-       "n": 2,
-       "x": 0.413,
-       "y": 0.458,
-       "label": "Search"
-      },
-      {
-       "n": 3,
        "x": 0.104,
        "y": 0.537,
        "label": "Play"
@@ -48,64 +40,52 @@
     {
      "screen": "mixer_gap_audio_chooser.png",
      "title": "Tap + to add it",
-     "text": "Tap the round + next to a file. It is added to your mix as a clip.",
+     "text": "Tap the round + on the row you want. The list closes and the file is in your mix.",
      "markers": [
       {
        "n": 1,
-       "x": 0.909,
+       "x": 0.907,
        "y": 0.537,
        "label": "+"
       }
      ]
     },
     {
-     "screen": "mixer_gap_audio_chooser_videos.png",
-     "title": "Take the sound from a video",
-     "text": "Open the Videos tab and tap Pick Video to use the audio of a video. The gold star means this is a Pro feature. You can try it, but you need Pro to export.",
-     "markers": [
-      {
-       "n": 1,
-       "x": 0.781,
-       "y": 0.39,
-       "label": "Videos"
-      },
-      {
-       "n": 2,
-       "x": 0.501,
-       "y": 0.803,
-       "label": "Pick Video"
-      }
-     ]
-    },
-    {
      "screen": "mixer_gap_waveform.png",
-     "title": "Play and add tracks",
-     "text": "Each row is a track. Tracks play together. Tap the white play button to listen. Tap Add track for a new row. The third track and more need Pro.",
+     "title": "Tap play",
+     "text": "The file is now a clip on a track. A track is one row of sounds. Tap the white play button to listen.",
      "markers": [
       {
        "n": 1,
        "x": 0.861,
        "y": 0.84,
        "label": "Play"
-      },
+      }
+     ]
+    },
+    {
+     "screen": "mixer_gap_waveform.png",
+     "title": "Tap Add track",
+     "text": "For one more row, tap Add track. All tracks play together. Then tap + Audio again to add another file.",
+     "markers": [
       {
-       "n": 2,
-       "x": 0.616,
+       "n": 1,
+       "x": 0.619,
        "y": 0.456,
        "label": "Add track"
       }
      ]
     },
     {
-     "screen": "mixer_gap_example_card.png",
-     "title": "Or try the example",
-     "text": "On an empty project a card offers a ready-made song with drums, bass, piano and synth on separate tracks. Tap Open example project to explore it.",
+     "screen": "mixer_gap_waveform.png",
+     "title": "Tap Home to finish",
+     "text": "Tap the Home button at the top left. Your mix is saved by itself and you go back to Home.",
      "markers": [
       {
        "n": 1,
-       "x": 0.505,
-       "y": 0.416,
-       "label": "Open example project"
+       "x": 0.085,
+       "y": 0.086,
+       "label": "Home"
       }
      ]
     }
@@ -114,12 +94,15 @@
   {
    "slug": "record-voice",
    "title": "Record your voice",
-   "summary": "Record with the microphone straight into your mix, with a metronome if you want one.",
+   "summary": "Record with the microphone straight into your mix.",
+   "goal": "You will record your voice and get it as a clip in your mix.",
+   "needs": "free",
+   "result": "Your recording is a clip named Recording on a track of your mix.",
    "steps": [
     {
      "screen": "mixer_gap_waveform.png",
      "title": "Tap the microphone",
-     "text": "Tap the round button with the red microphone at the bottom right. If the app asks, allow the microphone.",
+     "text": "In your mix, tap the round button with the red microphone at the bottom right. If the phone asks, allow the microphone.",
      "markers": [
       {
        "n": 1,
@@ -130,28 +113,9 @@
      ]
     },
     {
-     "screen": "mixer_core_recording.png",
-     "title": "Record, then stop",
-     "text": "A label says Recording and counts the time. The play button is dimmed while you record. Tap the red button to stop. The new clip is named Recording.",
-     "markers": [
-      {
-       "n": 1,
-       "x": 0.395,
-       "y": 0.813,
-       "label": "Recording"
-      },
-      {
-       "n": 2,
-       "x": 0.68,
-       "y": 0.813,
-       "label": "Stop"
-      }
-     ]
-    },
-    {
      "screen": "mixer_gap_mic_settings.png",
-     "title": "If the microphone is blocked",
-     "text": "If the microphone is not allowed, the app tells you. Tap Open Settings and allow the microphone, then try again.",
+     "title": "Allow the microphone",
+     "text": "You see this only if the microphone is blocked. Tap Open Settings, allow the microphone, come back and tap the microphone again.",
      "markers": [
       {
        "n": 1,
@@ -162,59 +126,28 @@
      ]
     },
     {
-     "screen": "mixer_settings_panel_end.png",
-     "title": "Hear your mix while recording",
-     "text": "In Settings, Play while recording plays your mix as you record. Use headphones, or the speakers can get into the recording. Only with headphones makes this a rule.",
+     "screen": "mixer_core_recording.png",
+     "title": "Tap the red button",
+     "text": "While you record, a label says Recording and counts the time. Speak or sing, then tap the red button to stop.",
      "markers": [
       {
        "n": 1,
-       "x": 0.776,
-       "y": 0.43,
-       "label": "Play while recording"
-      },
-      {
-       "n": 2,
-       "x": 0.776,
-       "y": 0.533,
-       "label": "Only with headphones"
+       "x": 0.68,
+       "y": 0.813,
+       "label": "Stop"
       }
      ]
     },
     {
-     "screen": "mixer_chrome_selected.png",
-     "title": "Turn on the metronome",
-     "text": "Tap the metronome button at the top for a steady click. It turns blue while it is on. Hold it to change the tempo.",
+     "screen": "mixer_core_clip.png",
+     "title": "Tap play",
+     "text": "Your recording is now a clip on a track. Tap the white play button to hear it.",
      "markers": [
       {
        "n": 1,
-       "x": 0.525,
-       "y": 0.086,
-       "label": "Metronome"
-      }
-     ]
-    },
-    {
-     "screen": "mixer_metronome_dialog.png",
-     "title": "Set the tempo",
-     "text": "Set the BPM with − and + or the slider. Set Beats per bar below. Tap Done.",
-     "markers": [
-      {
-       "n": 1,
-       "x": 0.735,
-       "y": 0.405,
-       "label": "BPM +"
-      },
-      {
-       "n": 2,
-       "x": 0.685,
-       "y": 0.585,
-       "label": "Beats per bar"
-      },
-      {
-       "n": 3,
-       "x": 0.685,
-       "y": 0.676,
-       "label": "Done"
+       "x": 0.861,
+       "y": 0.813,
+       "label": "Play"
       }
      ]
     }
@@ -222,41 +155,45 @@
   },
   {
    "slug": "move-split-cut",
-   "title": "Move, split and cut a clip",
-   "summary": "Select a clip, move it, cut it in two, trim it or delete it.",
+   "title": "Move, split and trim a clip",
+   "summary": "Move a clip in time, cut it in two, and keep only the part you want.",
+   "goal": "You will move a clip, split it in two and trim its start and end.",
+   "needs": "free",
+   "result": "The clip sits where you want it and has the length you set. Undo at the top takes any step back.",
    "steps": [
     {
-     "screen": "mixer_gap_quick_actions.png",
-     "title": "Select and move a clip",
-     "text": "Tap a clip to select it. Drag it left or right to move it in time, or up or down to another track. Drag an edge to trim the start or end.",
+     "screen": "mixer_gap_waveform.png",
+     "title": "Tap a clip",
+     "text": "In your mix, tap a clip to select it. It gets a bright outline and the tools row at the bottom lights up.",
      "markers": [
       {
        "n": 1,
-       "x": 0.597,
+       "x": 0.733,
        "y": 0.251,
        "label": "Clip"
-      },
-      {
-       "n": 2,
-       "x": 0.741,
-       "y": 0.251,
-       "label": "Edge"
       }
      ]
     },
     {
      "screen": "mixer_gap_quick_actions.png",
-     "title": "Split a clip in two",
-     "text": "Move the white playback line to the place where you want the cut. Then tap Split. The clip is cut in two at the line.",
+     "title": "Drag the clip",
+     "text": "Drag the selected clip left or right to move it in time. Drag it up or down to put it on another track.",
      "markers": [
       {
        "n": 1,
-       "x": 0.453,
-       "y": 0.192,
-       "label": "Playback line"
-      },
+       "x": 0.6,
+       "y": 0.251,
+       "label": "Clip"
+      }
+     ]
+    },
+    {
+     "screen": "mixer_gap_quick_actions.png",
+     "title": "Tap Split",
+     "text": "Tap Split. The clip is cut in two at the white playback line. To move the line, tap the time ruler above the tracks.",
+     "markers": [
       {
-       "n": 2,
+       "n": 1,
        "x": 0.075,
        "y": 0.932,
        "label": "Split"
@@ -265,8 +202,8 @@
     },
     {
      "screen": "mixer_gap_quick_actions.png",
-     "title": "Open Cut",
-     "text": "To trim with exact times, select the clip and tap Cut.",
+     "title": "Tap Cut",
+     "text": "To trim a clip with exact times, select it and tap Cut.",
      "markers": [
       {
        "n": 1,
@@ -278,42 +215,86 @@
     },
     {
      "screen": "mixer_cut.png",
-     "title": "Set Start and End",
-     "text": "Move Start and End to keep only the part between them. Tap a time with the pencil to type it. New length shows the result. Tap Done.",
+     "title": "Drag Start",
+     "text": "Drag the Start slider to where the clip should begin. To type the time, tap the number with the pencil.",
      "markers": [
       {
        "n": 1,
        "x": 0.253,
        "y": 0.642,
        "label": "Start"
-      },
+      }
+     ]
+    },
+    {
+     "screen": "mixer_cut.png",
+     "title": "Drag End",
+     "text": "Drag the End slider to where the clip should stop. New length shows how long the clip will be.",
+     "markers": [
       {
-       "n": 2,
+       "n": 1,
        "x": 0.781,
        "y": 0.761,
        "label": "End"
-      },
+      }
+     ]
+    },
+    {
+     "screen": "mixer_cut.png",
+     "title": "Tap Done",
+     "text": "Tap Done. Only the part between Start and End stays in your mix.",
+     "markers": [
       {
-       "n": 3,
-       "x": 0.58,
+       "n": 1,
+       "x": 0.579,
        "y": 0.911,
        "label": "Done"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "slug": "delete-undo",
+   "title": "Delete a clip and undo",
+   "summary": "Remove a clip from the mix and bring it back if you change your mind.",
+   "goal": "You will delete a clip and learn how to take a step back.",
+   "needs": "free",
+   "result": "The clip is gone from your mix, or back in place after Undo.",
+   "steps": [
+    {
+     "screen": "mixer_gap_waveform.png",
+     "title": "Tap a clip",
+     "text": "In your mix, tap the clip you want to remove. A small bar with shortcuts appears under it.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.733,
+       "y": 0.251,
+       "label": "Clip"
       }
      ]
     },
     {
      "screen": "mixer_gap_quick_actions.png",
-     "title": "Delete a clip",
-     "text": "A small bar with shortcuts appears at a selected clip. Tap the bin to delete the clip. It is deleted at once. Tap Undo at the top to bring it back.",
+     "title": "Tap the bin",
+     "text": "Tap the bin on the small bar. The clip is deleted at once, without a question.",
      "markers": [
       {
        "n": 1,
-       "x": 0.737,
+       "x": 0.739,
        "y": 0.319,
        "label": "Delete"
-      },
+      }
+     ]
+    },
+    {
+     "screen": "mixer_core_clip.png",
+     "title": "Tap Undo",
+     "text": "Deleted the wrong clip? Tap the Undo arrow at the top. The clip comes back.",
+     "markers": [
       {
-       "n": 2,
+       "n": 1,
        "x": 0.208,
        "y": 0.086,
        "label": "Undo"
@@ -324,17 +305,20 @@
   },
   {
    "slug": "volume-fade-pan",
-   "title": "Volume, fade and pan",
-   "summary": "Make a clip louder or quieter, fade it in or out, and move it to the left or right ear.",
+   "title": "Set volume and fades",
+   "summary": "Make a clip louder or quieter and let it start or end softly.",
+   "goal": "You will set how loud a clip plays and add a soft start.",
+   "needs": "free",
+   "result": "The clip plays at your volume and fades in. A thin white line on the clip shows its loudness.",
    "steps": [
     {
      "screen": "mixer_gap_quick_actions.png",
-     "title": "Open Volume",
-     "text": "Select a clip and tap Volume in the tools row.",
+     "title": "Tap Volume",
+     "text": "In your mix, tap a clip to select it. Then tap Volume in the tools row at the bottom.",
      "markers": [
       {
        "n": 1,
-       "x": 0.772,
+       "x": 0.771,
        "y": 0.932,
        "label": "Volume"
       }
@@ -342,83 +326,66 @@
     },
     {
      "screen": "mixer_volume.png",
-     "title": "Set the volume",
-     "text": "Move the Volume slider. Hold − or + for small steps, or tap the number with the pencil to type it. Level tells you in words how loud it will be.",
+     "title": "Drag Volume",
+     "text": "Drag the Volume slider right for louder, left for quieter. The Level line says in words how loud it will be.",
      "markers": [
       {
        "n": 1,
-       "x": 0.535,
-       "y": 0.513,
+       "x": 0.533,
+       "y": 0.512,
        "label": "Volume"
-      },
-      {
-       "n": 2,
-       "x": 0.819,
-       "y": 0.468,
-       "label": "Type a value"
       }
      ]
     },
     {
-     "screen": "mixer_volume.png",
-     "title": "Add a fade",
-     "text": "Fade In makes the clip start softly. Fade Out makes it end softly. Under each fade you can pick its shape, like Linear or Ease In. Tap Done.",
+     "screen": "mixer_value_input.png",
+     "title": "Type an exact value",
+     "text": "For an exact volume, tap the number with the pencil. Type a value from 0 to 500 and tap Done.",
      "markers": [
       {
        "n": 1,
-       "x": 0.312,
-       "y": 0.701,
-       "label": "Fade In"
-      },
-      {
-       "n": 2,
-       "x": 0.191,
-       "y": 0.748,
-       "label": "Shape"
-      },
-      {
-       "n": 3,
-       "x": 0.58,
-       "y": 0.911,
+       "x": 0.685,
+       "y": 0.6,
        "label": "Done"
       }
      ]
     },
     {
-     "screen": "mixer_pan.png",
-     "title": "Pan left or right",
-     "text": "The Pan tool moves the sound to the left or right ear. Auto Pan moves it between left and right by itself. Tap Apply. Pan is a Pro feature: try it free, Pro is needed to export.",
+     "screen": "mixer_volume.png",
+     "title": "Drag Fade In",
+     "text": "Drag Fade In to set how many seconds the clip takes to reach full volume. Fade Out below does the same for the end.",
      "markers": [
       {
        "n": 1,
-       "x": 0.4,
-       "y": 0.493,
-       "label": "Pan"
-      },
-      {
-       "n": 2,
-       "x": 0.856,
-       "y": 0.624,
-       "label": "Auto Pan"
-      },
-      {
-       "n": 3,
-       "x": 0.691,
-       "y": 0.911,
-       "label": "Apply"
+       "x": 0.312,
+       "y": 0.702,
+       "label": "Fade In"
       }
      ]
     },
     {
-     "screen": "mixer_gain.png",
-     "title": "Gain",
-     "text": "Gain boosts or cuts the recording itself, before the effects. Use Volume for how loud it plays in the mix. Gain is a Pro feature at export.",
+     "screen": "mixer_volume.png",
+     "title": "Pick a fade shape",
+     "text": "The chips under a fade, like Linear or Ease In, set how quickly the loudness rises. Tap one.",
      "markers": [
       {
        "n": 1,
-       "x": 0.571,
-       "y": 0.761,
-       "label": "Gain"
+       "x": 0.44,
+       "y": 0.749,
+       "label": "Ease In"
+      }
+     ]
+    },
+    {
+     "screen": "mixer_volume.png",
+     "title": "Tap Done",
+     "text": "Tap the play button to listen. Then tap Done. The change is already on the clip.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.579,
+       "y": 0.911,
+       "label": "Done"
       }
      ]
     }
@@ -426,48 +393,59 @@
   },
   {
    "slug": "speed-pitch-loop",
-   "title": "Speed, pitch and loop",
-   "summary": "Make a clip faster or slower, higher or lower, or repeat it.",
+   "title": "Change speed and pitch",
+   "summary": "Make a clip faster or slower, or make it sound higher or lower.",
+   "goal": "You will change how fast a clip plays and how high it sounds.",
+   "needs": "free",
+   "result": "The clip plays at the new speed and pitch, and its length on the track has changed to match.",
    "steps": [
     {
-     "screen": "mixer_gap_speed_preview.png",
-     "title": "Change the speed",
-     "text": "In Change speed, move the Speed slider or tap a quick value like 1.5×. Speed does not change how high the sound is. A dashed outline shows where the clip will end.",
+     "screen": "mixer_gap_quick_actions.png",
+     "title": "Open Speed",
+     "text": "In your mix, tap a clip to select it. Swipe the tools row at the bottom to the left and tap Speed. The sheet is called Change speed.",
      "markers": [
       {
        "n": 1,
-       "x": 0.473,
-       "y": 0.581,
-       "label": "Speed"
-      },
-      {
-       "n": 2,
-       "x": 0.771,
-       "y": 0.645,
-       "label": "1.5×"
-      },
-      {
-       "n": 3,
-       "x": 0.645,
-       "y": 0.251,
-       "label": "New end"
+       "x": 0.968,
+       "y": 0.945,
+       "label": "More tools"
       }
      ]
     },
     {
      "screen": "mixer_gap_speed_preview.png",
-     "title": "Set a length or the pitch",
-     "text": "Tap New length to type exactly how long the clip should be. The speed is worked out for you. Pitch makes the sound higher or lower.",
+     "title": "Tap a speed",
+     "text": "Tap a speed like 1.5×, or drag the Speed slider. A dashed outline on the clip shows where it will end.",
      "markers": [
       {
        "n": 1,
-       "x": 0.785,
-       "y": 0.71,
-       "label": "New length"
-      },
+       "x": 0.771,
+       "y": 0.645,
+       "label": "1.5×"
+      }
+     ]
+    },
+    {
+     "screen": "mixer_gap_speed_preview.png",
+     "title": "Type a length",
+     "text": "Need an exact length? Tap the number next to New length and type it. The speed is worked out for you.",
+     "markers": [
       {
-       "n": 2,
-       "x": 0.5,
+       "n": 1,
+       "x": 0.808,
+       "y": 0.711,
+       "label": "New length"
+      }
+     ]
+    },
+    {
+     "screen": "mixer_gap_speed_preview.png",
+     "title": "Drag Pitch",
+     "text": "Drag Pitch right to make the sound higher, left for lower. Speed alone does not change how high it sounds.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.499,
        "y": 0.83,
        "label": "Pitch"
       }
@@ -475,508 +453,89 @@
     },
     {
      "screen": "mixer_gap_speed_preview.png",
-     "title": "Listen and apply",
-     "text": "Tap the play button to hear the result. Tap Apply to keep it. Reset puts the tool back to no change.",
+     "title": "Tap play",
+     "text": "Tap the white play button to hear the result. Reset puts everything back to no change.",
      "markers": [
       {
        "n": 1,
-       "x": 0.335,
+       "x": 0.333,
        "y": 0.911,
        "label": "Play"
-      },
+      }
+     ]
+    },
+    {
+     "screen": "mixer_gap_speed_preview.png",
+     "title": "Tap Apply",
+     "text": "Tap Apply to keep the new speed and pitch on the clip.",
+     "markers": [
       {
-       "n": 2,
+       "n": 1,
        "x": 0.691,
        "y": 0.911,
        "label": "Apply"
-      },
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "slug": "loop",
+   "title": "Repeat a clip",
+   "summary": "Play a clip several times in a row, like a drum loop.",
+   "goal": "You will make a clip repeat as many times as you set.",
+   "needs": "free",
+   "result": "The clip plays again right after it ends, as many times as you chose.",
+   "steps": [
+    {
+     "screen": "mixer_gap_quick_actions.png",
+     "title": "Open Loop",
+     "text": "In your mix, tap a clip to select it. Swipe the tools row at the bottom to the left and tap Loop. The sheet is called Loop / Repeat.",
+     "markers": [
       {
-       "n": 3,
-       "x": 0.143,
-       "y": 0.911,
-       "label": "Reset"
+       "n": 1,
+       "x": 0.968,
+       "y": 0.945,
+       "label": "More tools"
       }
      ]
     },
     {
      "screen": "mixer_loop.png",
-     "title": "Repeat a clip",
-     "text": "The Loop / Repeat tool plays the clip again right after it ends. Set Repeat Count. Loop Delay adds a pause between repeats. New length shows the result. Tap Done.",
+     "title": "Set Repeat Count",
+     "text": "Tap + or − next to Repeat Count to choose how many times the clip plays again.",
      "markers": [
       {
        "n": 1,
        "x": 0.872,
        "y": 0.68,
-       "label": "Repeat Count"
-      },
+       "label": "Repeat Count +"
+      }
+     ]
+    },
+    {
+     "screen": "mixer_loop.png",
+     "title": "Set Loop Delay",
+     "text": "Want a pause between the repeats? Tap + next to Loop Delay. Leave it alone for no pause.",
+     "markers": [
       {
-       "n": 2,
-       "x": 0.705,
+       "n": 1,
+       "x": 0.872,
        "y": 0.759,
-       "label": "Loop Delay"
-      },
+       "label": "Loop Delay +"
+      }
+     ]
+    },
+    {
+     "screen": "mixer_loop.png",
+     "title": "Tap Done",
+     "text": "New length shows how long the clip is now. Tap the play button to listen, then tap Done.",
+     "markers": [
       {
-       "n": 3,
-       "x": 0.58,
+       "n": 1,
+       "x": 0.579,
        "y": 0.911,
        "label": "Done"
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "slug": "effects-equalizer",
-   "title": "Effects and the equalizer",
-   "summary": "Add reverb, echo and other effects, and shape the tone with the equalizer.",
-   "steps": [
-    {
-     "screen": "mixer_gap_quick_actions.png",
-     "title": "Open Effects",
-     "text": "Select a clip and tap Effects. The gold star means Pro: you can try effects for free, but you need Pro to export a mix that uses them.",
-     "markers": [
-      {
-       "n": 1,
-       "x": 0.623,
-       "y": 0.932,
-       "label": "Effects"
-      }
-     ]
-    },
-    {
-     "screen": "mixer_effects_list.png",
-     "title": "Pick an effect",
-     "text": "Choose from Bass, Reverb, Delay, Echo, Chorus, Tremolo, Flanger, Vibrato and Phaser. Tap one to set it. A tick marks an effect that is on. You can use several at once.",
-     "markers": [
-      {
-       "n": 1,
-       "x": 0.5,
-       "y": 0.582,
-       "label": "Reverb"
-      },
-      {
-       "n": 2,
-       "x": 0.188,
-       "y": 0.685,
-       "label": "Echo is on"
-      }
-     ]
-    },
-    {
-     "screen": "mixer_effect_echo.png",
-     "title": "Set up Echo",
-     "text": "Pick a preset like Slapback, Room or Canyon, or move Delay and Decay yourself. The switch at the top turns the effect off. Tap Apply.",
-     "markers": [
-      {
-       "n": 1,
-       "x": 0.575,
-       "y": 0.567,
-       "label": "Presets"
-      },
-      {
-       "n": 2,
-       "x": 0.471,
-       "y": 0.68,
-       "label": "Delay"
-      },
-      {
-       "n": 3,
-       "x": 0.691,
-       "y": 0.911,
-       "label": "Apply"
-      }
-     ]
-    },
-    {
-     "screen": "mixer_effect_reverb.png",
-     "title": "Set up Reverb",
-     "text": "Choose a Room Type such as Church, Hall, Room or Plate. Then move Reverberance. The arrow at the top takes you back to the list.",
-     "markers": [
-      {
-       "n": 1,
-       "x": 0.155,
-       "y": 0.57,
-       "label": "Room Type"
-      },
-      {
-       "n": 2,
-       "x": 0.5,
-       "y": 0.706,
-       "label": "Reverberance"
-      },
-      {
-       "n": 3,
-       "x": 0.069,
-       "y": 0.451,
-       "label": "Back"
-      }
-     ]
-    },
-    {
-     "screen": "mixer_equalizer.png",
-     "title": "Use the Equalizer",
-     "text": "The Equalizer makes low, middle and high sounds louder or quieter. Start with a preset like Pop or Rock, then move any band. Tap Apply. Pro is needed to export.",
-     "markers": [
-      {
-       "n": 1,
-       "x": 0.425,
-       "y": 0.567,
-       "label": "Preset"
-      },
-      {
-       "n": 2,
-       "x": 0.108,
-       "y": 0.706,
-       "label": "Band"
-      },
-      {
-       "n": 3,
-       "x": 0.691,
-       "y": 0.911,
-       "label": "Apply"
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "slug": "voice-effects-noise",
-   "title": "Change a voice and reduce noise",
-   "summary": "Give a voice a new sound, and clean background noise from a clip.",
-   "steps": [
-    {
-     "screen": "mixer_voice_fx.png",
-     "title": "Pick a voice",
-     "text": "The Voice effects tool changes how a voice sounds. Pick a voice such as Chipmunk, Deep or Robot. None is the normal voice.",
-     "markers": [
-      {
-       "n": 1,
-       "x": 0.851,
-       "y": 0.453,
-       "label": "Robot"
-      },
-      {
-       "n": 2,
-       "x": 0.149,
-       "y": 0.453,
-       "label": "None"
-      }
-     ]
-    },
-    {
-     "screen": "mixer_voice_fx.png",
-     "title": "Listen and apply",
-     "text": "Tap the play button to listen. Tap Apply to keep the voice. Voice effects are a Pro feature: try them free, Pro is needed to export.",
-     "markers": [
-      {
-       "n": 1,
-       "x": 0.335,
-       "y": 0.911,
-       "label": "Play"
-      },
-      {
-       "n": 2,
-       "x": 0.691,
-       "y": 0.911,
-       "label": "Apply"
-      }
-     ]
-    },
-    {
-     "screen": "mixer_denoise.png",
-     "title": "Choose a noise type",
-     "text": "In Noise Reduction, pick what fits your clip: Light, Background, Hum, Vinyl or Heavy. A line under the buttons says what the choice removes.",
-     "markers": [
-      {
-       "n": 1,
-       "x": 0.637,
-       "y": 0.642,
-       "label": "Background"
-      },
-      {
-       "n": 2,
-       "x": 0.344,
-       "y": 0.738,
-       "label": "What it removes"
-      }
-     ]
-    },
-    {
-     "screen": "mixer_denoise.png",
-     "title": "Set the strength",
-     "text": "Move Intensity. Tap the play button to listen, then Apply. The switch at the top turns it off. Noise reduction is a Pro feature at export.",
-     "markers": [
-      {
-       "n": 1,
-       "x": 0.5,
-       "y": 0.83,
-       "label": "Intensity"
-      },
-      {
-       "n": 2,
-       "x": 0.335,
-       "y": 0.911,
-       "label": "Play"
-      },
-      {
-       "n": 3,
-       "x": 0.691,
-       "y": 0.911,
-       "label": "Apply"
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "slug": "audio-separator",
-   "title": "Remove vocals or split a song into parts",
-   "summary": "Use the Audio separator to take the vocals out of a song or split it into instruments.",
-   "steps": [
-    {
-     "screen": "mixer_gap_quick_actions.png",
-     "title": "Open Audio separator",
-     "text": "Select a clip and tap Audio separator. The purple gem means it is an AI tool that uses credits.",
-     "markers": [
-      {
-       "n": 1,
-       "x": 0.423,
-       "y": 0.932,
-       "label": "Audio separator"
-      }
-     ]
-    },
-    {
-     "screen": "mixer_ai_separator.png",
-     "title": "Remove the vocals",
-     "text": "Choose Vocals + music to get the song without vocals, and the vocals alone. The button shows the price in credits. Tap Remove vocals.",
-     "markers": [
-      {
-       "n": 1,
-       "x": 0.5,
-       "y": 0.666,
-       "label": "Vocals + music"
-      },
-      {
-       "n": 2,
-       "x": 0.5,
-       "y": 0.911,
-       "label": "Remove vocals"
-      }
-     ]
-    },
-    {
-     "screen": "mixer_ai_split_parts.png",
-     "title": "Split into instruments",
-     "text": "Choose 4 parts to get vocals, drums, bass and other. Tap Split into 4 parts. Your credits are shown at the top of the sheet.",
-     "markers": [
-      {
-       "n": 1,
-       "x": 0.5,
-       "y": 0.769,
-       "label": "4 parts"
-      },
-      {
-       "n": 2,
-       "x": 0.5,
-       "y": 0.911,
-       "label": "Split into 4 parts"
-      },
-      {
-       "n": 3,
-       "x": 0.787,
-       "y": 0.45,
-       "label": "Your credits"
-      }
-     ]
-    },
-    {
-     "screen": "store_mixer.png",
-     "title": "Work with the parts",
-     "text": "You get one file for each part. Here Vocals, Drums, Bass and Other are on their own tracks. Tap the mute button on a track to silence that part.",
-     "markers": [
-      {
-       "n": 1,
-       "x": 0.055,
-       "y": 0.23,
-       "label": "Mute"
-      },
-      {
-       "n": 2,
-       "x": 0.512,
-       "y": 0.223,
-       "label": "Vocals"
-      },
-      {
-       "n": 3,
-       "x": 0.511,
-       "y": 0.312,
-       "label": "Drums"
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "slug": "multi-select",
-   "title": "Change several clips at once",
-   "summary": "Select more than one clip and apply one tool to all of them.",
-   "steps": [
-    {
-     "screen": "mixer_gap_multi_select_timeline.png",
-     "title": "Turn on Multi-select",
-     "text": "Tap Multi-select under the tracks. It turns blue. Then tap each clip you want. Selected clips get a bright outline.",
-     "markers": [
-      {
-       "n": 1,
-       "x": 0.309,
-       "y": 0.455,
-       "label": "Multi-select"
-      },
-      {
-       "n": 2,
-       "x": 0.549,
-       "y": 0.251,
-       "label": "Clip 1"
-      },
-      {
-       "n": 3,
-       "x": 0.645,
-       "y": 0.34,
-       "label": "Clip 2"
-      }
-     ]
-    },
-    {
-     "screen": "mixer_gap_multi_select_timeline.png",
-     "title": "Open a tool",
-     "text": "Open Volume, Speed, Gain, Pan, Equalizer, Voice effects or an effect. Your change goes to all selected clips.",
-     "markers": [
-      {
-       "n": 1,
-       "x": 0.772,
-       "y": 0.932,
-       "label": "Volume"
-      },
-      {
-       "n": 2,
-       "x": 0.623,
-       "y": 0.932,
-       "label": "Effects"
-      }
-     ]
-    },
-    {
-     "screen": "mixer_gap_multi_select.png",
-     "title": "Check and finish",
-     "text": "The sheet says how many clips it applies to, here Applies to 2 clips. Make your change and tap Done. Deleting several clips at once asks you first.",
-     "markers": [
-      {
-       "n": 1,
-       "x": 0.197,
-       "y": 0.397,
-       "label": "Applies to 2 clips"
-      },
-      {
-       "n": 2,
-       "x": 0.5,
-       "y": 0.549,
-       "label": "Volume"
-      },
-      {
-       "n": 3,
-       "x": 0.58,
-       "y": 0.911,
-       "label": "Done"
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "slug": "settings",
-   "title": "Mixer settings",
-   "summary": "Set up the timeline, recording and screen the way you like.",
-   "steps": [
-    {
-     "screen": "mixer_core_clip.png",
-     "title": "Open Settings",
-     "text": "Tap the gear button at the top of the mixer.",
-     "markers": [
-      {
-       "n": 1,
-       "x": 0.648,
-       "y": 0.086,
-       "label": "Settings"
-      }
-     ]
-    },
-    {
-     "screen": "mixer_settings_panel.png",
-     "title": "Project",
-     "text": "Project Size shows how much space this project uses. Compress This Project makes the project smaller, but it opens more slowly.",
-     "markers": [
-      {
-       "n": 1,
-       "x": 0.46,
-       "y": 0.195,
-       "label": "Project Size"
-      },
-      {
-       "n": 2,
-       "x": 0.776,
-       "y": 0.285,
-       "label": "Compress This Project"
-      }
-     ]
-    },
-    {
-     "screen": "mixer_settings_panel.png",
-     "title": "Timeline",
-     "text": "Magnetic Snap lines clips up with nearby edges when you drag. Grid Lines shows lines on the timeline. Show Names shows file names on clips.",
-     "markers": [
-      {
-       "n": 1,
-       "x": 0.776,
-       "y": 0.438,
-       "label": "Magnetic Snap"
-      },
-      {
-       "n": 2,
-       "x": 0.776,
-       "y": 0.552,
-       "label": "Grid Lines"
-      },
-      {
-       "n": 3,
-       "x": 0.776,
-       "y": 0.667,
-       "label": "Show Names"
-      }
-     ]
-    },
-    {
-     "screen": "mixer_settings_panel_end.png",
-     "title": "Quick actions and screen",
-     "text": "Show Quick Actions shows the shortcut bar at a selected clip. Lock Orientation keeps the screen from turning. Track Size makes tracks Small, Medium or Big; the star means Pro.",
-     "markers": [
-      {
-       "n": 1,
-       "x": 0.776,
-       "y": 0.289,
-       "label": "Show Quick Actions"
-      },
-      {
-       "n": 2,
-       "x": 0.776,
-       "y": 0.73,
-       "label": "Lock Orientation"
-      },
-      {
-       "n": 3,
-       "x": 0.46,
-       "y": 0.863,
-       "label": "Track Size"
       }
      ]
     }
@@ -985,12 +544,16 @@
   {
    "slug": "export",
    "title": "Save your mix as an audio file",
-   "summary": "Export the finished mix and choose its quality and format.",
+   "summary": "Export the finished mix as one audio file.",
+   "goal": "You will turn your mix into one audio file you can keep and share.",
+   "needs": "free",
+   "needs_note": "Free. The High quality and a mix that uses Pro tools need Pro to export.",
+   "result": "A result page opens with Save and Share. The audio file is also kept in your Library.",
    "steps": [
     {
      "screen": "mixer_gap_quick_actions.png",
      "title": "Tap Export",
-     "text": "When your mix is ready, tap the blue Export button at the top.",
+     "text": "When your mix sounds right, tap the blue Export button at the top. The Save page opens.",
      "markers": [
       {
        "n": 1,
@@ -1002,48 +565,37 @@
     },
     {
      "screen": "mixer_gap_export_screen.png",
-     "title": "Name and quality",
-     "text": "Type a name. Then pick a quality: Compact, Standard or High. Each one shows its format and file size. High has a gold star: it needs Pro.",
+     "title": "Type a name",
+     "text": "Tap the Name box and type a name for your file.",
      "markers": [
       {
        "n": 1,
        "x": 0.5,
        "y": 0.284,
        "label": "Name"
-      },
-      {
-       "n": 2,
-       "x": 0.5,
-       "y": 0.419,
-       "label": "Standard"
-      },
-      {
-       "n": 3,
-       "x": 0.812,
-       "y": 0.419,
-       "label": "High"
       }
      ]
     },
     {
      "screen": "mixer_gap_export_screen.png",
-     "title": "More settings",
-     "text": "If you want, change Output Format, Channel, Bitrate, Sample Rate or Encoding Quality. Then tap Save.",
+     "title": "Choose a quality",
+     "text": "Tap Compact, Standard or High. Each card shows its format and file size. High has a gold star: it needs Pro.",
      "markers": [
       {
        "n": 1,
        "x": 0.5,
-       "y": 0.555,
-       "label": "Output Format"
-      },
+       "y": 0.419,
+       "label": "Standard"
+      }
+     ]
+    },
+    {
+     "screen": "mixer_gap_export_screen.png",
+     "title": "Tap Save",
+     "text": "Tap Save. You can leave More settings (Output Format, Channel, Bitrate and others) as they are.",
+     "markers": [
       {
-       "n": 2,
-       "x": 0.5,
-       "y": 0.683,
-       "label": "Bitrate"
-      },
-      {
-       "n": 3,
+       "n": 1,
        "x": 0.5,
        "y": 0.911,
        "label": "Save"
@@ -1051,45 +603,20 @@
      ]
     },
     {
-     "screen": "mixer_gap_export_bitrate.png",
-     "title": "Bitrate",
-     "text": "Tap a bitrate to choose it. A tick marks the current one. Options with a gold star need Pro.",
-     "markers": [
-      {
-       "n": 1,
-       "x": 0.176,
-       "y": 0.369,
-       "label": "Current"
-      },
-      {
-       "n": 2,
-       "x": 0.2,
-       "y": 0.554,
-       "label": "Pro option"
-      }
-     ]
-    },
-    {
      "screen": "mixer_gap_export_premium.png",
      "title": "If you used Pro tools",
-     "text": "If your mix uses Pro features, a message lists them, for example Audio Effects and Equalizer. Tap Upgrade to Pro to export with them, or Close to go back.",
+     "text": "This message shows only if your mix uses Pro features, and lists them. Tap Upgrade to Pro to export, or Close to go back.",
      "markers": [
       {
        "n": 1,
-       "x": 0.337,
-       "y": 0.519,
-       "label": "Used features"
-      },
-      {
-       "n": 2,
-       "x": 0.5,
-       "y": 0.594,
+       "x": 0.499,
+       "y": 0.595,
        "label": "Upgrade to Pro"
       },
       {
-       "n": 3,
-       "x": 0.5,
-       "y": 0.663,
+       "n": 2,
+       "x": 0.499,
+       "y": 0.664,
        "label": "Close"
       }
      ]
@@ -1097,33 +624,963 @@
     {
      "screen": "mixer_processing_overlay.png",
      "title": "Wait for the export",
-     "text": "A circle shows the progress while the app exports your audio. Tap Cancel to stop.",
+     "text": "A circle shows the progress. Wait until it ends. Tap Cancel only if you want to stop the export.",
      "markers": [
       {
        "n": 1,
-       "x": 0.5,
+       "x": 0.499,
        "y": 0.586,
        "label": "Cancel"
       }
      ]
     }
    ]
+  },
+  {
+   "slug": "multi-select",
+   "title": "Change several clips at once",
+   "summary": "Select more than one clip and change them all with one tool.",
+   "goal": "You will select two clips and set the volume of both in one go.",
+   "needs": "free",
+   "result": "All selected clips have the same change.",
+   "steps": [
+    {
+     "screen": "mixer_gap_waveform.png",
+     "title": "Tap Multi-select",
+     "text": "In your mix, tap Multi-select under the tracks. It turns blue.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.307,
+       "y": 0.456,
+       "label": "Multi-select"
+      }
+     ]
+    },
+    {
+     "screen": "mixer_gap_multi_select_timeline.png",
+     "title": "Tap each clip",
+     "text": "Tap every clip you want to change. Each selected clip gets a bright outline.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.645,
+       "y": 0.34,
+       "label": "Clip"
+      }
+     ]
+    },
+    {
+     "screen": "mixer_gap_multi_select_timeline.png",
+     "title": "Tap a tool",
+     "text": "Tap Volume. Speed, Gain, Pan, Equalizer, VoiceFX and Effects also work on several clips.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.771,
+       "y": 0.932,
+       "label": "Volume"
+      }
+     ]
+    },
+    {
+     "screen": "mixer_gap_multi_select.png",
+     "title": "Make the change",
+     "text": "The sheet says Applies to 2 clips. Drag the Volume slider: all selected clips change together.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.499,
+       "y": 0.549,
+       "label": "Volume"
+      }
+     ]
+    },
+    {
+     "screen": "mixer_gap_multi_select.png",
+     "title": "Tap Done",
+     "text": "Tap Done. To go back to one clip at a time, tap Multi-select again.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.579,
+       "y": 0.911,
+       "label": "Done"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "slug": "effects-equalizer",
+   "title": "Add an effect to a clip",
+   "summary": "Add echo, reverb or another effect to a clip.",
+   "goal": "You will put an Echo effect on a clip and hear it.",
+   "needs": "pro",
+   "needs_note": "Free to try. Pro is needed to export a mix that uses effects.",
+   "result": "The clip plays with Echo. The Effects button is blue while a clip has an effect.",
+   "steps": [
+    {
+     "screen": "mixer_gap_quick_actions.png",
+     "title": "Tap Effects",
+     "text": "In your mix, tap a clip to select it. Then tap Effects in the tools row. The gold star means Pro.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.621,
+       "y": 0.932,
+       "label": "Effects"
+      }
+     ]
+    },
+    {
+     "screen": "mixer_effects_list.png",
+     "title": "Tap Echo",
+     "text": "The list shows nine effects. Tap Echo to open its settings. A tick marks an effect that is on.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.187,
+       "y": 0.686,
+       "label": "Echo"
+      }
+     ]
+    },
+    {
+     "screen": "mixer_effect_echo.png",
+     "title": "Tap a preset",
+     "text": "Tap a ready-made setting: Slapback, Room or Canyon. Or drag Delay and Decay to make your own.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.371,
+       "y": 0.568,
+       "label": "Room"
+      }
+     ]
+    },
+    {
+     "screen": "mixer_effect_echo.png",
+     "title": "Tap play",
+     "text": "Tap the white play button to hear the clip with the effect.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.333,
+       "y": 0.911,
+       "label": "Play"
+      }
+     ]
+    },
+    {
+     "screen": "mixer_effect_echo.png",
+     "title": "Tap Apply",
+     "text": "Tap Apply to keep the effect. The switch at the top right turns Echo off again.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.691,
+       "y": 0.911,
+       "label": "Apply"
+      }
+     ]
+    },
+    {
+     "screen": "mixer_effect_echo.png",
+     "title": "Tap the back arrow",
+     "text": "Tap the arrow next to the name to go back to the list. There you can add one more effect.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.067,
+       "y": 0.452,
+       "label": "Back"
+      }
+     ]
+    },
+    {
+     "screen": "mixer_effects_list.png",
+     "title": "Tap Done",
+     "text": "Echo now has a tick. Tap Done to close the list and go back to your mix.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.579,
+       "y": 0.911,
+       "label": "Done"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "slug": "equalizer",
+   "title": "Shape the tone with the Equalizer",
+   "summary": "Make the low, middle or high sounds of a clip louder or quieter.",
+   "goal": "You will pick a ready-made tone for a clip and adjust it.",
+   "needs": "pro",
+   "needs_note": "Free to try. Pro is needed to export a mix that uses the Equalizer.",
+   "result": "The clip plays with the new tone. The Equalizer button is blue while it is used on the clip.",
+   "steps": [
+    {
+     "screen": "mixer_gap_quick_actions.png",
+     "title": "Open Equalizer",
+     "text": "In your mix, tap a clip to select it. Swipe the tools row at the bottom to the left and tap Equalizer.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.968,
+       "y": 0.945,
+       "label": "More tools"
+      }
+     ]
+    },
+    {
+     "screen": "mixer_equalizer.png",
+     "title": "Tap a preset",
+     "text": "Tap a ready-made setting like Pop, Rock or Bass. The sliders below move to match it.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.427,
+       "y": 0.567,
+       "label": "Rock"
+      }
+     ]
+    },
+    {
+     "screen": "mixer_equalizer.png",
+     "title": "Drag a band",
+     "text": "Each slider is one band. Low sounds are on the left, high sounds on the right. Drag one up for louder, down for quieter.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.107,
+       "y": 0.707,
+       "label": "Band"
+      }
+     ]
+    },
+    {
+     "screen": "mixer_equalizer.png",
+     "title": "Tap play",
+     "text": "Tap the white play button to hear the change.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.333,
+       "y": 0.911,
+       "label": "Play"
+      }
+     ]
+    },
+    {
+     "screen": "mixer_equalizer.png",
+     "title": "Tap Apply",
+     "text": "Tap Apply to keep it. The switch next to the name turns the Equalizer off again.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.691,
+       "y": 0.911,
+       "label": "Apply"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "slug": "voice-effects-noise",
+   "title": "Change how a voice sounds",
+   "summary": "Give a recorded voice a new sound, like Robot or Chipmunk.",
+   "goal": "You will turn a voice clip into a different voice.",
+   "needs": "pro",
+   "needs_note": "Free to try. Pro is needed to export a mix that uses voice effects.",
+   "result": "The clip plays with the voice you picked. Choose None to get the normal voice back.",
+   "steps": [
+    {
+     "screen": "mixer_gap_quick_actions.png",
+     "title": "Open VoiceFX",
+     "text": "In your mix, tap a clip to select it. Swipe the tools row at the bottom to the left and tap VoiceFX. The sheet is called Voice effects.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.968,
+       "y": 0.945,
+       "label": "More tools"
+      }
+     ]
+    },
+    {
+     "screen": "mixer_voice_fx.png",
+     "title": "Tap a voice",
+     "text": "Tap a voice, for example Robot, Deep or Chipmunk. The chosen one gets a blue outline. None is the normal voice.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.851,
+       "y": 0.452,
+       "label": "Robot"
+      }
+     ]
+    },
+    {
+     "screen": "mixer_voice_fx.png",
+     "title": "Tap play",
+     "text": "Tap the white play button to hear the new voice. Try another voice if you like.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.333,
+       "y": 0.911,
+       "label": "Play"
+      }
+     ]
+    },
+    {
+     "screen": "mixer_voice_fx.png",
+     "title": "Tap Apply",
+     "text": "Tap Apply to keep the voice on the clip.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.691,
+       "y": 0.911,
+       "label": "Apply"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "slug": "noise-reduction",
+   "title": "Reduce background noise",
+   "summary": "Clean hiss, hum or room noise from a clip.",
+   "goal": "You will make a noisy recording sound cleaner.",
+   "needs": "pro",
+   "needs_note": "Free to try. Pro is needed to export a mix that uses it.",
+   "result": "The clip plays with less noise. The switch next to the name turns the cleaning off again.",
+   "steps": [
+    {
+     "screen": "mixer_gap_quick_actions.png",
+     "title": "Open Denoise",
+     "text": "In your mix, tap a clip to select it. Swipe the tools row at the bottom to the left and tap Denoise. The sheet is called Noise Reduction.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.968,
+       "y": 0.945,
+       "label": "More tools"
+      }
+     ]
+    },
+    {
+     "screen": "mixer_denoise.png",
+     "title": "Tap a noise type",
+     "text": "Tap what fits your clip: Light, Background, Hum, Vinyl or Heavy. The line under the buttons says what it removes.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.637,
+       "y": 0.642,
+       "label": "Background"
+      }
+     ]
+    },
+    {
+     "screen": "mixer_denoise.png",
+     "title": "Drag Intensity",
+     "text": "Drag Intensity right to remove more noise, left to remove less.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.501,
+       "y": 0.83,
+       "label": "Intensity"
+      }
+     ]
+    },
+    {
+     "screen": "mixer_denoise.png",
+     "title": "Tap play",
+     "text": "Tap the white play button and listen. If the voice sounds strange, lower Intensity.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.333,
+       "y": 0.911,
+       "label": "Play"
+      }
+     ]
+    },
+    {
+     "screen": "mixer_denoise.png",
+     "title": "Tap Apply",
+     "text": "Tap Apply to keep the cleaner sound on the clip.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.691,
+       "y": 0.911,
+       "label": "Apply"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "slug": "pan",
+   "title": "Move a sound left or right",
+   "summary": "Put a clip more in the left or the right ear.",
+   "goal": "You will place a clip to the left or right, as you hear it in headphones.",
+   "needs": "pro",
+   "needs_note": "Free to try. Pro is needed to export a mix that uses Pan.",
+   "result": "The clip sounds from the side you chose.",
+   "steps": [
+    {
+     "screen": "mixer_gap_quick_actions.png",
+     "title": "Open Pan",
+     "text": "In your mix, tap a clip to select it. Swipe the tools row at the bottom to the left and tap Pan.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.968,
+       "y": 0.945,
+       "label": "More tools"
+      }
+     ]
+    },
+    {
+     "screen": "mixer_pan.png",
+     "title": "Drag Pan",
+     "text": "Drag the Pan slider toward L for the left ear or toward R for the right ear.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.403,
+       "y": 0.493,
+       "label": "Pan"
+      }
+     ]
+    },
+    {
+     "screen": "mixer_pan.png",
+     "title": "Turn on Auto Pan",
+     "text": "This is optional. Tap the Auto Pan switch to make the sound move between left and right by itself.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.853,
+       "y": 0.624,
+       "label": "Auto Pan"
+      }
+     ]
+    },
+    {
+     "screen": "mixer_pan.png",
+     "title": "Tap play",
+     "text": "Tap the white play button to listen. Headphones make the left and right easy to hear.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.333,
+       "y": 0.911,
+       "label": "Play"
+      }
+     ]
+    },
+    {
+     "screen": "mixer_pan.png",
+     "title": "Tap Apply",
+     "text": "Tap Apply to keep it. Reset puts the sound back in the middle.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.691,
+       "y": 0.911,
+       "label": "Apply"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "slug": "gain",
+   "title": "Boost a quiet recording",
+   "summary": "Use Gain to lift a recording that is too quiet, or lower one that is too loud.",
+   "goal": "You will make a quiet clip louder before any effects are added.",
+   "needs": "pro",
+   "needs_note": "Free to try. Pro is needed to export a mix that uses Gain.",
+   "result": "The recording itself is louder or quieter. Use Volume for how loud it plays in the mix.",
+   "steps": [
+    {
+     "screen": "mixer_gap_quick_actions.png",
+     "title": "Open Gain",
+     "text": "In your mix, tap a clip to select it. Swipe the tools row at the bottom to the left and tap Gain.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.968,
+       "y": 0.945,
+       "label": "More tools"
+      }
+     ]
+    },
+    {
+     "screen": "mixer_gain.png",
+     "title": "Drag Gain",
+     "text": "Drag the Gain slider right to boost the recording, left to lower it. The Level line says the result in words.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.571,
+       "y": 0.761,
+       "label": "Gain"
+      }
+     ]
+    },
+    {
+     "screen": "mixer_gain.png",
+     "title": "Tap play",
+     "text": "Tap the white play button to hear the clip at the new level.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.333,
+       "y": 0.911,
+       "label": "Play"
+      }
+     ]
+    },
+    {
+     "screen": "mixer_gain.png",
+     "title": "Tap Apply",
+     "text": "Tap Apply to keep it. The switch next to the name turns Gain off again.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.691,
+       "y": 0.911,
+       "label": "Apply"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "slug": "audio-separator",
+   "title": "Remove vocals or split a song",
+   "summary": "Take the vocals out of a song, or split it into vocals, drums, bass and the rest.",
+   "goal": "You will split a song into separate parts and add them to your mix.",
+   "needs": "credits",
+   "needs_note": "Uses credits; the price shows on the button. More than two tracks need Pro.",
+   "result": "The parts you added are clips in your mix. You can mute, cut or change each one on its own.",
+   "steps": [
+    {
+     "screen": "mixer_gap_quick_actions.png",
+     "title": "Tap Audio separator",
+     "text": "In your mix, tap the song clip to select it. Then tap Audio separator. The purple gem means it uses credits.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.421,
+       "y": 0.932,
+       "label": "Audio separator"
+      }
+     ]
+    },
+    {
+     "screen": "mixer_ai_split_parts.png",
+     "title": "Choose what you get",
+     "text": "Vocals + music is chosen first: the song without vocals, and the vocals alone. For instruments, tap 4 parts.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.5,
+       "y": 0.77,
+       "label": "4 parts"
+      }
+     ]
+    },
+    {
+     "screen": "mixer_ai_split_parts.png",
+     "title": "Tap the blue button",
+     "text": "The button says what it will do and shows the price in credits. Tap it. You can close the sheet while it works.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.5,
+       "y": 0.911,
+       "label": "Split into 4 parts"
+      }
+     ]
+    },
+    {
+     "screen": "store_mixer.png",
+     "title": "Add and mute the parts",
+     "text": "When it is ready, add the parts you want from the Add to project list. On a track, tap the crossed speaker to silence it.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.056,
+       "y": 0.229,
+       "label": "Mute"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "slug": "speech-to-text",
+   "title": "Turn speech into text",
+   "summary": "Get the words spoken in a clip as text you can copy.",
+   "goal": "You will get the text of what is said in a recording.",
+   "needs": "credits",
+   "needs_note": "Uses credits; the price shows on the button.",
+   "result": "The text of the recording is on screen, ready to copy. Past texts are under History.",
+   "steps": [
+    {
+     "screen": "mixer_gap_quick_actions.png",
+     "title": "Open Speech to Text",
+     "text": "In your mix, tap a clip to select it. Swipe the tools row at the bottom to the left and tap Speech to Text. The purple gem means it uses credits.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.968,
+       "y": 0.945,
+       "label": "More tools"
+      }
+     ]
+    },
+    {
+     "screen": "mixer_ai_stt.png",
+     "title": "Check the language",
+     "text": "Languages is on Auto-detect: the app finds the language itself. To choose it yourself, tap Languages.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.499,
+       "y": 0.531,
+       "label": "Languages"
+      }
+     ]
+    },
+    {
+     "screen": "mixer_ai_stt.png",
+     "title": "Tap Transcribe",
+     "text": "Tap Transcribe. The price in credits shows on the button. When the text is ready, tap Copy to copy it.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.619,
+       "y": 0.669,
+       "label": "Transcribe"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "slug": "metronome",
+   "title": "Play with a metronome",
+   "summary": "Turn on a steady click and set how fast it is.",
+   "goal": "You will hear a steady click at the tempo you choose.",
+   "needs": "free",
+   "result": "The metronome clicks at your tempo. Its button is blue while it is on. Tap it again to turn it off.",
+   "steps": [
+    {
+     "screen": "mixer_core_clip.png",
+     "title": "Tap the metronome",
+     "text": "In your mix, tap the metronome button at the top, left of the gear. It turns the click on.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.525,
+       "y": 0.086,
+       "label": "Metronome"
+      }
+     ]
+    },
+    {
+     "screen": "mixer_chrome_selected.png",
+     "title": "Hold the metronome",
+     "text": "The button is blue while the click is on. To change the tempo, press and hold the button.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.525,
+       "y": 0.086,
+       "label": "Metronome"
+      }
+     ]
+    },
+    {
+     "screen": "mixer_metronome_dialog.png",
+     "title": "Set the BPM",
+     "text": "BPM is beats per minute: a bigger number is faster. Tap + or −, or drag the slider.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.733,
+       "y": 0.405,
+       "label": "+"
+      }
+     ]
+    },
+    {
+     "screen": "mixer_metronome_dialog.png",
+     "title": "Set Beats per bar",
+     "text": "Tap + or − next to Beats per bar to set how many clicks make one bar.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.787,
+       "y": 0.585,
+       "label": "Beats per bar +"
+      }
+     ]
+    },
+    {
+     "screen": "mixer_metronome_dialog.png",
+     "title": "Tap Done",
+     "text": "Tap Done to keep the tempo.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.685,
+       "y": 0.676,
+       "label": "Done"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "slug": "beats",
+   "title": "Mark the beats of a clip",
+   "summary": "Let the app find the beats in a clip and mark them, so other clips line up with them.",
+   "goal": "You will get beat marks on a clip that other clips snap to.",
+   "needs": "pro",
+   "needs_note": "Free to try. Pro is needed to export a mix that uses Beats.",
+   "result": "Small dots on the clip mark its beats. When you drag another clip, its edges snap to them.",
+   "steps": [
+    {
+     "screen": "mixer_gap_quick_actions.png",
+     "title": "Open Beats",
+     "text": "In your mix, tap a clip to select it. Swipe the tools row at the bottom to the left and tap Beats.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.968,
+       "y": 0.945,
+       "label": "More tools"
+      }
+     ]
+    },
+    {
+     "screen": "mixer_auto_beats.png",
+     "title": "Find the beats",
+     "text": "Tap the blue button. It says Detect Beats the first time and Re-detect Beats after that. The line at the top counts the beats.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.68,
+       "y": 0.911,
+       "label": "Re-detect Beats"
+      }
+     ]
+    },
+    {
+     "screen": "mixer_auto_beats.png",
+     "title": "Drag Sensitivity",
+     "text": "If the beats look wrong, drag Sensitivity to Low, Medium or High. Then tap Re-detect Beats again.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.499,
+       "y": 0.627,
+       "label": "Sensitivity"
+      }
+     ]
+    },
+    {
+     "screen": "mixer_auto_beats.png",
+     "title": "Choose Show every",
+     "text": "Tap 1 to mark every beat. Tap 2nd, 4th or 8th to mark fewer of them.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.368,
+       "y": 0.755,
+       "label": "4th"
+      }
+     ]
+    },
+    {
+     "screen": "mixer_auto_beats.png",
+     "title": "Close the sheet",
+     "text": "Tap the round × to close. The beat marks stay on the clip.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.92,
+       "y": 0.367,
+       "label": "Close"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "slug": "quick-actions",
+   "title": "Choose your clip shortcuts",
+   "summary": "Pick which tools show on the small bar under a selected clip.",
+   "goal": "You will put your most used tools on the small shortcut bar.",
+   "needs": "free",
+   "result": "The small bar under a selected clip shows the tools you picked.",
+   "steps": [
+    {
+     "screen": "mixer_gap_waveform.png",
+     "title": "Tap a clip",
+     "text": "In your mix, tap a clip to select it. A small bar with shortcuts appears under it.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.733,
+       "y": 0.251,
+       "label": "Clip"
+      }
+     ]
+    },
+    {
+     "screen": "mixer_gap_quick_actions.png",
+     "title": "Tap the sliders icon",
+     "text": "Tap the last icon on the small bar, the one with sliders. Customize Quick Actions opens.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.843,
+       "y": 0.319,
+       "label": "Customize"
+      }
+     ]
+    },
+    {
+     "screen": "mixer_quick_actions_customize.png",
+     "title": "Tap the tools you want",
+     "text": "Tap a tool to add it, tap it again to take it off. You can select up to 5. The counter at the top shows how many.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.149,
+       "y": 0.65,
+       "label": "Volume"
+      }
+     ]
+    },
+    {
+     "screen": "mixer_quick_actions_customize.png",
+     "title": "Tap Done",
+     "text": "Tap Done. The small bar now shows your tools.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.499,
+       "y": 0.911,
+       "label": "Done"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "slug": "settings",
+   "title": "Change mixer settings",
+   "summary": "Set up the timeline, recording and track size the way you like.",
+   "goal": "You will open the mixer settings and change the ones that matter most.",
+   "needs": "free",
+   "needs_note": "Free. Changing the Track Size needs Pro.",
+   "result": "The mixer works your way. The settings stay until you change them again.",
+   "steps": [
+    {
+     "screen": "mixer_core_clip.png",
+     "title": "Tap the gear",
+     "text": "In your mix, tap the gear button at the top. The Settings panel opens.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.648,
+       "y": 0.086,
+       "label": "Settings"
+      }
+     ]
+    },
+    {
+     "screen": "mixer_settings_panel.png",
+     "title": "Switch Magnetic Snap",
+     "text": "With Magnetic Snap on, a clip you drag lines up with the edges of nearby clips. Tap the switch to change it.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.776,
+       "y": 0.437,
+       "label": "Magnetic Snap"
+      }
+     ]
+    },
+    {
+     "screen": "mixer_settings_panel.png",
+     "title": "Switch Grid Lines",
+     "text": "Tap the Grid Lines switch to show vertical lines on the timeline.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.776,
+       "y": 0.552,
+       "label": "Grid Lines"
+      }
+     ]
+    },
+    {
+     "screen": "mixer_settings_panel_end.png",
+     "title": "Switch Play while recording",
+     "text": "Scroll down. With this on you hear your mix while you record. Use headphones, or the speakers get into the recording.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.776,
+       "y": 0.43,
+       "label": "Play while recording"
+      }
+     ]
+    },
+    {
+     "screen": "mixer_settings_panel_end.png",
+     "title": "Choose a Track Size",
+     "text": "Tap Small, Medium or Big to change how tall the tracks are. The gold star means Pro.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.459,
+       "y": 0.863,
+       "label": "Medium"
+      }
+     ]
+    },
+    {
+     "screen": "mixer_settings_panel_end.png",
+     "title": "Close Settings",
+     "text": "Tap the round × at the top to go back to your mix.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.84,
+       "y": 0.091,
+       "label": "Close"
+      }
+     ]
+    }
+   ]
   }
- ],
- "unsure": [
-  "Sound library screenshots are empty states: mixer_sounds_trending.png shows 'Couldn't load sounds. Check your connection.' with Retry, and mixer_sounds_library.png shows 'No results'. No golden shows a sound row with its play and + buttons, so those steps have no marker on a real sound.",
-  "In mixer_sounds_library.png the active tab is scrolled almost out of view (only a white edge shows); I assumed it is Library from the file name and the guide.",
-  "The tools row in the screenshots only shows Split, Cut, Audio separator, Effects, Volume and a cut-off 'Text t…'. The row names for Speed, Pan, Gain, Equalizer, Loop, Voice effects and Noise Reduction are not visible; I used the sheet titles (Change speed, Pan, Gain, Equalizer, Loop / Repeat, Voice effects, Noise Reduction) and did not say where in the row they are.",
-  "Quick actions bar on a selected clip (mixer_gap_quick_actions.png): icons have no labels. I marked only the bin as Delete. The other icons (split, copy, sliders) are not described.",
-  "Track header icons have no labels. I described only the crossed speaker as mute (store_mixer.png). Headphones (probably solo), lock and the two |< >| buttons are not covered.",
-  "store_mixer.png is used as the result of 'Split into 4 parts' (tracks Vocals, Drums, Bass, Other). The guide does not state that the parts are placed on separate tracks automatically; the step only says what the screenshot shows. That screenshot also has a Voiceover clip not related to the step.",
-  "Credit prices on the Audio separator sheet (3 / 4 / 5) are visible in the screenshots but I did not write them in the text, in case they change. The 6 parts option is cut off in both screenshots and is not covered.",
-  "Old guide says 'Equalizer (5-band)'; mixer_equalizer.png shows 9 bands (65 Hz to 16.7k). I did not state a band count.",
-  "Old guide calls the tools 'Denoise' and 'Voice FX'; the new-look sheets are titled 'Noise Reduction' and 'Voice effects'. I used the sheet titles.",
-  "mixer_core_clip.png shows an 'Ad +1' chip next to Add track that the guide does not explain; not covered. Guide says a third track needs Pro; stated that way.",
-  "mixer_chrome_selected.png (metronome on, blue) has no timeline in the picture, only the top bar and tools row.",
-  "Fade Out is cut off at the bottom of mixer_volume.png, so only Fade In has a marker.",
-  "Export file formats: old guide says MP3, WAV, FLAC; the screenshot shows MP3 and AAC on the quality cards. I did not list formats in the text.",
-  "Merge, Reverse, Duplicate, Auto Beats, Text to Speech / Voiceover, Speech to Text, Music and Sound effect generators are in the guide but have no usable mixer screenshot with a labelled control (or were out of the chosen set), so they have no tutorial here."
  ]
 }

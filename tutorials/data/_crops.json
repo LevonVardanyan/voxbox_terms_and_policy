@@ -11,25 +11,7 @@
 750,
 1624
 ],
-"mixer_gap_audio_chooser_videos.png": [
-0.0,
-1.0,
-750,
-1624
-],
 "mixer_gap_waveform.png": [
-0.0,
-1.0,
-750,
-1624
-],
-"mixer_gap_example_card.png": [
-0.0,
-1.0,
-750,
-1624
-],
-"mixer_core_recording.png": [
 0.0,
 1.0,
 750,
@@ -41,23 +23,17 @@
 750,
 1624
 ],
-"mixer_settings_panel_end.png": [
+"mixer_core_recording.png": [
 0.0,
 1.0,
 750,
 1624
 ],
-"mixer_chrome_selected.png": [
+"mixer_core_clip.png": [
 0.0,
 1.0,
 750,
 1624
-],
-"mixer_metronome_dialog.png": [
-0.2574,
-0.7549,
-750,
-808
 ],
 "mixer_gap_quick_actions.png": [
 0.0,
@@ -77,17 +53,11 @@
 750,
 1108
 ],
-"mixer_pan.png": [
-0.2796,
-0.9606,
+"mixer_value_input.png": [
+0.3368,
+0.6755,
 750,
-1106
-],
-"mixer_gain.png": [
-0.5209,
-0.9606,
-750,
-714
+550
 ],
 "mixer_gap_speed_preview.png": [
 0.0,
@@ -101,6 +71,36 @@
 750,
 768
 ],
+"mixer_gap_export_screen.png": [
+0.0,
+1.0,
+750,
+1624
+],
+"mixer_gap_export_premium.png": [
+0.0,
+1.0,
+750,
+1624
+],
+"mixer_processing_overlay.png": [
+0.3405,
+0.6595,
+750,
+518
+],
+"mixer_gap_multi_select_timeline.png": [
+0.0,
+1.0,
+750,
+1624
+],
+"mixer_gap_multi_select.png": [
+0.0,
+1.0,
+750,
+1624
+],
 "mixer_effects_list.png": [
 0.3781,
 0.9606,
@@ -108,12 +108,6 @@
 946
 ],
 "mixer_effect_echo.png": [
-0.3781,
-0.9606,
-750,
-946
-],
-"mixer_effect_reverb.png": [
 0.3781,
 0.9606,
 750,
@@ -137,11 +131,17 @@
 750,
 726
 ],
-"mixer_ai_separator.png": [
-0.3781,
+"mixer_pan.png": [
+0.2796,
 0.9606,
 750,
-946
+1106
+],
+"mixer_gain.png": [
+0.5209,
+0.9606,
+750,
+714
 ],
 "mixer_ai_split_parts.png": [
 0.3781,
@@ -155,23 +155,35 @@
 750,
 1624
 ],
-"mixer_gap_multi_select_timeline.png": [
+"mixer_ai_stt.png": [
+0.2746,
+0.7377,
+750,
+752
+],
+"mixer_chrome_selected.png": [
 0.0,
 1.0,
 750,
 1624
 ],
-"mixer_gap_multi_select.png": [
-0.0,
-1.0,
+"mixer_metronome_dialog.png": [
+0.2574,
+0.7549,
 750,
-1624
+808
 ],
-"mixer_core_clip.png": [
-0.0,
-1.0,
+"mixer_auto_beats.png": [
+0.2956,
+0.9606,
 750,
-1624
+1080
+],
+"mixer_quick_actions_customize.png": [
+0.3916,
+0.9606,
+750,
+924
 ],
 "mixer_settings_panel.png": [
 0.0,
@@ -179,29 +191,11 @@
 750,
 1624
 ],
-"mixer_gap_export_screen.png": [
+"mixer_settings_panel_end.png": [
 0.0,
 1.0,
 750,
 1624
-],
-"mixer_gap_export_bitrate.png": [
-0.0,
-1.0,
-750,
-1624
-],
-"mixer_gap_export_premium.png": [
-0.0,
-1.0,
-750,
-1624
-],
-"mixer_processing_overlay.png": [
-0.3405,
-0.6595,
-750,
-518
 ],
 "store_video_editor.png": [
 0.0,
@@ -227,137 +221,17 @@
 750,
 793
 ],
-"ve_all_tools_clip.png": [
-0.0,
-1.0,
-750,
-1624
-],
 "ve_all_tools_audio.png": [
 0.0,
 1.0,
 750,
 1624
 ],
-"ve_ai_voice.png": [
-0.3596,
-0.9606,
-750,
-976
-],
 "vv_text_style.png": [
 0.3621,
 0.9655,
 750,
 980
-],
-"ve_chrome.png": [
-0.0,
-1.0,
-750,
-1624
-],
-"store_captions.png": [
-0.1749,
-0.9538,
-750,
-1265
-],
-"vf_captions_edit.png": [
-0.3424,
-0.9027,
-750,
-910
-],
-"vf_bar_caption.png": [
-0.8695,
-0.9594,
-750,
-146
-],
-"vv_stickers.png": [
-0.4323,
-0.9643,
-750,
-864
-],
-"vv_shape_add.png": [
-0.7365,
-0.9557,
-750,
-356
-],
-"ve_clip_tools.png": [
-0.0,
-1.0,
-750,
-1624
-],
-"vv_speed.png": [
-0.5209,
-0.9501,
-750,
-697
-],
-"vv_animation_presets.png": [
-0.3793,
-0.9409,
-750,
-912
-],
-"vv_transition_presets.png": [
-0.3553,
-0.9458,
-750,
-959
-],
-"vv_filters_set.png": [
-0.6047,
-0.9557,
-750,
-570
-],
-"vv_adjust.png": [
-0.5382,
-0.9655,
-750,
-694
-],
-"vv_ratio.png": [
-0.7081,
-0.9526,
-750,
-397
-],
-"vv_background_color.png": [
-0.5961,
-0.9606,
-750,
-592
-],
-"vv_background_blur.png": [
-0.6022,
-0.9557,
-750,
-574
-],
-"collage_flow_1_browser.png": [
-0.0,
-1.0,
-750,
-1624
-],
-"collage_flow_2_preview.png": [
-0.0,
-1.0,
-750,
-1624
-],
-"collage_panel_sound.png": [
-0.4988,
-0.9532,
-750,
-738
 ],
 "vf_export_settings.png": [
 0.0,
@@ -376,6 +250,126 @@
 1.0,
 750,
 1624
+],
+"ve_clip_tools.png": [
+0.0,
+1.0,
+750,
+1624
+],
+"vv_speed.png": [
+0.5209,
+0.9501,
+750,
+697
+],
+"store_captions.png": [
+0.1749,
+0.9538,
+750,
+1265
+],
+"vf_captions_edit.png": [
+0.3424,
+0.9027,
+750,
+910
+],
+"vv_stickers.png": [
+0.4323,
+0.9643,
+750,
+864
+],
+"vv_shape_add.png": [
+0.7365,
+0.9557,
+750,
+356
+],
+"vv_shape_edit.png": [
+0.4581,
+0.8202,
+750,
+588
+],
+"ve_all_tools_clip.png": [
+0.0,
+1.0,
+750,
+1624
+],
+"vv_filters_set.png": [
+0.6047,
+0.9557,
+750,
+570
+],
+"vv_adjust.png": [
+0.5382,
+0.9655,
+750,
+694
+],
+"vv_animation_presets.png": [
+0.3793,
+0.9409,
+750,
+912
+],
+"vv_transition_presets.png": [
+0.3553,
+0.9458,
+750,
+959
+],
+"vv_ratio.png": [
+0.7081,
+0.9526,
+750,
+397
+],
+"vv_background_color.png": [
+0.5961,
+0.9606,
+750,
+592
+],
+"ve_ai_voice.png": [
+0.3596,
+0.9606,
+750,
+976
+],
+"ve_ai_clean_noise.png": [
+0.67,
+0.9606,
+750,
+472
+],
+"collage_flow_1_browser.png": [
+0.0,
+1.0,
+750,
+1624
+],
+"collage_flow_2_preview.png": [
+0.0,
+1.0,
+750,
+1624
+],
+"collage_panel_frame_space.png": [
+0.5727,
+0.9507,
+750,
+614
+],
+"collage_panel_sound.png": [
+0.4988,
+0.9532,
+750,
+738
 ],
 "drum_pad_empty.png": [
 0.0,
@@ -407,6 +401,12 @@
 750,
 1624
 ],
+"drum_gap_chooser_device.png": [
+0.0,
+1.0,
+750,
+1624
+],
 "drum_pad_sequencer.png": [
 0.0,
 1.0,
@@ -420,12 +420,6 @@
 1624
 ],
 "drum_pad_save_dialog_free.png": [
-0.0,
-1.0,
-750,
-1624
-],
-"drum_pad_save_dialog.png": [
 0.0,
 1.0,
 750,
@@ -449,7 +443,25 @@
 750,
 1624
 ],
+"drum_pad_save_dialog.png": [
+0.0,
+1.0,
+750,
+1624
+],
 "home_fold.png": [
+0.0,
+1.0,
+750,
+1624
+],
+"tools.png": [
+0.0,
+1.0,
+750,
+1624
+],
+"tools_search.png": [
 0.0,
 1.0,
 750,
@@ -473,31 +485,19 @@
 750,
 1624
 ],
-"tools.png": [
-0.0,
-1.0,
-750,
-1624
-],
-"tools_search.png": [
-0.0,
-1.0,
-750,
-1624
-],
 "plus_open.png": [
 0.0,
 1.0,
 750,
 1624
 ],
-"create_video_text.png": [
+"create_video.png": [
 0.0,
 1.0,
 750,
 1624
 ],
-"video_gen_image.png": [
+"create_video_text.png": [
 0.0,
 1.0,
 750,
@@ -510,6 +510,54 @@
 1624
 ],
 "create_generating.png": [
+0.0,
+1.0,
+750,
+1624
+],
+"video_gen_image.png": [
+0.0,
+1.0,
+750,
+1624
+],
+"create_voiceover.png": [
+0.0,
+1.0,
+750,
+1624
+],
+"result_audio.png": [
+0.0585,
+0.8344,
+750,
+1260
+],
+"create_music.png": [
+0.0,
+1.0,
+750,
+1624
+],
+"create_sound_effect.png": [
+0.0,
+1.0,
+750,
+1624
+],
+"nt_song.png": [
+0.0,
+1.0,
+750,
+1624
+],
+"kb_song_closed.png": [
+0.0,
+1.0,
+750,
+1624
+],
+"nt_result_song.png": [
 0.0,
 1.0,
 750,
@@ -533,67 +581,7 @@
 750,
 854
 ],
-"nt_talking_photo_progress.png": [
-0.0,
-1.0,
-750,
-1624
-],
 "nt_result_talking_photo.png": [
-0.0,
-1.0,
-750,
-1624
-],
-"nt_song.png": [
-0.0,
-1.0,
-750,
-1624
-],
-"kb_song_closed.png": [
-0.0,
-1.0,
-750,
-1624
-],
-"nt_song_progress.png": [
-0.0,
-1.0,
-750,
-1624
-],
-"nt_result_song.png": [
-0.0,
-1.0,
-750,
-1624
-],
-"create_music.png": [
-0.0,
-1.0,
-750,
-1624
-],
-"create_voiceover.png": [
-0.0,
-1.0,
-750,
-1624
-],
-"create_voices_sheet.png": [
-0.0,
-1.0,
-750,
-1624
-],
-"result_audio.png": [
-0.0585,
-0.8344,
-750,
-1260
-],
-"create_sound_effect.png": [
 0.0,
 1.0,
 750,
@@ -629,7 +617,61 @@
 750,
 1072
 ],
+"tool_audio_separator_4.png": [
+0.0,
+1.0,
+750,
+1624
+],
 "result_stems.png": [
+0.0,
+1.0,
+750,
+1624
+],
+"nt_karaoke.png": [
+0.0,
+1.0,
+750,
+1624
+],
+"nt_karaoke_lyrics.png": [
+0.0,
+1.0,
+750,
+1624
+],
+"nt_progress.png": [
+0.0,
+1.0,
+750,
+1624
+],
+"nt_result_karaoke.png": [
+0.0,
+1.0,
+750,
+1624
+],
+"nt_karaoke_video_sheet.png": [
+0.0,
+1.0,
+750,
+1624
+],
+"tool_recorder.png": [
+0.0,
+1.0,
+750,
+1624
+],
+"tool_recording.png": [
+0.0,
+1.0,
+750,
+1624
+],
+"tool_recorder_list.png": [
 0.0,
 1.0,
 750,
@@ -665,19 +707,67 @@
 750,
 1624
 ],
-"tool_recorder.png": [
+"nt_voice_change.png": [
 0.0,
 1.0,
 750,
 1624
 ],
-"tool_recording.png": [
+"nt_voice_change_voices.png": [
 0.0,
 1.0,
 750,
 1624
 ],
-"tool_recorder_list.png": [
+"nt_result_voice_change.png": [
+0.0,
+1.0,
+750,
+1624
+],
+"nt_dub.png": [
+0.0,
+1.0,
+750,
+1624
+],
+"nt_dub_languages.png": [
+0.0,
+1.0,
+750,
+1624
+],
+"nt_dub_ready.png": [
+0.0,
+1.0,
+750,
+1624
+],
+"nt_dub_consent.png": [
+0.3485,
+0.931,
+750,
+946
+],
+"nt_dub_progress.png": [
+0.0,
+1.0,
+750,
+1624
+],
+"nt_result_dub.png": [
+0.0,
+1.0,
+750,
+1624
+],
+"nt_video_sound.png": [
+0.0,
+1.0,
+750,
+1624
+],
+"nt_result_video_sound.png": [
 0.0,
 1.0,
 750,
@@ -688,6 +778,12 @@
 1.0,
 750,
 1624
+],
+"tool_save_sheet.png": [
+0.4397,
+0.9557,
+750,
+838
 ],
 "tool_volume.png": [
 0.0,
@@ -701,11 +797,17 @@
 750,
 1624
 ],
-"tool_save_sheet.png": [
-0.4397,
-0.9557,
+"tool_reverse.png": [
+0.0,
+1.0,
 750,
-838
+1624
+],
+"tool_voice_fx.png": [
+0.0,
+1.0,
+750,
+1624
 ],
 "library.png": [
 0.0,
@@ -718,5 +820,11 @@
 0.9335,
 750,
 824
+],
+"result_item_menu_rename.png": [
+0.3615,
+0.6509,
+750,
+470
 ]
 }

@@ -592,6 +592,12 @@ for slug, tid, title, h1, lead, demo, steps, qa, related in TOOL_PAGES:
 PAGES = {"index.html": home, "tools/index.html": tools, "models/index.html": models, "faq/index.html": faq, "support/index.html": support, "press/index.html": press, **TOOL_HTML}
 import tutorials as _tut
 PAGES.update(_tut.pages(head, FOOT, stores, icon))
+# stale tutorial pages (a tutorial was renamed or dropped): remove their folders
+import shutil
+for _d, _sub, _f in os.walk(os.path.join(ROOT, "tutorials"), topdown=False):
+    _rel = os.path.relpath(_d, ROOT)
+    if _rel.startswith(os.path.join("tutorials", "data")) or _rel == "tutorials": continue
+    if "index.html" in _f and os.path.join(_rel, "index.html") not in PAGES: shutil.rmtree(_d)
 for p, s in PAGES.items():
     full = os.path.join(ROOT, p)
     os.makedirs(os.path.dirname(full), exist_ok=True)

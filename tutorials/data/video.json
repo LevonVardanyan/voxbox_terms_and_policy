@@ -1,31 +1,74 @@
 {
  "area": "Video Editor",
- "intro": "The Video Editor lets you cut, layer and decorate your videos: trim and split clips, add music, text, captions and stickers, change colours and speed, build collages and export the result.",
+ "intro": "The Video Editor cuts and decorates your videos. These guides show each job step by step, from the first cut to the saved video.",
  "tutorials": [
   {
    "slug": "editor-screen",
-   "title": "Know the editor screen",
-   "summary": "Tap Video Editor on Home and pick your videos and photos. They open here: preview on top, timeline in the middle, tools at the bottom.",
+   "title": "Tour the editor screen",
+   "summary": "A short tour of the Video Editor: preview, timeline, undo, Export and the tools.",
+   "goal": "You will know where everything is on the editor screen.",
+   "needs": "free",
+   "result": "You can find the preview, the timeline, undo, Export and every tool.",
    "steps": [
     {
      "screen": "store_video_editor.png",
-     "title": "The top bar",
-     "text": "Close is on the left. On the right you see your credits, the export quality and the blue Export button.",
+     "title": "Open the Video Editor",
+     "text": "On Home, tap Video Editor and pick your videos and photos. They open on this screen. The preview at the top shows your video.",
      "markers": [
       {
        "n": 1,
-       "x": 0.069,
-       "y": 0.086,
-       "label": "Close"
-      },
+       "x": 0.5,
+       "y": 0.33,
+       "label": "Preview"
+      }
+     ]
+    },
+    {
+     "screen": "store_video_editor.png",
+     "title": "Tap play",
+     "text": "Tap play to watch your video. Tap it again to pause.",
+     "markers": [
       {
-       "n": 2,
-       "x": 0.633,
-       "y": 0.086,
-       "label": "Export quality"
-      },
+       "n": 1,
+       "x": 0.5,
+       "y": 0.54,
+       "label": "Play"
+      }
+     ]
+    },
+    {
+     "screen": "store_video_editor.png",
+     "title": "Find the timeline",
+     "text": "Your clips sit in a row on the timeline. Sound and text you add get their own rows below. The white line shows where you are.",
+     "markers": [
       {
-       "n": 3,
+       "n": 1,
+       "x": 0.42,
+       "y": 0.63,
+       "label": "Video clips"
+      }
+     ]
+    },
+    {
+     "screen": "store_video_editor.png",
+     "title": "Tap undo",
+     "text": "Made a mistake? Tap the left arrow to undo your last change. The right arrow next to it brings it back.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.837,
+       "y": 0.54,
+       "label": "Undo"
+      }
+     ]
+    },
+    {
+     "screen": "store_video_editor.png",
+     "title": "Find Export",
+     "text": "The blue Export button saves your finished video. The button next to it shows the export quality.",
+     "markers": [
+      {
+       "n": 1,
        "x": 0.863,
        "y": 0.086,
        "label": "Export"
@@ -34,95 +77,27 @@
     },
     {
      "screen": "store_video_editor.png",
-     "title": "Play, undo and redo",
-     "text": "Tap play to watch your video. Undo and redo are on the right. Press and hold any button under the preview to see its name.",
-     "markers": [
-      {
-       "n": 1,
-       "x": 0.5,
-       "y": 0.54,
-       "label": "Play"
-      },
-      {
-       "n": 2,
-       "x": 0.837,
-       "y": 0.54,
-       "label": "Undo"
-      },
-      {
-       "n": 3,
-       "x": 0.927,
-       "y": 0.54,
-       "label": "Redo"
-      }
-     ]
-    },
-    {
-     "screen": "store_video_editor.png",
-     "title": "The timeline",
-     "text": "The timeline holds your video clips, and under them the extras you add, such as sound and text. The white line shows where you are.",
-     "markers": [
-      {
-       "n": 1,
-       "x": 0.46,
-       "y": 0.63,
-       "label": "Video clips"
-      },
-      {
-       "n": 2,
-       "x": 0.64,
-       "y": 0.688,
-       "label": "Sound"
-      },
-      {
-       "n": 3,
-       "x": 0.667,
-       "y": 0.734,
-       "label": "Text"
-      }
-     ]
-    },
-    {
-     "screen": "store_video_editor.png",
-     "title": "The tools at the bottom",
-     "text": "The tools are in one row at the bottom. All tools is always first. Edit clip selects the clip you are looking at and shows its tools.",
+     "title": "Tap All tools",
+     "text": "The tools are in one row at the bottom. Tap All tools, the first one, to see them all.",
      "markers": [
       {
        "n": 1,
        "x": 0.107,
        "y": 0.916,
        "label": "All tools"
-      },
-      {
-       "n": 2,
-       "x": 0.277,
-       "y": 0.916,
-       "label": "Edit clip"
       }
      ]
     },
     {
      "screen": "ve_all_tools_main.png",
-     "title": "All tools",
-     "text": "All tools opens a sheet with the tools sorted by what they do: Add, Canvas and Arrange. A purple gem marks tools that use credits. A gold star marks Pro tools.",
+     "title": "Read the tools sheet",
+     "text": "The tools are sorted into Add, Canvas and Arrange. A purple gem marks a tool that uses credits. A gold star marks a Pro tool.",
      "markers": [
       {
        "n": 1,
-       "x": 0.081,
-       "y": 0.394,
-       "label": "Add"
-      },
-      {
-       "n": 2,
-       "x": 0.115,
-       "y": 0.654,
-       "label": "Canvas"
-      },
-      {
-       "n": 3,
-       "x": 0.12,
-       "y": 0.808,
-       "label": "Arrange"
+       "x": 0.616,
+       "y": 0.456,
+       "label": "Captions"
       }
      ]
     }
@@ -130,113 +105,61 @@
   },
   {
    "slug": "split-and-edit-a-clip",
-   "title": "Split and edit a clip",
-   "summary": "Select a clip, cut it in two and find the other clip tools.",
+   "title": "Split a clip",
+   "summary": "Cut one clip into two parts at the place you choose.",
+   "goal": "You will cut a clip in two.",
+   "needs": "free",
+   "result": "The clip is now two separate clips on the timeline of your project.",
    "steps": [
     {
      "screen": "ve_clips.png",
-     "title": "Select a clip",
-     "text": "Tap a clip on the timeline to select it. Or tap Edit clip to select the clip you are looking at in the preview.",
+     "title": "Tap a clip",
+     "text": "Open your project in the Video Editor. Tap a clip on the timeline to select it.",
      "markers": [
       {
        "n": 1,
        "x": 0.34,
        "y": 0.63,
        "label": "Clip"
-      },
-      {
-       "n": 2,
-       "x": 0.277,
-       "y": 0.916,
-       "label": "Edit clip"
       }
      ]
     },
     {
      "screen": "ve_clips_selected.png",
-     "title": "Split the clip",
-     "text": "The clip tools appear at the bottom. Put the white line where you want the cut, then tap Split. The arrow on the left takes you back.",
+     "title": "Move the white line",
+     "text": "The clip gets a white frame. Drag the timeline left or right until the white line is where you want the cut.",
      "markers": [
       {
        "n": 1,
        "x": 0.5,
-       "y": 0.6,
+       "y": 0.63,
        "label": "White line"
-      },
+      }
+     ]
+    },
+    {
+     "screen": "ve_clips_selected.png",
+     "title": "Tap Split",
+     "text": "Tap Split. The clip is cut in two at the white line. Each part is now its own clip.",
+     "markers": [
       {
-       "n": 2,
+       "n": 1,
        "x": 0.624,
        "y": 0.916,
        "label": "Split"
-      },
+      }
+     ]
+    },
+    {
+     "screen": "ve_clips_selected.png",
+     "title": "Tap the back arrow",
+     "text": "Tap the arrow to leave the clip tools. Your cut stays. To take it back, tap undo under the preview.",
+     "markers": [
       {
-       "n": 3,
+       "n": 1,
        "x": 0.085,
        "y": 0.916,
        "label": "Back"
-      }
-     ]
-    },
-    {
-     "screen": "ve_all_tools_clip.png",
-     "title": "Cut and timing tools",
-     "text": "With a clip selected, All tools shows more. Speed makes the clip faster or slower. Slip chooses which part of a longer video plays. Freeze pauses on one frame.",
-     "markers": [
-      {
-       "n": 1,
-       "x": 0.383,
-       "y": 0.315,
-       "label": "Speed"
-      },
-      {
-       "n": 2,
-       "x": 0.616,
-       "y": 0.315,
-       "label": "Slip"
-      },
-      {
-       "n": 3,
-       "x": 0.851,
-       "y": 0.315,
-       "label": "Freeze"
-      }
-     ]
-    },
-    {
-     "screen": "ve_all_tools_clip.png",
-     "title": "Frame and motion tools",
-     "text": "Crop cuts the picture with aspect ratios. Transform moves, scales and rotates the clip. Animation sets how the clip appears.",
-     "markers": [
-      {
-       "n": 1,
-       "x": 0.148,
-       "y": 0.746,
-       "label": "Crop"
-      },
-      {
-       "n": 2,
-       "x": 0.383,
-       "y": 0.746,
-       "label": "Transform"
-      },
-      {
-       "n": 3,
-       "x": 0.616,
-       "y": 0.746,
-       "label": "Animation"
-      }
-     ]
-    },
-    {
-     "screen": "ve_all_tools_clip.png",
-     "title": "Remove Background",
-     "text": "Remove Background cuts out the subject so the rest becomes see-through. It has a gold star: you can try it, and Pro is asked for when you export.",
-     "markers": [
-      {
-       "n": 1,
-       "x": 0.383,
-       "y": 0.469,
-       "label": "Remove Background"
       }
      ]
     }
@@ -244,13 +167,17 @@
   },
   {
    "slug": "add-music-and-sound",
-   "title": "Add music, a recording or AI sound",
-   "summary": "Put sound under your video and edit it.",
+   "title": "Add music to a video",
+   "summary": "Put a music file or a recording under your video and set how loud it is.",
+   "goal": "You will add a sound under your video and set its volume.",
+   "needs": "free",
+   "needs_note": "The Sounds library needs Pro to export. Text to speech, AI sound effect and AI music use credits.",
+   "result": "The sound plays with your video and sits on its own row under the clips.",
    "steps": [
     {
      "screen": "ve_clips.png",
      "title": "Tap Audio",
-     "text": "Tap Audio. You can pick a music file from your phone, record with your microphone or use the Sounds library. Voiceover, Sound effect and Music are made by AI and use credits.",
+     "text": "In the Video Editor, tap Audio in the bottom tools. The add-sound tools show in the same row.",
      "markers": [
       {
        "n": 1,
@@ -262,95 +189,53 @@
     },
     {
      "screen": "store_video_editor.png",
-     "title": "The sound on the timeline",
-     "text": "The sound becomes a clip under your video. Tap it to select it. The speaker next to the video track silences the main clips only.",
+     "title": "Add your sound",
+     "text": "Tap Local for a music file on your phone, or Record to use your microphone (not pictured). The sound shows as a purple bar under your clips.",
      "markers": [
       {
        "n": 1,
        "x": 0.64,
        "y": 0.688,
-       "label": "Sound clip"
-      },
+       "label": "Sound"
+      }
+     ]
+    },
+    {
+     "screen": "store_video_editor.png",
+     "title": "Tap the sound",
+     "text": "Tap the purple bar to select the sound. Its tools show in the bottom row.",
+     "markers": [
       {
-       "n": 2,
-       "x": 0.047,
-       "y": 0.63,
-       "label": "Mute main clips"
+       "n": 1,
+       "x": 0.64,
+       "y": 0.688,
+       "label": "Sound"
       }
      ]
     },
     {
      "screen": "ve_all_tools_audio.png",
-     "title": "Edit the sound",
-     "text": "With a sound clip selected, All tools shows its tools. Use Split to cut it, Volume to make it louder or quieter, and Fade to fade it in or out.",
+     "title": "Tap Volume",
+     "text": "Tap All tools, the first tool in the bottom row. In the sheet, tap Volume.",
      "markers": [
       {
        "n": 1,
-       "x": 0.383,
-       "y": 0.333,
-       "label": "Split"
-      },
-      {
-       "n": 2,
        "x": 0.616,
        "y": 0.333,
        "label": "Volume"
-      },
-      {
-       "n": 3,
-       "x": 0.851,
-       "y": 0.333,
-       "label": "Fade"
       }
      ]
     },
     {
      "screen": "ve_all_tools_audio.png",
-     "title": "Effects and AI tools",
-     "text": "Tools with a gold star, such as Effects, Pan, Equalizer and Reverse, are Pro. The AI tools have a purple gem and use credits.",
+     "title": "Set how loud it is",
+     "text": "The Volume panel opens (not pictured). Drag its slider left for quieter or right for louder, then tap Done.",
      "markers": [
       {
        "n": 1,
-       "x": 0.148,
-       "y": 0.592,
-       "label": "Effects"
-      },
-      {
-       "n": 2,
-       "x": 0.383,
-       "y": 0.852,
-       "label": "Remove noise"
-      },
-      {
-       "n": 3,
        "x": 0.616,
-       "y": 0.852,
-       "label": "Isolate voice"
-      }
-     ]
-    },
-    {
-     "screen": "ve_ai_voice.png",
-     "title": "Isolate voice",
-     "text": "Isolate voice keeps the voice and removes music and background. Remove vocals keeps the music. The price in credits is on the Apply button. Original brings the clip's sound back.",
-     "markers": [
-      {
-       "n": 1,
-       "x": 0.5,
-       "y": 0.559,
-       "label": "Isolate voice"
-      },
-      {
-       "n": 2,
-       "x": 0.5,
-       "y": 0.663,
-       "label": "Remove vocals"
-      },
-      {
-       "n": 3,
-       "x": 0.5,
-       "y": 0.911,
-       "label": "Apply"
+       "y": 0.333,
+       "label": "Volume"
       }
      ]
     }
@@ -359,258 +244,182 @@
   {
    "slug": "add-text",
    "title": "Add text to a video",
-   "summary": "Add a text and change its colour, font and animation.",
+   "summary": "Write a title on your video and choose its colour and size.",
+   "goal": "You will put your own words on the video.",
+   "needs": "free",
+   "needs_note": "Free. Premium fonts need Pro to export.",
+   "result": "Your text is on the video and has its own bar on the timeline.",
    "steps": [
     {
      "screen": "ve_clips.png",
      "title": "Tap Text",
-     "text": "Tap Text in the bottom tools to add a text. Your texts get their own row on the timeline.",
+     "text": "In the Video Editor, tap Text in the bottom tools. Then tap Add Text in the same row (not pictured). The Text panel opens.",
      "markers": [
       {
        "n": 1,
        "x": 0.619,
        "y": 0.916,
        "label": "Text"
-      },
-      {
-       "n": 2,
-       "x": 0.599,
-       "y": 0.734,
-       "label": "Text row"
       }
      ]
     },
     {
      "screen": "vv_text_style.png",
-     "title": "Type and colour it",
-     "text": "In the Style tab, tap the pencil to change the words. Pick a colour from the row, or switch to Gradient. Drag Size to make the text bigger or smaller.",
+     "title": "Type your words",
+     "text": "Tap the pencil and type your text. It shows on the video as you type.",
      "markers": [
       {
        "n": 1,
        "x": 0.896,
        "y": 0.542,
-       "label": "Edit words"
-      },
+       "label": "Pencil"
+      }
+     ]
+    },
+    {
+     "screen": "vv_text_style.png",
+     "title": "Tap a colour",
+     "text": "Tap a colour in the row to change the colour of the text.",
+     "markers": [
       {
-       "n": 2,
+       "n": 1,
        "x": 0.48,
        "y": 0.8,
        "label": "Colour"
-      },
+      }
+     ]
+    },
+    {
+     "screen": "vv_text_style.png",
+     "title": "Drag Size",
+     "text": "Drag the Size slider right to make the text bigger, or left to make it smaller.",
+     "markers": [
       {
-       "n": 3,
-       "x": 0.38,
-       "y": 0.858,
+       "n": 1,
+       "x": 0.379,
+       "y": 0.857,
        "label": "Size"
       }
      ]
     },
     {
      "screen": "vv_text_style.png",
-     "title": "Stroke, shadow and background",
-     "text": "Stroke adds an outline. Shadow adds a shadow. Background puts a colour behind the text. The Fonts, Animations and Templates tabs change the lettering, add movement or give a ready-made look.",
+     "title": "Tap Done",
+     "text": "Tap Done to close the panel. Your text stays on the video.",
      "markers": [
       {
        "n": 1,
-       "x": 0.387,
-       "y": 0.616,
-       "label": "Stroke"
-      },
-      {
-       "n": 2,
-       "x": 0.612,
-       "y": 0.616,
-       "label": "Shadow"
-      },
-      {
-       "n": 3,
-       "x": 0.836,
-       "y": 0.616,
-       "label": "Background"
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "slug": "auto-captions",
-   "title": "Make captions automatically",
-   "summary": "Turn the speech in your video into captions, then fix or translate them.",
-   "steps": [
-    {
-     "screen": "ve_chrome.png",
-     "title": "Tap Captions",
-     "text": "In the editor tap Captions. It takes the clip under the white line. You can also start from Tools, Video, Auto captions. The purple gem means it uses credits.",
-     "markers": [
-      {
-       "n": 1,
-       "x": 0.791,
-       "y": 0.916,
-       "label": "Captions"
-      }
-     ]
-    },
-    {
-     "screen": "store_captions.png",
-     "title": "Choose language, style and grouping",
-     "text": "Pick the language spoken in the video. Choose a caption style and how the words are grouped. Then tap Generate: the price in credits shows on the button.",
-     "markers": [
-      {
-       "n": 1,
-       "x": 0.141,
-       "y": 0.57,
-       "label": "Style"
-      },
-      {
-       "n": 2,
-       "x": 0.188,
-       "y": 0.67,
-       "label": "Grouping"
-      },
-      {
-       "n": 3,
-       "x": 0.876,
-       "y": 0.781,
-       "label": "Highlight spoken word"
-      }
-     ]
-    },
-    {
-     "screen": "vf_captions_edit.png",
-     "title": "Fix the words",
-     "text": "In Edit Captions, tap a caption to correct its words. The bin deletes a caption. You can change Grouping here without generating again. Tap Done.",
-     "markers": [
-      {
-       "n": 1,
-       "x": 0.555,
-       "y": 0.704,
-       "label": "Caption text"
-      },
-      {
-       "n": 2,
-       "x": 0.928,
-       "y": 0.704,
-       "label": "Delete"
-      },
-      {
-       "n": 3,
        "x": 0.872,
-       "y": 0.409,
+       "y": 0.429,
        "label": "Done"
       }
      ]
     },
     {
-     "screen": "vf_bar_caption.png",
-     "title": "More caption tools",
-     "text": "With a caption selected: Translate uses credits. Remove Gaps cuts the silent pauses between words out of the video and is free. Duplicate all copies the whole caption set.",
+     "screen": "store_video_editor.png",
+     "title": "Find it on the timeline",
+     "text": "Your text now has its own bar under the clips. Tap the bar to select the text and change it again.",
      "markers": [
       {
        "n": 1,
-       "x": 0.369,
-       "y": 0.916,
-       "label": "Translate"
-      },
-      {
-       "n": 2,
-       "x": 0.583,
-       "y": 0.916,
-       "label": "Remove Gaps"
-      },
-      {
-       "n": 3,
-       "x": 0.82,
-       "y": 0.916,
-       "label": "Duplicate all"
+       "x": 0.61,
+       "y": 0.734,
+       "label": "Text"
       }
      ]
     }
    ]
   },
   {
-   "slug": "stickers-shapes-overlays",
-   "title": "Add stickers, shapes and overlays",
-   "summary": "Put stickers, GIFs, shapes or a second video or photo on top of your video.",
+   "slug": "export-your-video",
+   "title": "Export your video",
+   "summary": "Choose the quality and save the finished video to your gallery.",
+   "goal": "You will save your finished video to your phone.",
+   "needs": "free",
+   "needs_note": "Free. 2K/4K, a bitrate with a gold star and any Pro tool you used need Pro to export.",
+   "result": "The video is in your phone's gallery, and you can share it from the last screen.",
    "steps": [
     {
-     "screen": "ve_all_tools_main.png",
-     "title": "Find them under Add",
-     "text": "Open All tools. Under Add you find Sticker and Shape. Overlay adds a small video or photo layer on top of the main video.",
+     "screen": "store_video_editor.png",
+     "title": "Tap the quality button",
+     "text": "In the Video Editor, tap the quality button next to Export. Export Settings opens.",
      "markers": [
       {
        "n": 1,
-       "x": 0.851,
-       "y": 0.456,
-       "label": "Sticker"
-      },
-      {
-       "n": 2,
-       "x": 0.148,
-       "y": 0.562,
-       "label": "Shape"
-      },
-      {
-       "n": 3,
-       "x": 0.383,
-       "y": 0.562,
-       "label": "Overlay"
+       "x": 0.635,
+       "y": 0.086,
+       "label": "Quality"
       }
      ]
     },
     {
-     "screen": "vv_stickers.png",
-     "title": "Search stickers and GIFs",
-     "text": "Type in the search field and switch between Stickers and GIFs. Tap one to add it to your video. You see \"Adding…\" until it is on your video.",
+     "screen": "vf_export_settings.png",
+     "title": "Drag Resolution",
+     "text": "Drag the Resolution slider to 480P, 720P or 1080P. Higher is sharper and makes a bigger file. 2K/4K has a gold star and needs Pro.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.373,
+       "y": 0.259,
+       "label": "Resolution"
+      }
+     ]
+    },
+    {
+     "screen": "vf_export_settings.png",
+     "title": "Tap Done",
+     "text": "Tap Done to keep your settings and go back to the editor.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.872,
+       "y": 0.085,
+       "label": "Done"
+      }
+     ]
+    },
+    {
+     "screen": "store_video_editor.png",
+     "title": "Tap Export",
+     "text": "Tap the blue Export button. The export starts.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.863,
+       "y": 0.086,
+       "label": "Export"
+      }
+     ]
+    },
+    {
+     "screen": "vf_export_exporting.png",
+     "title": "Wait for 100%",
+     "text": "The number shows the progress. Keep this screen open until it is done.",
      "markers": [
       {
        "n": 1,
        "x": 0.5,
-       "y": 0.588,
-       "label": "Search"
-      },
-      {
-       "n": 2,
-       "x": 0.265,
-       "y": 0.648,
-       "label": "Stickers"
-      },
-      {
-       "n": 3,
-       "x": 0.733,
-       "y": 0.648,
-       "label": "GIFs"
+       "y": 0.804,
+       "label": "Progress"
       }
      ]
     },
     {
-     "screen": "vv_shape_add.png",
-     "title": "Add a shape",
-     "text": "Tap a shape to add it. Then drag it on the video to move, resize or rotate it. You can set its fill, border and shadow.",
+     "screen": "vf_export_done.png",
+     "title": "Share or keep editing",
+     "text": "The video is saved to your gallery. Tap Share to send it, or Keep editing to go back to your project.",
      "markers": [
       {
        "n": 1,
-       "x": 0.117,
-       "y": 0.904,
-       "label": "A shape"
+       "x": 0.3,
+       "y": 0.911,
+       "label": "Keep editing"
       },
       {
        "n": 2,
-       "x": 0.872,
-       "y": 0.803,
-       "label": "Done"
-      }
-     ]
-    },
-    {
-     "screen": "ve_all_tools_main.png",
-     "title": "Decide what is on top",
-     "text": "When texts, stickers, shapes and overlays overlap, open Layers. It shows what is in front and what is behind, and lets you change the order.",
-     "markers": [
-      {
-       "n": 1,
-       "x": 0.383,
-       "y": 0.869,
-       "label": "Layers"
+       "x": 0.736,
+       "y": 0.911,
+       "label": "Share"
       }
      ]
     }
@@ -618,13 +427,29 @@
   },
   {
    "slug": "speed-animation-transitions",
-   "title": "Change speed, animation and transitions",
-   "summary": "Make a clip faster or slower and choose how clips come in, leave and change.",
+   "title": "Change a clip's speed",
+   "summary": "Make one clip play faster or slower.",
+   "goal": "You will make a clip faster or slower.",
+   "needs": "free",
+   "result": "The clip plays at the new speed in your video.",
    "steps": [
+    {
+     "screen": "ve_clips.png",
+     "title": "Tap a clip",
+     "text": "Open your project in the Video Editor. Tap a clip on the timeline to select it.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.34,
+       "y": 0.63,
+       "label": "Clip"
+      }
+     ]
+    },
     {
      "screen": "ve_clip_tools.png",
      "title": "Tap Speed",
-     "text": "Select a clip. Tap Speed in the clip tools.",
+     "text": "The clip tools show at the bottom. Tap Speed.",
      "markers": [
       {
        "n": 1,
@@ -636,75 +461,259 @@
     },
     {
      "screen": "vv_speed.png",
-     "title": "Set the speed",
-     "text": "Drag the ruler to make the clip faster or slower. Or tap the duration box and type how long the clip should be; the app works out the speed. Tap Done.",
+     "title": "Drag the ruler",
+     "text": "Drag the ruler right to make the clip faster, or left to make it slower. The big number shows the speed.",
      "markers": [
       {
        "n": 1,
-       "x": 0.273,
-       "y": 0.884,
+       "x": 0.272,
+       "y": 0.883,
        "label": "Speed ruler"
-      },
+      }
+     ]
+    },
+    {
+     "screen": "vv_speed.png",
+     "title": "Tap Done",
+     "text": "Tap Done. The clip is now shorter or longer on the timeline.",
+     "markers": [
       {
-       "n": 2,
-       "x": 0.46,
-       "y": 0.724,
-       "label": "Duration box"
-      },
-      {
-       "n": 3,
+       "n": 1,
        "x": 0.872,
        "y": 0.587,
        "label": "Done"
       }
      ]
-    },
+    }
+   ]
+  },
+  {
+   "slug": "auto-captions",
+   "title": "Make captions automatically",
+   "summary": "Turn the speech in your video into captions and fix the words.",
+   "goal": "You will get captions for what is said in your clip.",
+   "needs": "credits",
+   "needs_note": "Uses credits. The price shows on the Generate button.",
+   "result": "The captions are on your video as text, timed to the speech.",
+   "steps": [
     {
-     "screen": "vv_animation_presets.png",
-     "title": "Add an animation",
-     "text": "Open Animation for the clip. In sets how the clip comes in and Out sets how it leaves. Tap a preset such as Fade. Premium animations ask for Pro when you export.",
+     "screen": "store_video_editor.png",
+     "title": "Tap Captions",
+     "text": "In the Video Editor, put the white line on the clip with speech. Tap Captions. Auto Captions opens.",
      "markers": [
       {
        "n": 1,
-       "x": 0.265,
-       "y": 0.528,
-       "label": "In"
-      },
-      {
-       "n": 2,
-       "x": 0.733,
-       "y": 0.528,
-       "label": "Out"
-      },
-      {
-       "n": 3,
-       "x": 0.381,
-       "y": 0.644,
-       "label": "Fade"
+       "x": 0.79,
+       "y": 0.916,
+       "label": "Captions"
       }
      ]
     },
     {
-     "screen": "vv_transition_presets.png",
-     "title": "Add a transition",
-     "text": "A transition sets how a clip changes into the next one. Tap one, such as Fade or Dissolve, then Done. None takes it off.",
+     "screen": "store_captions.png",
+     "title": "Choose the language",
+     "text": "Tap Video Language and choose the language spoken in the video.",
      "markers": [
       {
        "n": 1,
-       "x": 0.381,
-       "y": 0.528,
-       "label": "Fade"
+       "x": 0.5,
+       "y": 0.329,
+       "label": "Video Language"
+      }
+     ]
+    },
+    {
+     "screen": "store_captions.png",
+     "title": "Tap a style",
+     "text": "Tap a style tile to choose how the captions look. You can change it later.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.14,
+       "y": 0.569,
+       "label": "Style"
+      }
+     ]
+    },
+    {
+     "screen": "store_captions.png",
+     "title": "Tap Generate",
+     "text": "Tap Generate. The price in credits shows on the button. The captions appear on your video.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.5,
+       "y": 0.852,
+       "label": "Generate"
+      }
+     ]
+    },
+    {
+     "screen": "vf_captions_edit.png",
+     "title": "Fix a wrong word",
+     "text": "Tap a caption on the timeline, then tap Edit Captions in the bottom tools. Tap a line and correct the words.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.53,
+       "y": 0.704,
+       "label": "Caption text"
+      }
+     ]
+    },
+    {
+     "screen": "vf_captions_edit.png",
+     "title": "Tap Done",
+     "text": "Tap Done to close Edit Captions. Your corrected captions stay on the video.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.872,
+       "y": 0.409,
+       "label": "Done"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "slug": "stickers-shapes-overlays",
+   "title": "Add a sticker or GIF",
+   "summary": "Search for a sticker or GIF and put it on your video.",
+   "goal": "You will put a sticker or GIF on your video.",
+   "needs": "free",
+   "needs_note": "Free. Stickers from premium packs need Pro to export.",
+   "result": "The sticker is on your video. Drag it on the preview to move it.",
+   "steps": [
+    {
+     "screen": "store_video_editor.png",
+     "title": "Tap Sticker",
+     "text": "In the Video Editor, tap Sticker in the bottom tools. Stickers & GIFs opens.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.96,
+       "y": 0.916,
+       "label": "Sticker"
+      }
+     ]
+    },
+    {
+     "screen": "vv_stickers.png",
+     "title": "Type what you want",
+     "text": "Tap the search field and type a word, for example \"heart\".",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.5,
+       "y": 0.587,
+       "label": "Search"
+      }
+     ]
+    },
+    {
+     "screen": "vv_stickers.png",
+     "title": "Choose Stickers or GIFs",
+     "text": "Tap Stickers for still pictures or GIFs for moving ones.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.267,
+       "y": 0.648,
+       "label": "Stickers"
       },
       {
        "n": 2,
-       "x": 0.145,
-       "y": 0.528,
-       "label": "None"
-      },
+       "x": 0.733,
+       "y": 0.648,
+       "label": "GIFs"
+      }
+     ]
+    },
+    {
+     "screen": "vv_stickers.png",
+     "title": "Tap one",
+     "text": "The results show here. Tap one. You see \"Adding…\" until it is on your video, then the panel closes.",
+     "markers": [
       {
-       "n": 3,
+       "n": 1,
+       "x": 0.5,
+       "y": 0.78,
+       "label": "Results"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "slug": "add-a-shape",
+   "title": "Add a shape",
+   "summary": "Put a rectangle, circle or other shape on your video and colour it.",
+   "goal": "You will put a coloured shape on your video.",
+   "needs": "free",
+   "result": "The shape is on your video and has its own bar on the timeline.",
+   "steps": [
+    {
+     "screen": "store_video_editor.png",
+     "title": "Tap All tools",
+     "text": "In the Video Editor, tap All tools in the bottom row.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.107,
+       "y": 0.916,
+       "label": "All tools"
+      }
+     ]
+    },
+    {
+     "screen": "ve_all_tools_main.png",
+     "title": "Tap Shape",
+     "text": "Under Add, tap Shape. The Shape panel opens.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.147,
+       "y": 0.563,
+       "label": "Shape"
+      }
+     ]
+    },
+    {
+     "screen": "vv_shape_add.png",
+     "title": "Tap a shape",
+     "text": "Tap a shape, for example the circle. It lands on your video. Drag it on the preview to move or resize it.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.293,
+       "y": 0.903,
+       "label": "Circle"
+      }
+     ]
+    },
+    {
+     "screen": "vv_shape_edit.png",
+     "title": "Tap a colour",
+     "text": "Tap Edit in the bottom tools (not pictured). Edit shape opens. Tap a colour to fill the shape.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.49,
+       "y": 0.746,
+       "label": "Colour"
+      }
+     ]
+    },
+    {
+     "screen": "vv_shape_edit.png",
+     "title": "Tap Done",
+     "text": "Tap Done. The shape keeps its new colour.",
+     "markers": [
+      {
+       "n": 1,
        "x": 0.872,
-       "y": 0.422,
+       "y": 0.523,
        "label": "Done"
       }
      ]
@@ -713,22 +722,135 @@
   },
   {
    "slug": "filters-and-adjust",
-   "title": "Change the colours with Filters and Adjust",
-   "summary": "Give a clip a ready look or fine-tune its colours.",
+   "title": "Add a filter",
+   "summary": "Give a clip a ready-made colour look.",
+   "goal": "You will change the look of a clip with one tap.",
+   "needs": "free",
+   "needs_note": "Free. Some filters need Pro to export.",
+   "result": "The clip has the new look. To copy it to every clip, open Filters again and tap Apply to All.",
    "steps": [
     {
-     "screen": "ve_all_tools_clip.png",
-     "title": "Open Filters or Adjust",
-     "text": "Select a clip and open All tools. Filters and Adjust are under Look.",
+     "screen": "ve_clips.png",
+     "title": "Tap a clip",
+     "text": "Open your project in the Video Editor. Tap a clip on the timeline to select it.",
      "markers": [
       {
        "n": 1,
-       "x": 0.148,
+       "x": 0.34,
+       "y": 0.63,
+       "label": "Clip"
+      }
+     ]
+    },
+    {
+     "screen": "ve_clips_selected.png",
+     "title": "Tap All tools",
+     "text": "The clip gets a white frame and its tools show at the bottom. Tap All tools to see every clip tool.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.256,
+       "y": 0.916,
+       "label": "All tools"
+      }
+     ]
+    },
+    {
+     "screen": "ve_all_tools_clip.png",
+     "title": "Tap Filters",
+     "text": "Under Look, tap Filters.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.147,
        "y": 0.469,
        "label": "Filters"
-      },
+      }
+     ]
+    },
+    {
+     "screen": "vv_filters_set.png",
+     "title": "Tap a look",
+     "text": "Tap a look, for example Vintage. A blue ring shows the one in use. None takes the filter off.",
+     "markers": [
       {
-       "n": 2,
+       "n": 1,
+       "x": 0.699,
+       "y": 0.771,
+       "label": "Vintage"
+      }
+     ]
+    },
+    {
+     "screen": "vv_filters_set.png",
+     "title": "Drag Intensity",
+     "text": "Drag Intensity right for a stronger look, or left for a weaker one.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.645,
+       "y": 0.861,
+       "label": "Intensity"
+      }
+     ]
+    },
+    {
+     "screen": "vv_filters_set.png",
+     "title": "Tap Done",
+     "text": "Tap Done to keep the filter.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.872,
+       "y": 0.67,
+       "label": "Done"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "slug": "adjust-colours",
+   "title": "Adjust a clip's colours",
+   "summary": "Change brightness, contrast and other colour settings of a clip by hand.",
+   "goal": "You will make a clip brighter, darker or more colourful.",
+   "needs": "free",
+   "needs_note": "Adjusting by hand is free. AI Adjust uses credits; the price shows on its button.",
+   "result": "The clip keeps your colour changes.",
+   "steps": [
+    {
+     "screen": "ve_clips.png",
+     "title": "Tap a clip",
+     "text": "Open your project in the Video Editor. Tap a clip on the timeline to select it.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.34,
+       "y": 0.63,
+       "label": "Clip"
+      }
+     ]
+    },
+    {
+     "screen": "ve_clips_selected.png",
+     "title": "Tap All tools",
+     "text": "The clip gets a white frame and its tools show at the bottom. Tap All tools to see every clip tool.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.256,
+       "y": 0.916,
+       "label": "All tools"
+      }
+     ]
+    },
+    {
+     "screen": "ve_all_tools_clip.png",
+     "title": "Tap Adjust",
+     "text": "Under Look, tap Adjust.",
+     "markers": [
+      {
+       "n": 1,
        "x": 0.616,
        "y": 0.469,
        "label": "Adjust"
@@ -736,44 +858,26 @@
      ]
     },
     {
-     "screen": "vv_filters_set.png",
-     "title": "Pick a filter",
-     "text": "Tap a look, for example Vintage. Drag Intensity to make it stronger or weaker. None removes the filter. Apply to All copies it to every clip.",
+     "screen": "vv_adjust.png",
+     "title": "Tap an item",
+     "text": "Tap what you want to change, for example Exposure (how bright the picture is).",
      "markers": [
       {
        "n": 1,
-       "x": 0.699,
-       "y": 0.772,
-       "label": "Vintage"
-      },
-      {
-       "n": 2,
-       "x": 0.647,
-       "y": 0.862,
-       "label": "Intensity"
-      },
-      {
-       "n": 3,
-       "x": 0.204,
-       "y": 0.916,
-       "label": "Apply to All"
+       "x": 0.131,
+       "y": 0.778,
+       "label": "Exposure"
       }
      ]
     },
     {
      "screen": "vv_adjust.png",
-     "title": "Adjust by hand",
-     "text": "In Adjust, tap an item such as Exposure, Contrast or Saturation and drag the slider under it. Tap the selected item again to turn it off.",
+     "title": "Drag the slider",
+     "text": "Drag the slider under the items. Right is more, left is less. Hold the preview to compare with the original.",
      "markers": [
       {
        "n": 1,
-       "x": 0.133,
-       "y": 0.779,
-       "label": "Exposure"
-      },
-      {
-       "n": 2,
-       "x": 0.553,
+       "x": 0.552,
        "y": 0.874,
        "label": "Slider"
       }
@@ -781,26 +885,159 @@
     },
     {
      "screen": "vv_adjust.png",
-     "title": "AI Adjust, Presets and Reset",
-     "text": "AI Adjust uses credits; the price is on the button. Presets saves a look so you can reuse it on any clip. The round arrow resets the panel.",
+     "title": "Tap Done",
+     "text": "Tap Done to keep your changes.",
      "markers": [
       {
        "n": 1,
-       "x": 0.265,
-       "y": 0.713,
-       "label": "AI Adjust"
+       "x": 0.872,
+       "y": 0.603,
+       "label": "Done"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "slug": "add-an-animation",
+   "title": "Animate a clip",
+   "summary": "Choose how a clip comes in and how it leaves.",
+   "goal": "You will make a clip fade or slide in or out.",
+   "needs": "free",
+   "needs_note": "Free. Premium animations need Pro to export.",
+   "result": "The clip comes in or leaves with the animation you chose.",
+   "steps": [
+    {
+     "screen": "ve_clips.png",
+     "title": "Tap a clip",
+     "text": "Open your project in the Video Editor. Tap a clip on the timeline to select it.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.34,
+       "y": 0.63,
+       "label": "Clip"
+      }
+     ]
+    },
+    {
+     "screen": "ve_clips_selected.png",
+     "title": "Tap All tools",
+     "text": "The clip gets a white frame and its tools show at the bottom. Tap All tools to see every clip tool.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.256,
+       "y": 0.916,
+       "label": "All tools"
+      }
+     ]
+    },
+    {
+     "screen": "ve_all_tools_clip.png",
+     "title": "Tap Animation",
+     "text": "Under Frame and motion, tap Animation.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.616,
+       "y": 0.746,
+       "label": "Animation"
+      }
+     ]
+    },
+    {
+     "screen": "vv_animation_presets.png",
+     "title": "Choose In or Out",
+     "text": "Tap In to set how the clip comes in, or Out to set how it leaves.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.267,
+       "y": 0.528,
+       "label": "In"
       },
       {
        "n": 2,
        "x": 0.733,
-       "y": 0.713,
-       "label": "Presets"
-      },
+       "y": 0.528,
+       "label": "Out"
+      }
+     ]
+    },
+    {
+     "screen": "vv_animation_presets.png",
+     "title": "Tap an animation",
+     "text": "Tap an animation, for example Fade. None takes it off.",
+     "markers": [
       {
-       "n": 3,
-       "x": 0.707,
-       "y": 0.605,
-       "label": "Reset"
+       "n": 1,
+       "x": 0.381,
+       "y": 0.644,
+       "label": "Fade"
+      }
+     ]
+    },
+    {
+     "screen": "vv_animation_presets.png",
+     "title": "Tap Done",
+     "text": "Tap Done to keep the animation.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.872,
+       "y": 0.446,
+       "label": "Done"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "slug": "add-a-transition",
+   "title": "Add a transition",
+   "summary": "Choose how one clip changes into the next one.",
+   "goal": "You will make one clip fade or slide into the next.",
+   "needs": "free",
+   "needs_note": "Free. Premium transitions need Pro to export.",
+   "result": "The two clips now change with the transition you chose.",
+   "steps": [
+    {
+     "screen": "ve_clips.png",
+     "title": "Tap the button between clips",
+     "text": "In the Video Editor, find the place where two clips meet. Tap the small round + between them. Transition opens.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.715,
+       "y": 0.63,
+       "label": "Between clips"
+      }
+     ]
+    },
+    {
+     "screen": "vv_transition_presets.png",
+     "title": "Tap a transition",
+     "text": "Tap a transition, for example Fade. A blue ring shows the one in use. None takes it off.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.381,
+       "y": 0.528,
+       "label": "Fade"
+      }
+     ]
+    },
+    {
+     "screen": "vv_transition_presets.png",
+     "title": "Tap Done",
+     "text": "Tap Done to keep the transition.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.872,
+       "y": 0.421,
+       "label": "Done"
       }
      ]
     }
@@ -808,100 +1045,236 @@
   },
   {
    "slug": "ratio-and-background",
-   "title": "Set the video shape and background",
-   "summary": "Choose the ratio of the whole video and fill the empty space around a clip.",
+   "title": "Change the video shape",
+   "summary": "Choose the shape of the whole video, for example tall for phones or wide for TV.",
+   "goal": "You will set the shape (ratio) of your video.",
+   "needs": "free",
+   "result": "The whole video has the new shape.",
    "steps": [
     {
-     "screen": "ve_all_tools_main.png",
-     "title": "Find Ratio and Background",
-     "text": "Open All tools. Ratio and Background are under Canvas.",
+     "screen": "store_video_editor.png",
+     "title": "Tap All tools",
+     "text": "In the Video Editor, tap All tools in the bottom row.",
      "markers": [
       {
        "n": 1,
-       "x": 0.148,
-       "y": 0.715,
-       "label": "Ratio"
-      },
+       "x": 0.107,
+       "y": 0.916,
+       "label": "All tools"
+      }
+     ]
+    },
+    {
+     "screen": "ve_all_tools_main.png",
+     "title": "Tap Ratio",
+     "text": "Under Canvas, tap Ratio.",
+     "markers": [
       {
-       "n": 2,
-       "x": 0.383,
-       "y": 0.715,
-       "label": "Background"
+       "n": 1,
+       "x": 0.147,
+       "y": 0.714,
+       "label": "Ratio"
       }
      ]
     },
     {
      "screen": "vv_ratio.png",
-     "title": "Pick a ratio",
-     "text": "Ratio is the shape of the whole video. Tap one, for example 9:16, 1:1 or 16:9. A blue ring shows the one in use.",
+     "title": "Tap a shape",
+     "text": "Tap a ratio: 9:16 is tall, 1:1 is square, 16:9 is wide. A blue ring shows the one in use.",
      "markers": [
       {
        "n": 1,
-       "x": 0.315,
-       "y": 0.875,
-       "label": "9:16"
-      },
-      {
-       "n": 2,
        "x": 0.507,
-       "y": 0.875,
+       "y": 0.874,
        "label": "1:1"
-      },
+      }
+     ]
+    },
+    {
+     "screen": "vv_ratio.png",
+     "title": "Tap Done",
+     "text": "Tap Done to keep the new shape.",
+     "markers": [
       {
-       "n": 3,
-       "x": 0.699,
-       "y": 0.875,
-       "label": "16:9"
+       "n": 1,
+       "x": 0.872,
+       "y": 0.774,
+       "label": "Done"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "slug": "background-colour",
+   "title": "Colour the background",
+   "summary": "Fill the empty space around your clips with a colour.",
+   "goal": "You will choose the colour behind your video.",
+   "needs": "free",
+   "result": "The empty space around your clips has the colour you chose.",
+   "steps": [
+    {
+     "screen": "store_video_editor.png",
+     "title": "Tap All tools",
+     "text": "In the Video Editor, tap All tools in the bottom row.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.107,
+       "y": 0.916,
+       "label": "All tools"
+      }
+     ]
+    },
+    {
+     "screen": "ve_all_tools_main.png",
+     "title": "Tap Background",
+     "text": "Under Canvas, tap Background. The bottom row now shows None, Color and Image.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.381,
+       "y": 0.714,
+       "label": "Background"
       }
      ]
     },
     {
      "screen": "vv_background_color.png",
-     "title": "Background colour",
-     "text": "Background Color fills the empty space around the clip. Tap a colour, or switch to Gradient for two colours.",
+     "title": "Tap a colour",
+     "text": "Tap Color in the bottom row (not pictured). Background Color opens. Tap a colour.",
      "markers": [
       {
        "n": 1,
-       "x": 0.12,
-       "y": 0.754,
-       "label": "Solid"
-      },
-      {
-       "n": 2,
-       "x": 0.325,
-       "y": 0.754,
-       "label": "Gradient"
-      },
-      {
-       "n": 3,
-       "x": 0.491,
+       "x": 0.49,
        "y": 0.868,
        "label": "Colour"
       }
      ]
     },
     {
-     "screen": "vv_background_blur.png",
-     "title": "Background blur",
-     "text": "Background Blur fills the empty space with a blurred copy of the clip. Pick Light, Medium, Heavy or Max. Apply to All uses it on every clip.",
+     "screen": "vv_background_color.png",
+     "title": "Tap Done",
+     "text": "Tap Done to keep the colour.",
      "markers": [
       {
        "n": 1,
-       "x": 0.507,
-       "y": 0.769,
-       "label": "Medium"
-      },
-      {
-       "n": 2,
-       "x": 0.204,
-       "y": 0.916,
-       "label": "Apply to All"
-      },
-      {
-       "n": 3,
        "x": 0.872,
-       "y": 0.669,
+       "y": 0.663,
        "label": "Done"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "slug": "isolate-voice",
+   "title": "Keep only the voice",
+   "summary": "Remove music and background noise from a sound so only the voice is left.",
+   "goal": "You will keep the voice of a sound and remove the rest.",
+   "needs": "credits",
+   "needs_note": "Uses credits. The price shows on the Apply button.",
+   "result": "The sound in your video now has only the voice. Original in the same panel brings the old sound back.",
+   "steps": [
+    {
+     "screen": "store_video_editor.png",
+     "title": "Tap the sound",
+     "text": "In the Video Editor, tap a sound on the timeline to select it.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.64,
+       "y": 0.688,
+       "label": "Sound"
+      }
+     ]
+    },
+    {
+     "screen": "ve_all_tools_audio.png",
+     "title": "Tap Isolate voice",
+     "text": "Tap All tools, the first tool in the bottom row. Under AI tools, tap Isolate voice.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.616,
+       "y": 0.851,
+       "label": "Isolate voice"
+      }
+     ]
+    },
+    {
+     "screen": "ve_ai_voice.png",
+     "title": "Choose Isolate voice",
+     "text": "Tap Isolate voice to keep the voice. Remove vocals does the opposite and keeps the music.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.5,
+       "y": 0.559,
+       "label": "Isolate voice"
+      }
+     ]
+    },
+    {
+     "screen": "ve_ai_voice.png",
+     "title": "Tap Apply",
+     "text": "Tap Apply. The price in credits shows on the button. The sound is replaced when it is ready.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.5,
+       "y": 0.911,
+       "label": "Apply"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "slug": "remove-noise",
+   "title": "Remove noise from a sound",
+   "summary": "Take hiss, hum and room noise out of a recording.",
+   "goal": "You will clean the noise from a sound in your video.",
+   "needs": "credits",
+   "needs_note": "Uses credits. The price shows on the Clean it button.",
+   "result": "The sound in your video is cleaner. It works best for speech, not music.",
+   "steps": [
+    {
+     "screen": "store_video_editor.png",
+     "title": "Tap the sound",
+     "text": "In the Video Editor, tap a sound on the timeline to select it.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.64,
+       "y": 0.688,
+       "label": "Sound"
+      }
+     ]
+    },
+    {
+     "screen": "ve_all_tools_audio.png",
+     "title": "Tap Remove noise",
+     "text": "Tap All tools, the first tool in the bottom row. Under AI tools, tap Remove noise.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.381,
+       "y": 0.851,
+       "label": "Remove noise"
+      }
+     ]
+    },
+    {
+     "screen": "ve_ai_clean_noise.png",
+     "title": "Tap Clean it",
+     "text": "Tap Clean it. The price in credits shows on the button. Wait until the sound is ready.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.5,
+       "y": 0.911,
+       "label": "Clean it"
       }
      ]
     }
@@ -910,213 +1283,91 @@
   {
    "slug": "make-a-video-collage",
    "title": "Make a video collage",
-   "summary": "Put several videos and photos in one frame, each in its own cell, then set its frame and sound.",
+   "summary": "Put several videos and photos in one frame, each in its own cell.",
+   "goal": "You will make one video that shows several videos or photos at once.",
+   "needs": "free",
+   "needs_note": "Free. Layouts and frame styles with a gold star need Pro to export.",
+   "result": "The collage is a clip in your video. Export it like any other video.",
    "steps": [
     {
      "screen": "collage_flow_1_browser.png",
-     "title": "Choose a layout",
-     "text": "Start from Tools, Video, Video collage and pick your media. On Layouts, set the size at the top. Fits my media shows layouts that match what you picked. Tap a tile.",
+     "title": "Tap a layout",
+     "text": "On Tools, tap Video collage and pick your videos and photos. Layouts opens with your pictures in each tile. Tap one.",
      "markers": [
       {
        "n": 1,
-       "x": 0.855,
-       "y": 0.086,
-       "label": "Size"
-      },
-      {
-       "n": 2,
-       "x": 0.221,
-       "y": 0.211,
-       "label": "Fits my media"
-      },
-      {
-       "n": 3,
-       "x": 0.184,
+       "x": 0.18,
        "y": 0.424,
-       "label": "A layout"
+       "label": "Layout"
       }
      ]
     },
     {
      "screen": "collage_flow_2_preview.png",
-     "title": "Use this layout",
-     "text": "You see the layout large, with its number of cells and sizes. Tap Use this layout to open the editor.",
+     "title": "Tap Use this layout",
+     "text": "You see the layout large. Tap Use this layout. The editor opens with your collage.",
      "markers": [
       {
        "n": 1,
-       "x": 0.192,
-       "y": 0.841,
-       "label": "Sizes"
-      },
-      {
-       "n": 2,
        "x": 0.5,
-       "y": 0.906,
+       "y": 0.905,
        "label": "Use this layout"
       }
      ]
     },
     {
-     "screen": "collage_panel_sound.png",
-     "title": "Set the sound of each cell",
-     "text": "With the whole collage selected, open Sound. Set the volume of each cell. Mute silences a cell. Only this lets you hear one cell alone.",
+     "screen": "collage_panel_frame_space.png",
+     "title": "Drag Space",
+     "text": "Tap a gap between the cells, then tap Frame in the bottom tools (not pictured). Drag Space to set the gap between the pictures.",
      "markers": [
       {
        "n": 1,
-       "x": 0.544,
-       "y": 0.643,
-       "label": "Mute"
-      },
-      {
-       "n": 2,
-       "x": 0.817,
-       "y": 0.736,
-       "label": "Only this"
-      },
-      {
-       "n": 3,
-       "x": 0.552,
-       "y": 0.781,
-       "label": "Volume"
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "slug": "export-your-video",
-   "title": "Export your video",
-   "summary": "Choose the quality and save the finished video to your gallery.",
-   "steps": [
-    {
-     "screen": "store_video_editor.png",
-     "title": "Quality and Export",
-     "text": "The top bar shows the export quality next to the blue Export button. Tap Export when your video is ready.",
-     "markers": [
-      {
-       "n": 1,
-       "x": 0.633,
-       "y": 0.086,
-       "label": "Export quality"
-      },
-      {
-       "n": 2,
-       "x": 0.863,
-       "y": 0.086,
-       "label": "Export"
+       "x": 0.387,
+       "y": 0.831,
+       "label": "Space"
       }
      ]
     },
     {
-     "screen": "vf_export_settings.png",
-     "title": "Resolution and frame rate",
-     "text": "In Export Settings, drag Resolution to 480P, 720P or 1080P. 2K/4K has a gold star and needs Pro. Drag Frame rate for smoother playback.",
+     "screen": "collage_panel_frame_space.png",
+     "title": "Tap Done",
+     "text": "Tap Done to keep the frame.",
      "markers": [
       {
        "n": 1,
-       "x": 0.373,
-       "y": 0.259,
-       "label": "Resolution"
-      },
-      {
-       "n": 2,
-       "x": 0.847,
-       "y": 0.299,
-       "label": "2K/4K (Pro)"
-      },
-      {
-       "n": 3,
-       "x": 0.5,
-       "y": 0.417,
-       "label": "Frame rate"
-      }
-     ]
-    },
-    {
-     "screen": "vf_export_settings.png",
-     "title": "Bitrate and sound",
-     "text": "A higher bitrate means a sharper picture and a bigger file. Values with a gold star need Pro. Mute Audio removes the sound from the exported video. Tap Done.",
-     "markers": [
-      {
-       "n": 1,
-       "x": 0.187,
-       "y": 0.602,
-       "label": "Bitrate"
-      },
-      {
-       "n": 2,
-       "x": 0.867,
-       "y": 0.718,
-       "label": "Mute Audio"
-      },
-      {
-       "n": 3,
        "x": 0.872,
-       "y": 0.086,
+       "y": 0.628,
        "label": "Done"
       }
      ]
     },
     {
-     "screen": "vf_export_exporting.png",
-     "title": "Wait for the export",
-     "text": "You see the progress in percent. Keep this screen open until it is done. Cancel stops the export.",
+     "screen": "collage_panel_sound.png",
+     "title": "Set a cell's volume",
+     "text": "Tap Sound in the bottom tools (not pictured). Drag a cell's Volume slider. Mute silences that cell.",
      "markers": [
       {
        "n": 1,
-       "x": 0.5,
-       "y": 0.804,
-       "label": "Progress"
-      },
-      {
-       "n": 2,
-       "x": 0.856,
-       "y": 0.086,
-       "label": "Cancel"
+       "x": 0.552,
+       "y": 0.78,
+       "label": "Volume"
       }
      ]
     },
     {
-     "screen": "vf_export_done.png",
-     "title": "Share or keep editing",
-     "text": "When it is done, the video is saved to your gallery. Tap Share to send it, or Keep editing to go back to your project.",
+     "screen": "collage_panel_sound.png",
+     "title": "Tap Done",
+     "text": "Tap Done. What you hear now is what the video will have.",
      "markers": [
       {
        "n": 1,
-       "x": 0.5,
-       "y": 0.781,
-       "label": "Saved to gallery"
-      },
-      {
-       "n": 2,
-       "x": 0.264,
-       "y": 0.911,
-       "label": "Keep editing"
-      },
-      {
-       "n": 3,
-       "x": 0.735,
-       "y": 0.911,
-       "label": "Share"
+       "x": 0.869,
+       "y": 0.554,
+       "label": "Done"
       }
      ]
     }
    ]
   }
- ],
- "unsure": [
-  "Test renders show a black preview and no real media in several screens; in vv_text_style.png, vv_text_fonts.png, vv_text_animations.png, vv_text_templates.png and vf_captions_start/ready.png the sample text is drawn as blocks (test font). store_captions.png was used where style names matter.",
-  "vf_picker_empty.png / vf_picker_limited.png show 'No media found' (no test media), so there is no screenshot of a filled media grid or of a picked item; the Add and Collage buttons of the picker are not shown anywhere.",
-  "No screenshot of the add-sound tools (Local, Record, Sounds, Voiceover, Sound effect, Music) exists; step 1 of 'add-music-and-sound' describes them from the guide only and marks the Audio button. Their exact new-look button names are not verified.",
-  "Trimming a clip by dragging its white edge handles (visible in ve_clips_selected.png) is not described in the guide, so no trim step was written.",
-  "How the Transition panel is opened is not verified (probably the small round + between two clips in ve_clips.png); the step only explains the panel. Same for how Animation is opened from the clip bar (it is in All tools under Frame and motion).",
-  "vv_animation.png and vv_transition.png show a loading spinner, vf_crop.png shows 'Couldn't load preview' - not used. collage_toolbars.png is a composite of three tool bars, not a real screen - not used.",
-  "Whether tapping the quality button (720P/1080P) in the top bar opens Export Settings was not verified; the export tutorial only says the quality is shown there and uses the Export Settings screenshot directly.",
-  "vf_export_done.png was captured while still 'Saving to your gallery' with 'See your video' greyed out; the step says the video is saved to the gallery (per guide). The role of 'See your video' on the full-export page is unclear, so it is not marked.",
-  "Collage editing screenshots (collage_flow_3/4/7) show plain coloured cells instead of real pictures.",
-  "Credit prices on buttons (Generate, AI Adjust, Apply) are test values and were deliberately not quoted.",
-  "The scissors icon on each row of Edit Captions and the 'Select' / keyboard buttons were not explained (not in the guide). Quick Actions (ve_panel_quick_actions.png) was left out because how to open it is not documented.",
-  "'In the editor Captions takes the clip under the white line' comes from the old section 7 of the guide; the marker in ve_all_tools_main for 'Layers' is described from the old Layers section (no usable Layers panel screenshot was used).",
-  "The collage Layout and Timing panels (collage_panel_layout.png, collage_panel_timing_length.png) and the gold-star Pro layout tile were left out to stay within 12 tutorials / 6 steps."
  ]
 }

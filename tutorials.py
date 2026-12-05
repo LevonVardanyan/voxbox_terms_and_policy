@@ -77,42 +77,73 @@ def sync():
     json.dump(crops, open(os.path.join(DATA, "_crops.json"), "w"), indent=0)
     print("screens written:", len(crops))
 
-def step_html(s, i):
-    c = CROPS.get(s["screen"], [0, 1, 750, 1624]); span = c[1] - c[0]
+NEEDS = {"free": ("Free", ""), "pro": ("Pro", "star"), "credits": ("Uses credits", "credit")}
+
+def needs_badge(t):
+    k = t.get("needs", "free"); label, ic = NEEDS.get(k, NEEDS["free"])
+    img = f'<img src="/icons/{ic}.svg" alt="">' if ic else ""
+    return f'<span class="need need-{k}">{img}{label}</span>'
+
+def step_html(s, i, n):
+    c = CROPS.get(s["screen"], [0, 1, 750, 1624]); span = c[1] - c[0]; W, H = c[2], c[3]
     ms = [dict(m, y=(m["y"] - c[0]) / span) for m in s.get("markers", []) if c[0] <= m["y"] <= c[1]]
-    marks = "".join(f'<span class="mk" style="left:{m["x"] * 100:.1f}%;top:{m["y"] * 100:.1f}%"><i>{m["n"]}</i></span>' for m in ms)
-    labels = "".join(f'<li><span class="mkn">{m["n"]}</span>{html.escape(m.get("label", ""))}</li>' for m in ms if m.get("label"))
+    win = H if H <= W * 1.3 else round(W * 1.0)         # a sheet is shown whole; a full screen is cut to a square around the marker
+    cy = (sum(m["y"] for m in ms) / len(ms)) * H if ms else H / 2
+    off = max(0, min(H - win, cy - win / 2))
+    marks = "".join(f'<span class="mk" style="left:{m["x"] * 100:.1f}%;top:{(m["y"] * H - off) / win * 100:.1f}%"><i>{m["n"] if len(ms) > 1 else ""}</i></span>' for m in ms)
+    labels = ""
+    if len(ms) > 1:
+        labels = "<ul class=mkl>" + "".join(f'<li><span class="mkn">{m["n"]}</span>{html.escape(m.get("label", ""))}</li>' for m in ms if m.get("label")) + "</ul>"
     name = s["screen"][:-4]
-    return (f'<li class="step"><div class="shot"><img src="/media/tut/{name}.webp" alt="{html.escape(s["title"])}" loading="lazy" style="aspect-ratio:{c[2]}/{c[3]}">{marks}</div>'
-            f'<div class="st"><span class="stepn">{i}</span><h3>{html.escape(s["title"])}</h3><p>{html.escape(s["text"])}</p>'
-            f'{f"<ul class=mkl>{labels}</ul>" if labels else ""}</div></li>')
+    return (f'<li class="step rv"><div class="st"><span class="stepn">{i}</span><div><span class="of">Step {i} of {n}</span><h3>{html.escape(s["title"])}</h3><p>{html.escape(s["text"])}</p>{labels}</div></div>'
+            f'<a class="win" href="/media/tut/{name}.webp" target="_blank" rel="noopener" style="aspect-ratio:{W}/{win}" title="Open the whole screen">'
+            f'<img src="/media/tut/{name}.webp" alt="{html.escape(s["title"])}" loading="lazy" style="top:{-off / win * 100:.2f}%">{marks}</a></li>')
+
+def thumb(t):
+    s = t["steps"][0]; return f'/media/tut/{s["screen"][:-4]}.webp'
 
 def pages(head, FOOT, stores, icon):
-    """Returns {path: html}."""
+    """Returns {path: html}: /tutorials/, one page per area, one page per tutorial."""
     global CROPS
     cp = os.path.join(DATA, "_crops.json"); CROPS = json.load(open(cp)) if os.path.exists(cp) else {}
     areas = load(); out = {}
     if not areas: return out
     total = sum(len(a["tutorials"]) for a in areas)
+    def row(a, t, k):
+        return (f'<a class="row" id="{t["slug"]}" href="/tutorials/{a["slug"]}/{t["slug"]}/"><span class="sq num">{k}</span>'
+                f'<span class="t"><b>{html.escape(t["title"])}</b><span>{html.escape(t["summary"])}</span></span>{needs_badge(t)}</a>')
     idx = head("Tutorials — how to use VoxBox", "Step-by-step guides for the VoxBox Audio Mixer, Video Editor, Drum Pad and AI tools, with real app screens.", "/tutorials/", "/tutorials/")
-    idx += f'<div class="page-head"><div class="wrap"><h1 class="page-title">Tutorials</h1><p class="lead">{total} short guides with real app screens. The numbered dots show where to tap.</p></div></div><section style="padding-top:10px"><div class="wrap">'
+    idx += (f'<div class="page-head"><div class="wrap"><h1 class="page-title">Tutorials</h1><p class="lead">{total} short step-by-step guides. Every step shows the real app screen with a ring on the button to tap.</p>'
+            '<div class="ask-chips toc">' + "".join(f'<a class="chip" href="#{a["slug"]}">{a["name"]}</a>' for a in areas) + '</div></div></div><section style="padding-top:10px"><div class="wrap">')
     for a in areas:
-        idx += (f'<div class="tut-area rv"><a class="tut-ah" href="/tutorials/{a["slug"]}/"><span class="sqc" style="background:{a["colour"]}">{icon(a["icon"])}</span>'
+        idx += (f'<div class="tut-area rv" id="{a["slug"]}"><a class="tut-ah" href="/tutorials/{a["slug"]}/"><span class="sqc" style="background:{a["colour"]}">{icon(a["icon"])}</span>'
                 f'<span><b>{a["name"]}</b><span class="l">{html.escape(a["intro"])}</span></span></a><div class="rows">'
-                + "".join(f'<a class="row" href="/tutorials/{a["slug"]}/#{t["slug"]}"><span class="t"><b>{html.escape(t["title"])}</b><span>{html.escape(t["summary"])}</span></span><span class="cnt">{len(t["steps"])} steps</span></a>' for t in a["tutorials"])
-                + '</div></div>')
+                + "".join(row(a, t, k) for k, t in enumerate(a["tutorials"], 1)) + '</div></div>')
     idx += '</div></section>' + FOOT
     out["tutorials/index.html"] = idx
     for a in areas:
-        pg = head(f'{a["name"]} tutorials — VoxBox', f'How to use the VoxBox {a["name"]}: ' + ", ".join(t["title"].lower() for t in a["tutorials"][:6]) + ".", f'/tutorials/{a["slug"]}/', "/tutorials/")
+        ts = a["tutorials"]
+        pg = head(f'{a["name"]} tutorials — VoxBox', f'How to use the VoxBox {a["name"]}: ' + ", ".join(t["title"].lower() for t in ts[:6]) + ".", f'/tutorials/{a["slug"]}/', "/tutorials/")
         pg += (f'<div class="page-head"><div class="wrap"><a class="kicker" href="/tutorials/">Tutorials /</a><h1 class="page-title">{a["name"]}</h1><p class="lead">{html.escape(a["intro"])}</p>'
-               f'<div class="ask-chips toc">' + "".join(f'<a class="chip" href="#{t["slug"]}">{html.escape(t["title"])}</a>' for t in a["tutorials"]) + '</div></div></div>')
-        for t in a["tutorials"]:
-            pg += (f'<section class="tut" id="{t["slug"]}"><div class="wrap"><div class="sec-head"><h2 class="sec-title">{html.escape(t["title"])}</h2><p class="lead">{html.escape(t["summary"])}</p></div>'
-                   f'<ol class="steps">' + "".join(step_html(s, i) for i, s in enumerate(t["steps"], 1)) + '</ol></div></section>')
-        others = "".join(f'<a class="chip" href="/tutorials/{o["slug"]}/">{o["name"]}</a>' for o in areas if o is not a)
-        pg += f'<section><div class="wrap"><div class="group-head">More tutorials</div><div class="ask-chips">{others}</div><div class="cta rv" style="margin-top:28px"><img class="app-icon" src="/media/icon-256.png" alt=""><h2 class="sec-title">Try it yourself</h2><p class="lead">Free on the App Store and Google Play.</p>{stores()}</div></div></section>'
+               f'<p class="small" style="margin-top:10px">New here? Start with number 1 and go down the list.</p></div></div>'
+               f'<section style="padding-top:6px"><div class="wrap"><div class="rows">' + "".join(row(a, t, k) for k, t in enumerate(ts, 1)) + '</div>'
+               f'<div class="group-head" style="margin-top:28px">More tutorials</div><div class="ask-chips">' + "".join(f'<a class="chip" href="/tutorials/{o["slug"]}/">{o["name"]}</a>' for o in areas if o is not a) + '</div></div></section>')
         out[f'tutorials/{a["slug"]}/index.html'] = pg + FOOT
+        for k, t in enumerate(ts):
+            n = len(t["steps"]); prev = ts[k - 1] if k else None; nxt = ts[k + 1] if k + 1 < len(ts) else None
+            url = f'/tutorials/{a["slug"]}/{t["slug"]}/'
+            tp = head(f'{t["title"]} — VoxBox {a["name"]}', t.get("goal") or t["summary"], url, "/tutorials/")
+            note = f'<span class="small">{html.escape(t["needs_note"])}</span>' if t.get("needs_note") else ""
+            tp += (f'<div class="page-head tut-head"><div class="wrap narrow"><a class="kicker" href="/tutorials/{a["slug"]}/">Tutorials / {a["name"]} /</a>'
+                   f'<h1 class="page-title">{html.escape(t["title"])}</h1><p class="lead">{html.escape(t.get("goal") or t["summary"])}</p>'
+                   f'<div class="meta">{needs_badge(t)}<span class="need">{n} steps</span>{note}</div></div></div>'
+                   f'<section class="tut"><div class="wrap narrow"><ol class="flow">' + "".join(step_html(s, i, n) for i, s in enumerate(t["steps"], 1)) + '</ol>'
+                   f'<div class="done rv"><span class="ms">check_circle</span><div><b>Done</b><p>{html.escape(t.get("result") or t["summary"])}</p></div></div>'
+                   '<div class="pn">'
+                   + (f'<a class="pnl" href="/tutorials/{a["slug"]}/{prev["slug"]}/"><span>Previous</span><b>{html.escape(prev["title"])}</b></a>' if prev else '<span></span>')
+                   + (f'<a class="pnl next" href="/tutorials/{a["slug"]}/{nxt["slug"]}/"><span>Next</span><b>{html.escape(nxt["title"])}</b></a>' if nxt else f'<a class="pnl next" href="/tutorials/"><span>Next</span><b>All tutorials</b></a>')
+                   + f'</div><div class="cta rv" style="margin-top:28px"><img class="app-icon" src="/media/icon-256.png" alt=""><h2 class="sec-title">Try it yourself</h2><p class="lead">Free on the App Store and Google Play.</p>{stores()}</div></div></section>')
+            out[f'tutorials/{a["slug"]}/{t["slug"]}/index.html'] = tp + FOOT
     return out
 
 if __name__ == "__main__" and sys.argv[1:] == ["sync"]:

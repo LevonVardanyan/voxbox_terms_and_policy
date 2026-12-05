@@ -4,13 +4,17 @@
  "tutorials": [
   {
    "slug": "put-sounds-on-pads",
-   "title": "Put sounds on the pads and play",
-   "summary": "Fill empty pads with ready-made drum sounds, then tap them to play.",
+   "title": "Put a sound on a pad",
+   "summary": "Fill an empty pad with a ready-made drum sound and play it.",
+   "goal": "You will have a pad that plays a drum sound when you tap it.",
+   "needs": "free",
+   "needs_note": "Sounds without a gold star are free. Sounds with a star need VoxBox Pro. The sounds need internet the first time.",
+   "result": "The pad shows the name of its sound and plays it on every tap. Fill the other pads the same way.",
    "steps": [
     {
      "screen": "drum_pad_empty.png",
      "title": "Tap an empty pad",
-     "text": "A new Drum Pad has six empty pads. Tap a pad with a + to add a sound to it.",
+     "text": "On Home, tap + and then Drum pad. A new Drum Pad has six empty pads. Tap a pad with a +.",
      "markers": [
       {
        "n": 1,
@@ -22,70 +26,53 @@
     },
     {
      "screen": "drum_sounds_packs.png",
-     "title": "Open a pack of Beats",
-     "text": "The picker opens on Sounds, on the Beats tab. Beats are single drum hits, sorted in packs. Tap a pack to see its sounds. The sounds need internet the first time.",
+     "title": "Tap a pack",
+     "text": "The picker opens on Sounds, on the Beats tab. Beats are single drum hits, sorted in packs. Tap the Kicks pack.",
      "markers": [
       {
        "n": 1,
-       "x": 0.155,
-       "y": 0.197,
-       "label": "Beats"
-      },
-      {
-       "n": 2,
        "x": 0.177,
        "y": 0.406,
-       "label": "a pack"
+       "label": "Kicks"
       }
      ]
     },
     {
      "screen": "drum_sounds_list.png",
-     "title": "Listen, then tap +",
-     "text": "Tap play to hear a sound. Tap + to put it on the pad. Listening is always free. A sound with a gold star needs VoxBox Pro.",
+     "title": "Tap play to listen",
+     "text": "The pack opens as a list of sounds. Tap the play button next to a sound to hear it. Listening is always free.",
      "markers": [
       {
        "n": 1,
        "x": 0.117,
        "y": 0.426,
        "label": "play"
-      },
+      }
+     ]
+    },
+    {
+     "screen": "drum_sounds_list.png",
+     "title": "Tap + to add it",
+     "text": "Tap + next to the sound you like. The picker closes and the sound is on your pad.",
+     "markers": [
       {
-       "n": 2,
+       "n": 1,
        "x": 0.893,
        "y": 0.426,
-       "label": "+ adds it to the pad"
-      },
-      {
-       "n": 3,
-       "x": 0.364,
-       "y": 0.592,
-       "label": "star = Pro sound"
+       "label": "+"
       }
      ]
     },
     {
      "screen": "drum_pad_filled.png",
-     "title": "Tap the pads to play",
-     "text": "The pad now shows the name of its sound. Tap pads to play them. Tap an empty pad to fill it the same way. Stop All stops everything that is playing.",
+     "title": "Tap the pad to play",
+     "text": "The pad now has a color and shows the name of its sound. Tap it to play the sound.",
      "markers": [
       {
        "n": 1,
        "x": 0.188,
        "y": 0.369,
-       "label": "a pad with a sound"
-      },
-      {
-       "n": 2,
-       "x": 0.812,
-       "y": 0.514,
-       "label": "an empty pad"
-      },
-      {
-       "n": 3,
-       "x": 0.883,
-       "y": 0.158,
-       "label": "Stop All"
+       "label": "Kick"
       }
      ]
     }
@@ -93,56 +80,124 @@
   },
   {
    "slug": "loops-and-your-own-sounds",
-   "title": "Use loops, more sounds or your own files",
-   "summary": "Besides drum hits, a pad can hold a loop, a sound from the online library, or your own file or recording.",
+   "title": "Put a loop on a pad",
+   "summary": "A loop is a short ready-made piece of music. A pad can play it just like a drum hit.",
+   "goal": "You will have a pad that plays a ready-made loop.",
+   "needs": "free",
+   "needs_note": "Loops without a gold star are free. Loops with a star need VoxBox Pro.",
+   "result": "The pad shows the loop's name and plays it when you tap the pad.",
    "steps": [
     {
-     "screen": "drum_sounds_loops.png",
-     "title": "Pick a loop",
-     "text": "Tap Loops to see ready-made loops. Each one shows its speed (BPM) and length. Tap play to listen and + to put it on the pad.",
+     "screen": "drum_pad_filled.png",
+     "title": "Tap an empty pad",
+     "text": "In the Drum Pad, tap a pad with a +. The sound picker opens.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.812,
+       "y": 0.514,
+       "label": "an empty pad"
+      }
+     ]
+    },
+    {
+     "screen": "drum_sounds_packs.png",
+     "title": "Tap Loops",
+     "text": "The picker opens on the Beats tab. Tap Loops next to it.",
      "markers": [
       {
        "n": 1,
        "x": 0.4,
        "y": 0.197,
        "label": "Loops"
-      },
+      }
+     ]
+    },
+    {
+     "screen": "drum_sounds_loops.png",
+     "title": "Tap play to listen",
+     "text": "Each loop shows its speed (BPM) and its length. Tap the play button to hear a loop.",
+     "markers": [
       {
-       "n": 2,
-       "x": 0.117,
+       "n": 1,
+       "x": 0.118,
        "y": 0.392,
        "label": "play"
-      },
+      }
+     ]
+    },
+    {
+     "screen": "drum_sounds_loops.png",
+     "title": "Tap + to add it",
+     "text": "Tap + next to the loop you like. The picker closes and the pad shows the loop's name.",
+     "markers": [
       {
-       "n": 3,
-       "x": 0.893,
+       "n": 1,
+       "x": 0.892,
        "y": 0.392,
        "label": "+"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "slug": "use-your-own-sound",
+   "title": "Use your own sound",
+   "summary": "Put a sound file from your phone on a pad.",
+   "goal": "You will have a pad that plays your own file.",
+   "needs": "free",
+   "result": "The pad shows the name of your file and plays it when you tap the pad.",
+   "steps": [
+    {
+     "screen": "drum_pad_filled.png",
+     "title": "Tap an empty pad",
+     "text": "In the Drum Pad, tap a pad with a +. The sound picker opens.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.812,
+       "y": 0.514,
+       "label": "an empty pad"
       }
      ]
     },
     {
      "screen": "drum_sounds_packs.png",
-     "title": "Use your own sound",
-     "text": "The other tabs hold your own things: Library, This device and Videos. Record now lets you record a sound for the pad on the spot.",
+     "title": "Tap This device",
+     "text": "The top row has your own things: Library, This device and Videos. Tap This device to see the sound files on your phone.",
      "markers": [
       {
        "n": 1,
-       "x": 0.348,
-       "y": 0.139,
-       "label": "Library"
-      },
-      {
-       "n": 2,
-       "x": 0.588,
+       "x": 0.587,
        "y": 0.139,
        "label": "This device"
-      },
+      }
+     ]
+    },
+    {
+     "screen": "drum_gap_chooser_device.png",
+     "title": "Tap play to listen",
+     "text": "Your sound files show as a list. Tap the play button next to a file to hear it.",
+     "markers": [
       {
-       "n": 3,
-       "x": 0.5,
-       "y": 0.911,
-       "label": "Record now"
+       "n": 1,
+       "x": 0.134,
+       "y": 0.285,
+       "label": "play"
+      }
+     ]
+    },
+    {
+     "screen": "drum_gap_chooser_device.png",
+     "title": "Tap the file",
+     "text": "Tap the name of the file you want. It goes on your pad. To record a new sound instead, tap Record now at the bottom.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.45,
+       "y": 0.285,
+       "label": "a file"
       }
      ]
     }
@@ -150,13 +205,16 @@
   },
   {
    "slug": "build-a-beat-on-the-beat-grid",
-   "title": "Build a beat on the Beat grid",
-   "summary": "Choose the steps where each pad plays, and the app plays the beat for you.",
+   "title": "Build a beat",
+   "summary": "Mark the steps where each pad plays, and the app plays the beat for you.",
+   "goal": "You will have a beat that plays by itself.",
+   "needs": "free",
+   "result": "Your beat plays on the Beat grid. To keep it as a file, see \"Record a beat\".",
    "steps": [
     {
      "screen": "drum_pad_filled.png",
-     "title": "Open the Beat grid",
-     "text": "Tap Beat grid in the top row. A grid of squares opens above the pads.",
+     "title": "Tap Beat grid",
+     "text": "In the Drum Pad, with sounds on your pads, tap Beat grid in the top row. A grid of squares opens above the pads.",
      "markers": [
       {
        "n": 1,
@@ -168,18 +226,25 @@
     },
     {
      "screen": "drum_pad_sequencer.png",
-     "title": "Tap a pad, then tap steps",
-     "text": "Tap a pad. The card shows its name, so you know whose steps you see. Then tap squares to make that pad play on those steps.",
+     "title": "Tap a pad",
+     "text": "Tap a pad that has a sound. The card above the grid shows its name, so you know whose steps you see.",
      "markers": [
       {
        "n": 1,
-       "x": 0.149,
+       "x": 0.148,
        "y": 0.709,
-       "label": "the pad"
-      },
+       "label": "Kick"
+      }
+     ]
+    },
+    {
+     "screen": "drum_pad_sequencer.png",
+     "title": "Tap squares",
+     "text": "Each square is one step of the beat. Tap the squares where this pad should play. Then do the same for your other pads.",
+     "markers": [
       {
-       "n": 2,
-       "x": 0.115,
+       "n": 1,
+       "x": 0.114,
        "y": 0.379,
        "label": "a step"
       }
@@ -187,39 +252,27 @@
     },
     {
      "screen": "drum_pad_sequencer.png",
-     "title": "Set the speed and play",
-     "text": "Pick the speed in the BPM row. The round button on the card plays and stops the beat. Do the same for each pad to build the full beat.",
+     "title": "Choose the speed",
+     "text": "In the BPM row, tap a number. A bigger number makes the beat faster.",
      "markers": [
       {
        "n": 1,
-       "x": 0.671,
+       "x": 0.82,
        "y": 0.314,
-       "label": "BPM (speed)"
-      },
-      {
-       "n": 2,
-       "x": 0.883,
-       "y": 0.262,
-       "label": "Play / Stop"
+       "label": "BPM"
       }
      ]
     },
     {
      "screen": "drum_pad_sequencer.png",
-     "title": "Clear or close the grid",
-     "text": "Clear steps removes the steps of the pad you see. Tap Beat grid again to close the grid.",
+     "title": "Play the beat",
+     "text": "The round button on the card plays and stops the beat. Use it to hear your beat.",
      "markers": [
       {
        "n": 1,
-       "x": 0.684,
+       "x": 0.882,
        "y": 0.262,
-       "label": "Clear steps"
-      },
-      {
-       "n": 2,
-       "x": 0.117,
-       "y": 0.158,
-       "label": "Beat grid"
+       "label": "Play / Stop"
       }
      ]
     }
@@ -227,13 +280,17 @@
   },
   {
    "slug": "record-a-beat",
-   "title": "Record a beat and save it",
-   "summary": "Record what you play on the pads and keep it as a sound file or open it in the Audio Mixer.",
+   "title": "Record a beat",
+   "summary": "Record what you play on the pads and keep it.",
+   "goal": "You will have your playing saved as a sound file, or opened in the Audio Mixer.",
+   "needs": "free",
+   "needs_note": "Free with up to 6 pads. If your set has more than 6 pads, saving needs VoxBox Pro.",
+   "result": "Save as audio opens the file ready to share and keeps it in your Library. Open in Audio Mixer gives you a mixer project.",
    "steps": [
     {
      "screen": "drum_pad_filled.png",
      "title": "Tap Record",
-     "text": "When your pads have sounds, tap Record in the top row.",
+     "text": "In the Drum Pad, with sounds on your pads, tap Record in the top row. Recording starts.",
      "markers": [
       {
        "n": 1,
@@ -245,58 +302,46 @@
     },
     {
      "screen": "drum_pad_recording.png",
-     "title": "Play, then tap Stop",
-     "text": "Play your pads. The timer at the bottom shows the recording is running. Tap Stop when you are done. Add pad and Remove pad are off while you record.",
+     "title": "Play your pads",
+     "text": "Tap your pads to play. The timer at the bottom shows that the recording is running.",
      "markers": [
       {
        "n": 1,
        "x": 0.188,
-       "y": 0.347,
-       "label": "play the pads"
-      },
+       "y": 0.346,
+       "label": "a pad"
+      }
+     ]
+    },
+    {
+     "screen": "drum_pad_recording.png",
+     "title": "Tap Stop",
+     "text": "When you have finished playing, tap Stop. The app asks what to do with the recording.",
+     "markers": [
       {
-       "n": 2,
+       "n": 1,
        "x": 0.812,
-       "y": 0.914,
+       "y": 0.913,
        "label": "Stop"
       }
      ]
     },
     {
      "screen": "drum_pad_save_dialog_free.png",
-     "title": "Choose what to keep",
-     "text": "Save as audio makes one sound file in your Library. Open in Audio Mixer puts each pad on its own track. Discard throws the recording away.",
+     "title": "Choose how to keep it",
+     "text": "Tap Save as audio for one sound file in your Library. Or tap Open in Audio Mixer to get each pad on its own track.",
      "markers": [
       {
        "n": 1,
        "x": 0.5,
-       "y": 0.465,
+       "y": 0.464,
        "label": "Save as audio"
       },
       {
        "n": 2,
        "x": 0.5,
-       "y": 0.554,
+       "y": 0.552,
        "label": "Open in Audio Mixer"
-      },
-      {
-       "n": 3,
-       "x": 0.5,
-       "y": 0.647,
-       "label": "Discard"
-      }
-     ]
-    },
-    {
-     "screen": "drum_pad_save_dialog.png",
-     "title": "With more than six pads",
-     "text": "If your set has more than six pads, saving needs VoxBox Pro. The gold stars and the line under the buttons tell you so.",
-     "markers": [
-      {
-       "n": 1,
-       "x": 0.5,
-       "y": 0.6,
-       "label": "why Pro is needed"
       }
      ]
     }
@@ -304,13 +349,16 @@
   },
   {
    "slug": "change-a-pad",
-   "title": "Change a pad: color, cut, speed, volume",
-   "summary": "Hold a pad to open its panel and change its color or its sound.",
+   "title": "Change a pad",
+   "summary": "Give a pad another color and change how its sound plays.",
+   "goal": "You will have a pad with a new color and a sound set the way you like.",
+   "needs": "free",
+   "result": "The pad keeps its new color and sound settings every time you play it.",
    "steps": [
     {
      "screen": "drum_pad_filled.png",
      "title": "Hold a pad",
-     "text": "Tap plays a pad. Hold a pad to change it. Its panel opens from the bottom.",
+     "text": "In the Drum Pad, press a pad with a sound and hold it. Its panel opens from the bottom.",
      "markers": [
       {
        "n": 1,
@@ -322,17 +370,24 @@
     },
     {
      "screen": "drum_pad_settings.png",
-     "title": "Listen and pick a color",
-     "text": "The panel shows the name of the sound. Tap play to listen to it. Tap a circle to give the pad another color.",
+     "title": "Tap play to listen",
+     "text": "The panel shows the name of the sound. Tap the play button to hear it.",
      "markers": [
       {
        "n": 1,
-       "x": 0.117,
+       "x": 0.118,
        "y": 0.628,
        "label": "play"
-      },
+      }
+     ]
+    },
+    {
+     "screen": "drum_pad_settings.png",
+     "title": "Tap a color",
+     "text": "Tap a circle to give the pad that color.",
+     "markers": [
       {
-       "n": 2,
+       "n": 1,
        "x": 0.224,
        "y": 0.72,
        "label": "a color"
@@ -341,23 +396,11 @@
     },
     {
      "screen": "drum_pad_settings.png",
-     "title": "Cut, Speed, Volume",
-     "text": "Cut keeps only a part of the sound. Speed makes it faster or slower. Volume makes it louder or quieter.",
+     "title": "Tap Volume",
+     "text": "Volume makes the sound louder or quieter. Next to it, Cut keeps only a part of the sound and Speed makes it faster or slower.",
      "markers": [
       {
        "n": 1,
-       "x": 0.133,
-       "y": 0.794,
-       "label": "Cut"
-      },
-      {
-       "n": 2,
-       "x": 0.316,
-       "y": 0.794,
-       "label": "Speed"
-      },
-      {
-       "n": 3,
        "x": 0.5,
        "y": 0.794,
        "label": "Volume"
@@ -366,26 +409,77 @@
     },
     {
      "screen": "drum_pad_settings.png",
-     "title": "Replace or Remove, then Done",
-     "text": "Replace puts another sound on the pad and keeps its color and steps. Remove takes the sound off the pad. Tap Done to close the panel.",
+     "title": "Tap Done",
+     "text": "Tap Done to close the panel. The pad keeps your changes.",
      "markers": [
       {
        "n": 1,
-       "x": 0.683,
+       "x": 0.5,
+       "y": 0.907,
+       "label": "Done"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "slug": "replace-a-pad-sound",
+   "title": "Replace a pad's sound",
+   "summary": "Put another sound on a pad without losing its color or its steps.",
+   "goal": "You will have the same pad with a different sound.",
+   "needs": "free",
+   "needs_note": "Sounds with a gold star need VoxBox Pro.",
+   "result": "The pad plays the new sound and keeps its color and its steps on the Beat grid.",
+   "steps": [
+    {
+     "screen": "drum_pad_filled.png",
+     "title": "Hold the pad",
+     "text": "In the Drum Pad, press the pad you want to change and hold it. Its panel opens.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.188,
+       "y": 0.369,
+       "label": "hold this pad"
+      }
+     ]
+    },
+    {
+     "screen": "drum_pad_settings.png",
+     "title": "Tap Replace",
+     "text": "Tap Replace. The sound picker opens. (Remove, next to it, takes the sound off the pad.)",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.682,
        "y": 0.794,
        "label": "Replace"
-      },
+      }
+     ]
+    },
+    {
+     "screen": "drum_sounds_packs.png",
+     "title": "Tap a pack",
+     "text": "Tap a pack to see its sounds, the same way as when you fill an empty pad.",
+     "markers": [
       {
-       "n": 2,
-       "x": 0.865,
-       "y": 0.794,
-       "label": "Remove"
-      },
+       "n": 1,
+       "x": 0.177,
+       "y": 0.406,
+       "label": "Kicks"
+      }
+     ]
+    },
+    {
+     "screen": "drum_sounds_list.png",
+     "title": "Tap + to replace",
+     "text": "Tap + next to the sound you want. It takes the place of the old sound. The pad keeps its color and steps.",
+     "markers": [
       {
-       "n": 3,
-       "x": 0.5,
-       "y": 0.906,
-       "label": "Done"
+       "n": 1,
+       "x": 0.893,
+       "y": 0.515,
+       "label": "+"
       }
      ]
     }
@@ -394,31 +488,29 @@
   {
    "slug": "add-or-remove-pads",
    "title": "Add or remove pads",
-   "summary": "Add more pads to the grid or take away the ones you do not need.",
+   "summary": "Add a pad to the grid, or take away a pad you do not need.",
+   "goal": "You will have a grid with just the pads you want.",
+   "needs": "free",
+   "needs_note": "Six pads are free. More pads need VoxBox Pro.",
+   "result": "The grid shows your new set of pads.",
    "steps": [
     {
      "screen": "drum_pad_filled.png",
-     "title": "Add a pad",
-     "text": "Tap Add pad to add a new empty pad. Six pads are free. More pads need VoxBox Pro: the gold star and the line at the bottom say so.",
+     "title": "Tap Add pad",
+     "text": "In the Drum Pad, tap Add pad in the top row. A new empty pad appears. Six pads are free; more need VoxBox Pro.",
      "markers": [
       {
        "n": 1,
        "x": 0.5,
        "y": 0.158,
        "label": "Add pad"
-      },
-      {
-       "n": 2,
-       "x": 0.5,
-       "y": 0.936,
-       "label": "6 pads are free"
       }
      ]
     },
     {
      "screen": "drum_pad_filled.png",
      "title": "Tap Remove pad",
-     "text": "To take pads away, tap Remove pad in the top row.",
+     "text": "To take a pad away, tap Remove pad in the top row. Every pad then shows a red ×.",
      "markers": [
       {
        "n": 1,
@@ -431,59 +523,106 @@
     {
      "screen": "drum_pad_remove_mode.png",
      "title": "Tap the pad to remove",
-     "text": "Every pad now shows a red ×. Tap the pad you want to remove.",
+     "text": "Tap the pad you want to remove.",
      "markers": [
       {
        "n": 1,
        "x": 0.5,
-       "y": 0.514,
-       "label": "tap a pad"
+       "y": 0.513,
+       "label": "a pad"
       }
      ]
     },
     {
      "screen": "drum_pad_remove_confirm.png",
-     "title": "Confirm",
-     "text": "If the pad has a sound, the app asks first. Tap Remove to delete the pad, or Keep to leave it.",
+     "title": "Tap Remove",
+     "text": "If the pad has a sound, the app asks first. Tap Remove to delete the pad. Tap Keep if you changed your mind.",
      "markers": [
       {
        "n": 1,
-       "x": 0.685,
+       "x": 0.686,
        "y": 0.555,
        "label": "Remove"
-      },
-      {
-       "n": 2,
-       "x": 0.313,
-       "y": 0.555,
-       "label": "Keep"
       }
      ]
     },
     {
      "screen": "drum_pad_remove_mode.png",
      "title": "Tap Done",
-     "text": "While you remove pads, the Remove pad button turns into Done. Tap Done when you have finished.",
+     "text": "While you remove pads, the Remove pad button is called Done. Tap Done to go back to playing.",
      "markers": [
       {
        "n": 1,
-       "x": 0.691,
-       "y": 0.158,
+       "x": 0.692,
+       "y": 0.157,
        "label": "Done"
       }
      ]
     }
    ]
+  },
+  {
+   "slug": "what-needs-pro",
+   "title": "See what needs Pro",
+   "summary": "A short tour of the gold stars: the things in the Drum Pad that need VoxBox Pro.",
+   "goal": "You will know what is free and what needs VoxBox Pro before you start.",
+   "needs": "pro",
+   "needs_note": "Six pads, the Beat grid, recording and all sounds without a star are free.",
+   "result": "You can tell free from Pro by the gold star, and you know where the Pro screen opens.",
+   "steps": [
+    {
+     "screen": "drum_pad_filled.png",
+     "title": "Find the gold stars",
+     "text": "Six pads are free. The line at the bottom says so. A gold star marks what needs VoxBox Pro, like the pads after the sixth.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.188,
+       "y": 0.658,
+       "label": "a Pro pad"
+      }
+     ]
+    },
+    {
+     "screen": "drum_pad_filled.png",
+     "title": "Tap Add pad",
+     "text": "Add pad has a gold star too. When you already have six pads, tapping it opens the Pro screen.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.5,
+       "y": 0.158,
+       "label": "Add pad"
+      }
+     ]
+    },
+    {
+     "screen": "drum_sounds_list.png",
+     "title": "Check sounds for a star",
+     "text": "In the sound picker, a sound with a gold star needs Pro: its + opens the Pro screen. You can always listen for free.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.893,
+       "y": 0.603,
+       "label": "+ on a Pro sound"
+      }
+     ]
+    },
+    {
+     "screen": "drum_pad_save_dialog.png",
+     "title": "Read the save note",
+     "text": "After recording a set with more than six pads, the save window shows stars and a line that says saving needs VoxBox Pro.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.5,
+       "y": 0.6,
+       "label": "why Pro is needed"
+      }
+     ]
+    }
+   ]
   }
- ],
- "unsure": [
-  "drum_pad_chooser.png and drum_sounds_more.png are empty states (\"Couldn't load sounds\" / \"No results\"). drum_pad_chooser.png is not used; drum_sounds_more.png is used only to point at the More sounds tab and its search box.",
-  "Beat grid: the screenshot shows no filled step, and one square at the right has a white outline (probably the step being played). The marker for 'a step' is on the first square of the grid.",
-  "Beat grid: the round button on the card is described as Play / Stop from the guide; the screenshot shows it in the Stop state only.",
-  "Clear steps looks greyed out in the screenshot (no steps set yet). The guide only says the card has Clear steps; 'removes the steps of the pad you see' is my reading of it.",
-  "'Tap Beat grid again to close the grid' comes from the older guide section (BPM toggles the sequencer on/off); the new-look section does not repeat it.",
-  "drum_pad_filled.png shows 8 pads (two with gold stars), so 'six pads are free' is illustrated by the stars and the bottom line, not by a 6-pad grid.",
-  "The pad panel has no visible 'Cancel'; only Done is shown, so Cancel from the older guide section was left out.",
-  "What exactly happens after tapping a starred Pro pad / Add pad without Pro (the Pro screen) is described in the guide but has no usable screenshot (drum_gap_pro_gate.png was not opened), so it is not shown as a step."
  ]
 }
