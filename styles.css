@@ -371,3 +371,5 @@ a.row:hover { background: var(--raised); color: var(--white); }
 }
 /* grid/flex children must be allowed to shrink, or a sideways-scrolling row widens the page */
 .hero-grid > *, .demo-grid > *, .vdemo-grid > *, .groups > *, .split > *, .plans > *, .cards > *, .editors > *, .demo-top, .track { min-width: 0; }
+.stepn { display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--raised); font-weight: 700; font-size: 14px; margin-bottom: 12px; }
+a.kicker:hover { color: #8fd0f2; }

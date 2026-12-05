@@ -63,6 +63,7 @@ TOOLS = [
 ]
 GROUPS = [("create", "Create with AI"), ("songs", "Songs"), ("voice", "Voice and speech"), ("video", "Video"), ("edit", "Edit audio")]
 T = {t[0]: t for t in TOOLS}
+SLUGS = {"splitParts": "remove-vocals", "aiVideo": "ai-video-generator", "captions": "auto-captions", "aiSong": "ai-song-generator", "textToSpeech": "text-to-speech", "cleanNoise": "noise-remover", "talkingPhoto": "talking-photo"}
 
 ICON_NAMES = sorted({t[4] for t in TOOLS if not t[4].startswith("svg:")} |
                     {"search", "arrow_forward", "check_circle", "menu", "auto_awesome", "block", "tune", "4k", "library_music", "cloud_sync", "play_arrow", "language", "devices", "download", "video_call"})
@@ -83,12 +84,13 @@ def tag(kind):
 
 def tool_row(tid, href=None):
     _, name, line, _, ic, _, kind, _ = T[tid]
-    href = href or f"/tools/#{tid}"
+    href = f"/{SLUGS[tid]}/" if tid in SLUGS else (href or f"/tools/#{tid}")
     return (f'<a class="row" href="{href}" id="{tid}"><span class="sq">{icon(ic)}</span>'
             f'<span class="t"><b>{name}</b><span>{line}</span></span>{tag(kind)}</a>')
 
 def pic_card(tid, href="/tools/"):
     _, name, line, _, _, cover, kind, _ = T[tid]
+    href = f"/{SLUGS[tid]}/" if tid in SLUGS else href
     gem = '<img class="gemc" src="/icons/credit.svg" alt="Uses credits">' if kind == "ai" else ""
     return (f'<a class="pic rv" href="{href}"><img class="cv" src="/media/tools/{cover}.webp" alt="" loading="lazy">{gem}'
             f'<span class="pt"><b>{name}</b><span>{line}</span></span></a>')
@@ -210,10 +212,10 @@ home += f'''
   <div class="wrap">
     <div class="banner rv">
       <div class="slides">
-        <a class="slide" href="/models/"><img src="/media/tools/photo_to_video.webp" alt=""><span class="cap"><b>AI video</b><span>Write a prompt, add a photo if you want</span></span><span class="go"><span class="ms">arrow_forward</span></span></a>
-        <a class="slide" href="#d-vocals"><img src="/media/tools/remove_vocals.webp" alt="" loading="lazy"><span class="cap"><b>Remove vocals</b><span>Music without the singer — or split a song into instruments</span></span><span class="go"><span class="ms">arrow_forward</span></span></a>
+        <a class="slide" href="/ai-video-generator/"><img src="/media/tools/photo_to_video.webp" alt=""><span class="cap"><b>AI video</b><span>Write a prompt, add a photo if you want</span></span><span class="go"><span class="ms">arrow_forward</span></span></a>
+        <a class="slide" href="/remove-vocals/"><img src="/media/tools/remove_vocals.webp" alt="" loading="lazy"><span class="cap"><b>Remove vocals</b><span>Music without the singer — or split a song into instruments</span></span><span class="go"><span class="ms">arrow_forward</span></span></a>
         <a class="slide" href="/tools/#collage"><img src="/media/tools/collage.webp" alt="" loading="lazy"><span class="badge-new">New</span><span class="cap"><b>Video collage</b><span>Put several videos and photos in one frame</span></span><span class="go"><span class="ms">arrow_forward</span></span></a>
-        <a class="slide" href="#d-captions"><img src="/media/tools/captions.webp" alt="" loading="lazy"><span class="cap"><b>Auto captions</b><span>Put the spoken words on a video</span></span><span class="go"><span class="ms">arrow_forward</span></span></a>
+        <a class="slide" href="/auto-captions/"><img src="/media/tools/captions.webp" alt="" loading="lazy"><span class="cap"><b>Auto captions</b><span>Put the spoken words on a video</span></span><span class="go"><span class="ms">arrow_forward</span></span></a>
       </div>
     </div>
     <div class="dots"></div>
@@ -476,7 +478,99 @@ press += f'''<div class="page-head"><div class="wrap"><h1 class="page-title">Pre
 '''
 press += FOOT
 
-PAGES = {"index.html": home, "tools/index.html": tools, "models/index.html": models, "faq/index.html": faq, "support/index.html": support, "press/index.html": press}
+
+# ─────────────────────────────── Pages for the main tools ───────────────────────────────
+# One light page per tool people search for. slug, tool id, title, h1, lead, demo html, steps, faq.
+def steps_html(steps):
+    return '<div class="cards">' + "".join(f'<div class="card rv"><span class="stepn">{i}</span><h3>{t}</h3><p>{d}</p></div>' for i, (t, d) in enumerate(steps, 1)) + '</div>'
+
+VID = lambda poster, src, extra="": f'<div class="vdemo rv" style="max-width:640px"><div class="vd-media"><video {extra} controls playsinline preload="none" poster="/media/demo/{poster}" src="/media/demo/{src}"></video>' 
+
+TOOL_PAGES = [
+    ("remove-vocals", "splitParts", "Remove vocals from a song — VoxBox vocal remover",
+     "Remove vocals from any song", "Get the music without the singer, the voice alone, or the song split into drums, bass, guitar and piano. All on your phone.",
+     lambda: '<div class="demo-grid">' + demo_audio("d-vocals", "splitParts", {"v": "rv_vocals.m4a", "m": "rv_music.m4a"}, [("Full song", ["v", "m"]), ("Without vocals", ["m"]), ("Vocals only", ["v"])], "Hear it", "A real result. Switch while it plays.", wide=True)
+             + demo_audio("d-split", "splitParts", {"v": "sp_vocals.m4a", "d": "sp_drums.m4a", "b": "sp_bass.m4a", "o": "sp_other.m4a"}, [("All", ["v", "d", "b", "o"]), ("Vocals", ["v"]), ("Drums", ["d"]), ("Bass", ["b"]), ("Other", ["o"])], "Split into 4 parts", "The same song as separate instruments.", wide=True) + '</div>',
+     [("Pick a song", "Open Audio separator and choose any song or recording on your phone, up to 15 minutes long."),
+      ("Choose what you get", "Vocals + music, 4 parts (vocals, drums, bass, other) or 6 parts (plus guitar and piano)."),
+      ("Use the parts", "You get one file for each part in your Library. Play them, share them, or open them in the Audio Mixer to remix.")],
+     [("What can I do with it?", "Make a karaoke or instrumental track, pull an acapella for a remix, practise with the drums or bass alone, or lower the music under a voice."),
+      ("Does it cost anything?", "It runs on our servers and uses credits. The price depends on the length and is shown before you start."),
+      ("Which files work?", "Songs and recordings from your phone, up to 15 minutes. You can also take the sound of a video with Video to MP3 first.")],
+     ["karaoke", "voiceOnly", "cleanNoise"]),
+    ("ai-video-generator", "aiVideo", "AI video generator — text and photo to video | VoxBox",
+     "AI video generator", "Write what you want to see, or start from your own photo. Four top video models in one app, all with sound.",
+     lambda: VID("photo_to_video_poster.jpg", "photo_to_video.mp4") + '</div><div class="vd-body"><h3>Photo to video</h3><p>A real result: one still picture turned into a moving shot.</p><div class="io"><img src="/media/demo/lighthouse_in.jpg" alt="Input picture" loading="lazy"><span>Input: a still picture</span></div></div></div>',
+     [("Describe it", "Type a prompt. Add a photo if you want the video to start from it, and an end image to steer where it goes."),
+      ("Pick a model", "Gemini Omni, Kling 4.0, Grok Imagine or Seedance 2.0. Choose the length and shape; the credit price shows on the button."),
+      ("Finish it", "The video is saved on your device. Add AI music or a voiceover, or open it in the Video Editor.")],
+     [("Do the videos have sound?", "Yes. All four current models make sound together with the video."),
+      ("How long can a video be?", "From 4 to 15 seconds, depending on the model."),
+      ("Can I keep the same person in every video?", "Yes. Save a character once from a photo or a description, then mention them with @name in your prompts.")],
+     ["talkingPhoto", "videoSound", "captions"]),
+    ("auto-captions", "captions", "Auto captions for video — add subtitles automatically | VoxBox",
+     "Auto captions for your videos", "VoxBox writes down what is said and puts it on your video, word by word. Then style it and export.",
+     lambda: VID("captions_poster.jpg", "captions.mp4", 'id="capvid"') + '<div class="cap-line" id="cap" hidden></div></div><div class="vd-body"><h3>Press play</h3><p>The captions are the tool’s real output, timed to each word.</p></div></div>',
+     [("Pick a video", "Open Auto captions and choose a video with speech."),
+      ("Let it listen", "The words are written down and timed automatically."),
+      ("Style and export", "The video opens in the Video Editor with its captions. Change the look, fix a word, and export.")],
+     [("Which languages work?", "Many spoken languages are recognised automatically."),
+      ("Can I edit the text?", "Yes. Captions are normal text in the Video Editor: change words, font, colour and position."),
+      ("Does it cost anything?", "It uses credits. The price is shown before it runs.")],
+     ["speechToText", "dubVideo", "collage"]),
+    ("ai-song-generator", "aiSong", "AI song generator — a full song from a few words | VoxBox",
+     "AI song generator", "Describe a song in a sentence. VoxBox writes the lyrics, sings it and produces it.",
+     lambda: '<div class="demo-grid">' + demo_audio("d-song", "aiSong", {"s": "song.m4a"}, [("Play", ["s"])], "Hear one", "A real song, made from this one sentence:", "Warm acoustic folk-pop song about a lighthouse keeper watching the sunset over the sea, gentle guitar, soft drums, hopeful female vocal", wide=True) + '</div>',
+     [("Describe your song", "The style, the mood, who sings, what it is about. Write your own words or let AI write them, and pick their language."),
+      ("Generate", "The credit price shows on the button. A full song with singing comes back."),
+      ("Make it yours", "Find it in your Library. Open it in the Audio Mixer, remove the vocals to sing it yourself, or put it under a video.")],
+     [("What is it good for?", "Birthday and greeting songs, a soundtrack for a video, song ideas, or just for fun."),
+      ("Can I get music without singing?", "Yes: use AI music for tracks without singing."),
+      ("Can I edit the song?", "Yes. Open it in the Audio Mixer, or split it into vocals, drums and bass with the Audio separator.")],
+     ["aiMusic", "splitParts", "karaoke"]),
+    ("text-to-speech", "textToSpeech", "Text to speech — AI voiceover from your text | VoxBox",
+     "Text to speech", "Type your words and hear them in a natural voice. A voiceover for your video in seconds.",
+     lambda: '<div class="demo-grid">' + demo_audio("d-tts", "textToSpeech", {"t": "voiceover.m4a"}, [("Play", ["t"])], "Hear it", "A real result, from this text:", "Hi! I’m a photo, and now I can talk. Type any words and I’ll say them.", wide=True) + '</div>',
+     [("Type your words", "Open Text to speech and write or paste what should be said."),
+      ("Choose a voice", "Pick a voice and generate. The credit price shows first."),
+      ("Use it", "The audio is saved in your Library. Add it to a video, a mix, or a talking photo.")],
+     [("What can I use it for?", "Voiceovers for Reels, TikToks and Shorts, narration, announcements, or a voice for a talking photo."),
+      ("Can I put it on a video?", "Yes. Open the Video Editor and add it as audio, or generate it right from an AI video’s result screen.")],
+     ["talkingPhoto", "changeVoice", "aiSoundEffect"]),
+    ("noise-remover", "cleanNoise", "Remove background noise from audio | VoxBox",
+     "Remove noise from a recording", "Take hiss, hum and room noise out of a voice recording with one tap.",
+     lambda: '<div class="demo-grid">' + demo_audio("d-noise", "cleanNoise", {"a": "noise_before.m4a", "b": "noise_after.m4a"}, [("Before", ["a"]), ("After", ["b"])], "Hear the difference", "A real result: a voice with hiss and electrical hum, and after.", wide=True) + '</div>',
+     [("Pick a recording", "Open Remove noise and choose a voice recording, or record one in VoxBox."),
+      ("One tap", "The noise is removed on our servers. The credit price shows first."),
+      ("Get the clean file", "The same recording, cleaner, in your Library.")],
+     [("What kind of noise does it remove?", "Hiss, electrical hum, room noise and similar steady background sound under a voice."),
+      ("What if there is music behind the voice?", "Use Isolate voice: it keeps the voice and takes out music and background.")],
+     ["voiceOnly", "record", "speechToText"]),
+    ("talking-photo", "talkingPhoto", "Talking photo — make a photo speak your words | VoxBox",
+     "Make a photo talk", "One photo and your words. VoxBox makes the person speak them, lips and all.",
+     lambda: VID("talking_photo_poster.jpg", "talking_photo.mp4") + '</div><div class="vd-body"><h3>A real result</h3><p>Made from one picture and a text-to-speech voice.</p><div class="io"><img src="/media/demo/presenter_in.jpg" alt="Input photo" loading="lazy"><span>Input: one photo</span></div></div></div>',
+     [("Pick a photo", "Open Talking photo and choose a clear photo of a face."),
+      ("Add the words", "Add what it should say and pick a voice. The credit price shows before you generate."),
+      ("Share it", "The video is saved in your Library. Add captions or music in the Video Editor.")],
+     [("What is it good for?", "Greetings, funny messages, presenters for a video, bringing an old photo to life."),
+      ("Whose photos can I use?", "Use your own photos or ones you have the right to use, and only with the person’s agreement.")],
+     ["aiVideo", "textToSpeech", "captions"]),
+]
+SLUG = {tid: slug for slug, tid, *_ in TOOL_PAGES}
+TOOL_HTML = {}
+for slug, tid, title, h1, lead, demo, steps, qa, related in TOOL_PAGES:
+    pg = head(title, lead, f"/{slug}/", None)
+    pg += f'''<div class="page-head"><div class="wrap"><a class="kicker" href="/tools/">All tools /</a><h1 class="page-title">{h1}</h1><p class="lead">{lead}</p><div style="margin-top:22px">{stores()}</div></div></div>
+<section style="padding-top:16px"><div class="wrap">{demo()}</div></section>
+<section style="padding-top:0"><div class="wrap"><div class="sec-head"><h2 class="sec-title">How it works</h2></div>{steps_html(steps)}</div></section>
+<section style="padding-top:0"><div class="wrap"><div class="sec-head"><h2 class="sec-title">Questions</h2></div><div class="faq" style="margin:0">{"".join(f"<details><summary>{q}</summary><p>{a}</p></details>" for q, a in qa)}</div></div></section>
+<section style="padding-top:0"><div class="wrap"><div class="group-head">Goes well with</div><div class="rows" style="max-width:640px">{"".join(tool_row(r) for r in related)}</div></div></section>
+<section style="padding-top:0"><div class="wrap"><div class="cta rv"><img class="app-icon" src="/media/icon-256.png" alt=""><h2 class="sec-title">Try it in VoxBox</h2><p class="lead">Free on the App Store and Google Play.</p>{stores()}</div></div></section>
+{"<script>window.CAP_WORDS = " + json.dumps(CAP_WORDS) + ";</script>" if tid == "captions" else ""}<script src="/demo.js" defer></script>
+'''
+    TOOL_HTML[f"{slug}/index.html"] = pg + FOOT
+
+PAGES = {"index.html": home, "tools/index.html": tools, "models/index.html": models, "faq/index.html": faq, "support/index.html": support, "press/index.html": press, **TOOL_HTML}
 for p, s in PAGES.items():
     full = os.path.join(ROOT, p)
     os.makedirs(os.path.dirname(full), exist_ok=True)
