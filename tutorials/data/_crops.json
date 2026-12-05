@@ -1,21 +1,21 @@
 {
-"mixer_core_empty.png": [
+"R_mx_empty.png": [
 0.0,
 1.0,
-750,
-1624
+1080,
+2400
 ],
-"mixer_gap_audio_chooser.png": [
+"R_mx_chooser.png": [
 0.0,
 1.0,
-750,
-1624
+1080,
+2400
 ],
-"mixer_gap_waveform.png": [
+"R_mx_two.png": [
 0.0,
 1.0,
-750,
-1624
+1080,
+2400
 ],
 "mixer_gap_mic_settings.png": [
 0.0,
@@ -29,17 +29,29 @@
 750,
 1624
 ],
-"mixer_core_clip.png": [
+"R_mx_sounds.png": [
 0.0,
 1.0,
-750,
-1624
+1080,
+2400
 ],
-"mixer_gap_quick_actions.png": [
+"R_mx_sounds_pack.png": [
 0.0,
 1.0,
-750,
-1624
+1080,
+2400
+],
+"R_mx_sounds_loops.png": [
+0.0,
+1.0,
+1080,
+2400
+],
+"R_mx_selected.png": [
+0.0,
+1.0,
+1080,
+2400
 ],
 "mixer_cut.png": [
 0.4631,
@@ -59,11 +71,23 @@
 750,
 550
 ],
+"R_mx_row1.png": [
+0.0,
+1.0,
+1080,
+2400
+],
 "mixer_gap_speed_preview.png": [
 0.0,
 1.0,
 750,
 1624
+],
+"R_mx_row2.png": [
+0.0,
+1.0,
+1080,
+2400
 ],
 "mixer_loop.png": [
 0.4877,
@@ -118,6 +142,12 @@
 0.9606,
 750,
 932
+],
+"R_mx_row3.png": [
+0.0,
+1.0,
+1080,
+2400
 ],
 "mixer_voice_fx.png": [
 0.2783,

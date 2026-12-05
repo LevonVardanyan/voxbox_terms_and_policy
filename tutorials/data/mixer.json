@@ -12,79 +12,79 @@
    "result": "Your mix has its first clip and is saved as a project. Find it on the Projects tab under Audio.",
    "steps": [
     {
-     "screen": "mixer_core_empty.png",
+     "screen": "R_mx_empty.png",
      "title": "Tap + Audio",
      "text": "On Home, tap Audio Mixer. A new mix is empty. Tap the white + Audio button at the top.",
      "markers": [
       {
        "n": 1,
-       "x": 0.557,
+       "x": 0.56,
        "y": 0.143,
        "label": "+ Audio"
       }
      ]
     },
     {
-     "screen": "mixer_gap_audio_chooser.png",
+     "screen": "R_mx_chooser.png",
      "title": "Listen to a file",
      "text": "The Local Audios tab lists the audio on your phone. Tap the play button on a row to hear it first.",
      "markers": [
       {
        "n": 1,
-       "x": 0.104,
-       "y": 0.537,
+       "x": 0.095,
+       "y": 0.545,
        "label": "Play"
       }
      ]
     },
     {
-     "screen": "mixer_gap_audio_chooser.png",
+     "screen": "R_mx_chooser.png",
      "title": "Tap + to add it",
      "text": "Tap the round + on the row you want. The list closes and the file is in your mix.",
      "markers": [
       {
        "n": 1,
-       "x": 0.907,
-       "y": 0.537,
+       "x": 0.915,
+       "y": 0.545,
        "label": "+"
       }
      ]
     },
     {
-     "screen": "mixer_gap_waveform.png",
+     "screen": "R_mx_two.png",
      "title": "Tap play",
      "text": "The file is now a clip on a track. A track is one row of sounds. Tap the white play button to listen.",
      "markers": [
       {
        "n": 1,
        "x": 0.861,
-       "y": 0.84,
+       "y": 0.845,
        "label": "Play"
       }
      ]
     },
     {
-     "screen": "mixer_gap_waveform.png",
+     "screen": "R_mx_two.png",
      "title": "Tap Add track",
      "text": "For one more row, tap Add track. All tracks play together. Then tap + Audio again to add another file.",
      "markers": [
       {
        "n": 1,
-       "x": 0.619,
-       "y": 0.456,
+       "x": 0.602,
+       "y": 0.441,
        "label": "Add track"
       }
      ]
     },
     {
-     "screen": "mixer_gap_waveform.png",
+     "screen": "R_mx_two.png",
      "title": "Tap Home to finish",
      "text": "Tap the Home button at the top left. Your mix is saved by itself and you go back to Home.",
      "markers": [
       {
        "n": 1,
        "x": 0.085,
-       "y": 0.086,
+       "y": 0.087,
        "label": "Home"
       }
      ]
@@ -100,14 +100,14 @@
    "result": "Your recording is a clip named Recording on a track of your mix.",
    "steps": [
     {
-     "screen": "mixer_gap_waveform.png",
+     "screen": "R_mx_two.png",
      "title": "Tap the microphone",
      "text": "In your mix, tap the round button with the red microphone at the bottom right. If the phone asks, allow the microphone.",
      "markers": [
       {
        "n": 1,
-       "x": 0.68,
-       "y": 0.84,
+       "x": 0.679,
+       "y": 0.845,
        "label": "Record"
       }
      ]
@@ -139,15 +139,91 @@
      ]
     },
     {
-     "screen": "mixer_core_clip.png",
+     "screen": "R_mx_two.png",
      "title": "Tap play",
      "text": "Your recording is now a clip on a track. Tap the white play button to hear it.",
      "markers": [
       {
        "n": 1,
        "x": 0.861,
-       "y": 0.813,
+       "y": 0.845,
        "label": "Play"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "slug": "add-sounds",
+   "title": "Add beats and loops from the library",
+   "summary": "Find drum hits, loops and music in the sound library and put them in your mix.",
+   "goal": "You will add a ready-made sound from the library to your mix.",
+   "needs": "pro",
+   "needs_note": "Free to try. Pro is needed to export a mix that uses library sounds.",
+   "result": "The sound is a new clip in your mix. Move it, repeat it or cut it like any other clip.",
+   "steps": [
+    {
+     "screen": "R_mx_two.png",
+     "title": "Tap + Sound",
+     "text": "In your mix, tap + Sound at the top. The sound library opens.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.83,
+       "y": 0.143,
+       "label": "+ Sound"
+      }
+     ]
+    },
+    {
+     "screen": "R_mx_sounds.png",
+     "title": "Tap a pack",
+     "text": "Beats holds drum hits in packs. Tap a pack to open it. Loops and Library at the top hold longer sounds.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.499,
+       "y": 0.755,
+       "label": "A pack"
+      }
+     ]
+    },
+    {
+     "screen": "R_mx_sounds_pack.png",
+     "title": "Tap play to listen",
+     "text": "Each row is one sound. Tap its play button to hear it.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.107,
+       "y": 0.655,
+       "label": "Play"
+      }
+     ]
+    },
+    {
+     "screen": "R_mx_sounds_pack.png",
+     "title": "Tap + to add it",
+     "text": "Tap the round + on the sound you like. It is added to your mix at the white line.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.901,
+       "y": 0.655,
+       "label": "+"
+      }
+     ]
+    },
+    {
+     "screen": "R_mx_sounds_loops.png",
+     "title": "Try Loops",
+     "text": "Tap Loops for longer pieces that repeat well, like a guitar line or a drum groove. Add one the same way.",
+     "markers": [
+      {
+       "n": 1,
+       "x": 0.4,
+       "y": 0.426,
+       "label": "Loops"
       }
      ]
     }
@@ -162,53 +238,53 @@
    "result": "The clip sits where you want it and has the length you set. Undo at the top takes any step back.",
    "steps": [
     {
-     "screen": "mixer_gap_waveform.png",
+     "screen": "R_mx_two.png",
      "title": "Tap a clip",
      "text": "In your mix, tap a clip to select it. It gets a bright outline and the tools row at the bottom lights up.",
      "markers": [
       {
        "n": 1,
-       "x": 0.733,
-       "y": 0.251,
+       "x": 0.727,
+       "y": 0.245,
        "label": "Clip"
       }
      ]
     },
     {
-     "screen": "mixer_gap_quick_actions.png",
+     "screen": "R_mx_selected.png",
      "title": "Drag the clip",
      "text": "Drag the selected clip left or right to move it in time. Drag it up or down to put it on another track.",
      "markers": [
       {
        "n": 1,
-       "x": 0.6,
-       "y": 0.251,
+       "x": 0.727,
+       "y": 0.245,
        "label": "Clip"
       }
      ]
     },
     {
-     "screen": "mixer_gap_quick_actions.png",
+     "screen": "R_mx_selected.png",
      "title": "Tap Split",
      "text": "Tap Split. The clip is cut in two at the white playback line. To move the line, tap the time ruler above the tracks.",
      "markers": [
       {
        "n": 1,
        "x": 0.075,
-       "y": 0.932,
+       "y": 0.945,
        "label": "Split"
       }
      ]
     },
     {
-     "screen": "mixer_gap_quick_actions.png",
+     "screen": "R_mx_selected.png",
      "title": "Tap Cut",
      "text": "To trim a clip with exact times, select it and tap Cut.",
      "markers": [
       {
        "n": 1,
        "x": 0.224,
-       "y": 0.932,
+       "y": 0.945,
        "label": "Cut"
       }
      ]
@@ -263,40 +339,40 @@
    "result": "The clip is gone from your mix, or back in place after Undo.",
    "steps": [
     {
-     "screen": "mixer_gap_waveform.png",
+     "screen": "R_mx_two.png",
      "title": "Tap a clip",
      "text": "In your mix, tap the clip you want to remove. A small bar with shortcuts appears under it.",
      "markers": [
       {
        "n": 1,
-       "x": 0.733,
-       "y": 0.251,
+       "x": 0.727,
+       "y": 0.245,
        "label": "Clip"
       }
      ]
     },
     {
-     "screen": "mixer_gap_quick_actions.png",
+     "screen": "R_mx_selected.png",
      "title": "Tap the bin",
      "text": "Tap the bin on the small bar. The clip is deleted at once, without a question.",
      "markers": [
       {
        "n": 1,
-       "x": 0.739,
-       "y": 0.319,
+       "x": 0.713,
+       "y": 0.313,
        "label": "Delete"
       }
      ]
     },
     {
-     "screen": "mixer_core_clip.png",
+     "screen": "R_mx_two.png",
      "title": "Tap Undo",
      "text": "Deleted the wrong clip? Tap the Undo arrow at the top. The clip comes back.",
      "markers": [
       {
        "n": 1,
        "x": 0.208,
-       "y": 0.086,
+       "y": 0.087,
        "label": "Undo"
       }
      ]
@@ -312,14 +388,14 @@
    "result": "The clip plays at your volume and fades in. A thin white line on the clip shows its loudness.",
    "steps": [
     {
-     "screen": "mixer_gap_quick_actions.png",
+     "screen": "R_mx_selected.png",
      "title": "Tap Volume",
      "text": "In your mix, tap a clip to select it. Then tap Volume in the tools row at the bottom.",
      "markers": [
       {
        "n": 1,
-       "x": 0.771,
-       "y": 0.932,
+       "x": 0.77,
+       "y": 0.945,
        "label": "Volume"
       }
      ]
@@ -400,15 +476,15 @@
    "result": "The clip plays at the new speed and pitch, and its length on the track has changed to match.",
    "steps": [
     {
-     "screen": "mixer_gap_quick_actions.png",
-     "title": "Open Speed",
-     "text": "In your mix, tap a clip to select it. Swipe the tools row at the bottom to the left and tap Speed. The sheet is called Change speed.",
+     "screen": "R_mx_row1.png",
+     "title": "Tap Speed",
+     "text": "In your mix, tap a clip to select it. Swipe the tools row at the bottom to the left until you see Speed, then tap it.",
      "markers": [
       {
        "n": 1,
-       "x": 0.968,
+       "x": 0.824,
        "y": 0.945,
-       "label": "More tools"
+       "label": "Speed"
       }
      ]
     },
@@ -488,15 +564,15 @@
    "result": "The clip plays again right after it ends, as many times as you chose.",
    "steps": [
     {
-     "screen": "mixer_gap_quick_actions.png",
-     "title": "Open Loop",
-     "text": "In your mix, tap a clip to select it. Swipe the tools row at the bottom to the left and tap Loop. The sheet is called Loop / Repeat.",
+     "screen": "R_mx_row2.png",
+     "title": "Tap Loop",
+     "text": "In your mix, tap a clip to select it. Swipe the tools row at the bottom to the left until you see Loop, then tap it.",
      "markers": [
       {
        "n": 1,
-       "x": 0.968,
+       "x": 0.576,
        "y": 0.945,
-       "label": "More tools"
+       "label": "Loop"
       }
      ]
     },
@@ -551,14 +627,14 @@
    "result": "A result page opens with Save and Share. The audio file is also kept in your Library.",
    "steps": [
     {
-     "screen": "mixer_gap_quick_actions.png",
+     "screen": "R_mx_selected.png",
      "title": "Tap Export",
      "text": "When your mix sounds right, tap the blue Export button at the top. The Save page opens.",
      "markers": [
       {
        "n": 1,
-       "x": 0.845,
-       "y": 0.086,
+       "x": 0.844,
+       "y": 0.087,
        "label": "Export"
       }
      ]
@@ -645,14 +721,14 @@
    "result": "All selected clips have the same change.",
    "steps": [
     {
-     "screen": "mixer_gap_waveform.png",
+     "screen": "R_mx_two.png",
      "title": "Tap Multi-select",
      "text": "In your mix, tap Multi-select under the tracks. It turns blue.",
      "markers": [
       {
        "n": 1,
-       "x": 0.307,
-       "y": 0.456,
+       "x": 0.283,
+       "y": 0.441,
        "label": "Multi-select"
       }
      ]
@@ -721,14 +797,14 @@
    "result": "The clip plays with Echo. The Effects button is blue while a clip has an effect.",
    "steps": [
     {
-     "screen": "mixer_gap_quick_actions.png",
+     "screen": "R_mx_selected.png",
      "title": "Tap Effects",
      "text": "In your mix, tap a clip to select it. Then tap Effects in the tools row. The gold star means Pro.",
      "markers": [
       {
        "n": 1,
-       "x": 0.621,
-       "y": 0.932,
+       "x": 0.62,
+       "y": 0.945,
        "label": "Effects"
       }
      ]
@@ -823,15 +899,15 @@
    "result": "The clip plays with the new tone. The Equalizer button is blue while it is used on the clip.",
    "steps": [
     {
-     "screen": "mixer_gap_quick_actions.png",
-     "title": "Open Equalizer",
-     "text": "In your mix, tap a clip to select it. Swipe the tools row at the bottom to the left and tap Equalizer.",
+     "screen": "R_mx_row2.png",
+     "title": "Tap Equalizer",
+     "text": "In your mix, tap a clip to select it. Swipe the tools row at the bottom to the left until you see Equalizer, then tap it.",
      "markers": [
       {
        "n": 1,
-       "x": 0.968,
+       "x": 0.184,
        "y": 0.945,
-       "label": "More tools"
+       "label": "Equalizer"
       }
      ]
     },
@@ -899,15 +975,15 @@
    "result": "The clip plays with the voice you picked. Choose None to get the normal voice back.",
    "steps": [
     {
-     "screen": "mixer_gap_quick_actions.png",
-     "title": "Open VoiceFX",
-     "text": "In your mix, tap a clip to select it. Swipe the tools row at the bottom to the left and tap VoiceFX. The sheet is called Voice effects.",
+     "screen": "R_mx_row3.png",
+     "title": "Tap VoiceFX",
+     "text": "In your mix, tap a clip to select it. Swipe the tools row at the bottom to the left until you see VoiceFX, then tap it.",
      "markers": [
       {
        "n": 1,
-       "x": 0.968,
+       "x": 0.838,
        "y": 0.945,
-       "label": "More tools"
+       "label": "VoiceFX"
       }
      ]
     },
@@ -962,15 +1038,15 @@
    "result": "The clip plays with less noise. The switch next to the name turns the cleaning off again.",
    "steps": [
     {
-     "screen": "mixer_gap_quick_actions.png",
-     "title": "Open Denoise",
-     "text": "In your mix, tap a clip to select it. Swipe the tools row at the bottom to the left and tap Denoise. The sheet is called Noise Reduction.",
+     "screen": "R_mx_row3.png",
+     "title": "Tap Denoise",
+     "text": "In your mix, tap a clip to select it. Swipe the tools row at the bottom to the left until you see Denoise, then tap it.",
      "markers": [
       {
        "n": 1,
-       "x": 0.968,
+       "x": 0.541,
        "y": 0.945,
-       "label": "More tools"
+       "label": "Denoise"
       }
      ]
     },
@@ -1038,15 +1114,15 @@
    "result": "The clip sounds from the side you chose.",
    "steps": [
     {
-     "screen": "mixer_gap_quick_actions.png",
-     "title": "Open Pan",
-     "text": "In your mix, tap a clip to select it. Swipe the tools row at the bottom to the left and tap Pan.",
+     "screen": "R_mx_row2.png",
+     "title": "Tap Pan",
+     "text": "In your mix, tap a clip to select it. Swipe the tools row at the bottom to the left until you see Pan, then tap it.",
      "markers": [
       {
        "n": 1,
-       "x": 0.968,
+       "x": 0.725,
        "y": 0.945,
-       "label": "More tools"
+       "label": "Pan"
       }
      ]
     },
@@ -1114,15 +1190,15 @@
    "result": "The recording itself is louder or quieter. Use Volume for how loud it plays in the mix.",
    "steps": [
     {
-     "screen": "mixer_gap_quick_actions.png",
-     "title": "Open Gain",
-     "text": "In your mix, tap a clip to select it. Swipe the tools row at the bottom to the left and tap Gain.",
+     "screen": "R_mx_row1.png",
+     "title": "Tap Gain",
+     "text": "In your mix, tap a clip to select it. Swipe the tools row at the bottom to the left until you see Gain, then tap it.",
      "markers": [
       {
        "n": 1,
-       "x": 0.968,
+       "x": 0.36,
        "y": 0.945,
-       "label": "More tools"
+       "label": "Gain"
       }
      ]
     },
@@ -1177,14 +1253,14 @@
    "result": "The parts you added are clips in your mix. You can mute, cut or change each one on its own.",
    "steps": [
     {
-     "screen": "mixer_gap_quick_actions.png",
+     "screen": "R_mx_selected.png",
      "title": "Tap Audio separator",
      "text": "In your mix, tap the song clip to select it. Then tap Audio separator. The purple gem means it uses credits.",
      "markers": [
       {
        "n": 1,
-       "x": 0.421,
-       "y": 0.932,
+       "x": 0.422,
+       "y": 0.945,
        "label": "Audio separator"
       }
      ]
@@ -1240,15 +1316,15 @@
    "result": "The text of the recording is on screen, ready to copy. Past texts are under History.",
    "steps": [
     {
-     "screen": "mixer_gap_quick_actions.png",
-     "title": "Open Speech to Text",
-     "text": "In your mix, tap a clip to select it. Swipe the tools row at the bottom to the left and tap Speech to Text. The purple gem means it uses credits.",
+     "screen": "R_mx_row1.png",
+     "title": "Tap Speech to Text",
+     "text": "In your mix, tap a clip to select it. Swipe the tools row at the bottom to the left until you see Speech to Text, then tap it.",
      "markers": [
       {
        "n": 1,
-       "x": 0.968,
+       "x": 0.665,
        "y": 0.945,
-       "label": "More tools"
+       "label": "Speech to Text"
       }
      ]
     },
@@ -1289,14 +1365,14 @@
    "result": "The metronome clicks at your tempo. Its button is blue while it is on. Tap it again to turn it off.",
    "steps": [
     {
-     "screen": "mixer_core_clip.png",
+     "screen": "R_mx_two.png",
      "title": "Tap the metronome",
      "text": "In your mix, tap the metronome button at the top, left of the gear. It turns the click on.",
      "markers": [
       {
        "n": 1,
        "x": 0.525,
-       "y": 0.086,
+       "y": 0.087,
        "label": "Metronome"
       }
      ]
@@ -1365,15 +1441,15 @@
    "result": "Small dots on the clip mark its beats. When you drag another clip, its edges snap to them.",
    "steps": [
     {
-     "screen": "mixer_gap_quick_actions.png",
-     "title": "Open Beats",
-     "text": "In your mix, tap a clip to select it. Swipe the tools row at the bottom to the left and tap Beats.",
+     "screen": "R_mx_row1.png",
+     "title": "Tap Beats",
+     "text": "In your mix, tap a clip to select it. Swipe the tools row at the bottom to the left until you see Beats, then tap it.",
      "markers": [
       {
        "n": 1,
-       "x": 0.968,
+       "x": 0.507,
        "y": 0.945,
-       "label": "More tools"
+       "label": "Beats"
       }
      ]
     },
@@ -1440,27 +1516,27 @@
    "result": "The small bar under a selected clip shows the tools you picked.",
    "steps": [
     {
-     "screen": "mixer_gap_waveform.png",
+     "screen": "R_mx_two.png",
      "title": "Tap a clip",
      "text": "In your mix, tap a clip to select it. A small bar with shortcuts appears under it.",
      "markers": [
       {
        "n": 1,
-       "x": 0.733,
-       "y": 0.251,
+       "x": 0.727,
+       "y": 0.245,
        "label": "Clip"
       }
      ]
     },
     {
-     "screen": "mixer_gap_quick_actions.png",
+     "screen": "R_mx_selected.png",
      "title": "Tap the sliders icon",
      "text": "Tap the last icon on the small bar, the one with sliders. Customize Quick Actions opens.",
      "markers": [
       {
        "n": 1,
-       "x": 0.843,
-       "y": 0.319,
+       "x": 0.806,
+       "y": 0.313,
        "label": "Customize"
       }
      ]
@@ -1503,14 +1579,14 @@
    "result": "The mixer works your way. The settings stay until you change them again.",
    "steps": [
     {
-     "screen": "mixer_core_clip.png",
+     "screen": "R_mx_two.png",
      "title": "Tap the gear",
      "text": "In your mix, tap the gear button at the top. The Settings panel opens.",
      "markers": [
       {
        "n": 1,
-       "x": 0.648,
-       "y": 0.086,
+       "x": 0.646,
+       "y": 0.087,
        "label": "Settings"
       }
      ]
