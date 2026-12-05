@@ -38,17 +38,37 @@
   var rowEl = $('.mx-tools .row');
   function paintTools() {
     var c = MX.first(), n = S.sel.length;
-    rowEl.innerHTML = TOOLS.map(function (t) {
-      var act = c && ACTIVE[t[0]] && ACTIVE[t[0]](c), dis = t[0] === 'merge' ? n < 2 : n < 1;
+    rowEl.innerHTML = order().map(function (id) {
+      var t = TI[id], act = c && ACTIVE[t[0]] && ACTIVE[t[0]](c), dis = !reo && (t[0] === 'merge' ? n < 2 : n < 1);
       return '<button class="mx-tool' + (act ? ' act' : '') + (dis ? ' dis' : '') + '" data-tool="' + t[0] + '"><span class="ic">' + tic(t) + '</span>' + (t[0] === 'reverse' && act ? 'Reversed' : t[1]) + (t[3] ? '<i class="mi st">star</i>' : '') + (t[4] ? '<i class="nw"></i>' : '') + '</button>';
-    }).join('');
-    $('.mx-tools').classList.toggle('off', S.playing || !!S.recording);
+    }).join('') + '<button class="mx-tool cz" data-a="reorder"><span class="ic">' + mi(reo ? 'check' : 'swap_horiz') + '</span>' + (reo ? 'Done' : 'Customize') + '</button>';
+    $('.mx-tools').classList.toggle('off', !reo && (S.playing || !!S.recording)); $('.mx-tools').classList.toggle('reo', reo);
   }
+  // Customize / Done: the tools wiggle and a 200 ms long-press drags one to a new place; the order is kept in localStorage
+  var reo = false, rd = null;
+  function order() { var o = (S.order || []).filter(function (id) { return TI[id]; }); TOOLS.forEach(function (t) { if (o.indexOf(t[0]) < 0) o.push(t[0]); }); return o; }
+  rowEl.addEventListener('pointerdown', function (e) {
+    if (!reo) return; var b = e.target.closest('.mx-tool[data-tool]'); if (!b) return; var land = root.classList.contains('land');
+    rd = { b: b, id: e.pointerId, x: e.clientX, y: e.clientY, on: false, land: land, sc: land ? rowEl.scrollTop : rowEl.scrollLeft };
+    rd.t = setTimeout(function () { if (rd && !rd.moved) { rd.on = true; b.classList.add('dragging'); try { rowEl.setPointerCapture(e.pointerId); } catch (x) {} } }, 200);
+  });
+  rowEl.addEventListener('pointermove', function (e) {
+    if (!rd || e.pointerId !== rd.id) return; var d = rd.land ? e.clientY - rd.y : e.clientX - rd.x, pos = rd.land ? e.clientY : e.clientX;
+    if (!rd.on) { if (Math.abs(d) > 8) { rd.moved = true; clearTimeout(rd.t); if (rd.land) rowEl.scrollTop = rd.sc - d; else rowEl.scrollLeft = rd.sc - d; } return; }
+    e.preventDefault(); var sibs = rowEl.querySelectorAll('.mx-tool[data-tool]');
+    for (var i = 0; i < sibs.length; i++) { var k = sibs[i]; if (k === rd.b) continue; var r = k.getBoundingClientRect(), a = rd.land ? r.top : r.left, z = rd.land ? r.bottom : r.right; if (pos > a && pos < z) { rowEl.insertBefore(rd.b, pos < (a + z) / 2 ? k : k.nextSibling); break; } }
+    var rr = rowEl.getBoundingClientRect(); if (rd.land) { if (pos > rr.bottom - 30) rowEl.scrollTop += 8; else if (pos < rr.top + 30) rowEl.scrollTop -= 8; } else { if (pos > rr.right - 30) rowEl.scrollLeft += 8; else if (pos < rr.left + 30) rowEl.scrollLeft -= 8; }
+  });
+  function reoEnd(e) {
+    if (!rd || e.pointerId !== rd.id) return; clearTimeout(rd.t); if (rd.on) { rd.b.classList.remove('dragging'); S.order = [].map.call(rowEl.querySelectorAll('.mx-tool[data-tool]'), function (b) { return b.getAttribute('data-tool'); }); MX.savePrefs(); } rd = null;
+  }
+  rowEl.addEventListener('pointerup', reoEnd); rowEl.addEventListener('pointercancel', reoEnd);
   function runTool(id) {
     if (S.recording) return MX.toast('Stop recording first', 'warn'); if (S.playing) MX.stop();
     if (S.floating || S.busy) return; var n = S.sel.length;
     if (id === 'merge') { if (n < 2) return MX.toast('Select two or more clips first', 'warn'); if (!MX.gate('Merge Samples', 'merge')) return; closeSheet(); return MX.merge(); }
     if (n < 1) return MX.toast('Tap a clip on the timeline first', 'warn');
+    if (id !== 'delete' && MX.selClips().some(function (c) { return c.failed; })) return MX.toast('Could not load. Tap to fix', 'warn');
     if (id === 'split') return MX.split(); if (id === 'duplicate') { closeSheet(); return MX.duplicate(); }
     if (id === 'delete') { if (n < 2) return MX.del(); return dialog('<h3>Delete ' + n + ' clips?</h3><p>You can bring them back with Undo.</p><div class="btns"><button class="mx-quiet" data-d="x">Cancel</button><button class="mx-prim sm" data-d="ok">Delete</button></div>', { ok: function () { closeDlg(); MX.del(); } }); }
     if (id === 'reverse') { closeSheet(); return MX.reverse(); }
@@ -382,7 +402,7 @@
     var e = EX; e.name = (exEl.querySelector('input.name').value || '').trim(); if (!e.name) return MX.toast('Please enter a file name', 'warn');
     if (exPremium() && !MX.gate('High quality export', 'star')) return;
     var cancelled = false, ring = function (p) { var r = dl.querySelector('.ring'); if (r) { r.style.setProperty('--p', Math.round(p * 100)); r.querySelector('span').textContent = Math.round(p * 100) + '%'; } };
-    dialog('<div class="ring" style="--p:0"><span>0%</span></div><h3 style="text-align:center;font-size:17px">Exporting audio…</h3><div class="btns"><button class="mx-quiet" data-d="cancel">Cancel</button></div>', { cancel: function () { cancelled = true; closeDlg(); } });
+    dialog('<div class="ring" style="--p:0"><span>0%</span></div><h3 style="text-align:center;font-size:17px">Exporting audio…</h3><div class="btns"><button class="mx-quiet" data-d="cancel">Cancel</button></div>', { cancel: function () { cancelled = true; MX.ffKill(); closeDlg(); } });   // Cancel stops the encoder: its worker is terminated
     var vb = e.mode === 'VBR' ? VBR.filter(function (b) { return b[0] === e.kbps; })[0] : null, ext = { mp3: 'mp3', aac: 'm4a', flac: 'flac', wav: 'wav' }[e.format];
     MX.exportMix({ format: e.format, mono: e.mono, rate: e.rate, kbps: e.kbps, vbr: e.format === 'mp3' && vb ? vb[1] : null, lame: e.lame }, function (p) { if (!cancelled) ring(Math.min(0.99, p)); }).then(function (blob) {
       MX.busy(null); if (cancelled) return; closeDlg(); e.done = { url: URL.createObjectURL(blob), name: e.name.replace(/[\\/:*?"<>|]/g, '_') + '.' + ext, size: blob.size, blob: blob }; paintExport(); var a = exEl.querySelector('a.dl'); if (a && !MX.noDownload) a.click();
@@ -405,7 +425,9 @@
     root.classList.toggle('empty', empty); root.classList.toggle('recording', !!S.recording); root.classList.toggle('floating', !!S.floating); if (!empty) root.classList.remove('fresh');
   }
   var file = $('input[type=file]'), lp = 0, lpFired = false;
-  file.addEventListener('change', function () { MX.addFiles(file.files); file.value = ''; });
+  var fixId = null; MX.fixClip = function (id) { fixId = id; file.multiple = false; file.click(); };
+  file.addEventListener('change', function () { if (fixId) MX.fixFile(fixId, file.files[0]); else MX.addFiles(file.files); fixId = null; file.multiple = true; file.value = ''; });
+  file.addEventListener('cancel', function () { fixId = null; file.multiple = true; });
   ['dragover', 'dragenter'].forEach(function (n) { root.addEventListener(n, function (e) { e.preventDefault(); root.classList.add('mx-over'); }); });
   ['dragleave', 'drop'].forEach(function (n) { root.addEventListener(n, function (e) { e.preventDefault(); root.classList.remove('mx-over'); }); });
   root.addEventListener('drop', function (e) { if (e.dataTransfer && e.dataTransfer.files.length) MX.addFiles(e.dataTransfer.files); });
@@ -414,7 +436,7 @@
   ['pointerup', 'pointerleave', 'pointercancel'].forEach(function (n) { metroBtn.addEventListener(n, function () { clearTimeout(lp); }); });
   metroBtn.addEventListener('contextmenu', function (e) { e.preventDefault(); clearTimeout(lp); if (!lpFired) { lpFired = true; metroDialog(); } });
   root.addEventListener('click', function (e) {
-    var t = e.target.closest('[data-tool]'); if (t && t.closest('.mx-tools')) return runTool(t.getAttribute('data-tool'));
+    var t = e.target.closest('[data-tool]'); if (t && t.closest('.mx-tools')) return reo ? null : runTool(t.getAttribute('data-tool'));
     var b = e.target.closest('[data-a]'); if (!b) return; var a = b.getAttribute('data-a'), why = S.recording ? 'Stop recording first' : 'Stop playback first';
     if (a === 'home') location.href = '/online/';
     else if (a === 'undo' || a === 'redo') { if (S.playing || S.recording) return MX.toast(why, 'warn'); closeSheet(); MX.hist.go(a === 'undo' ? -1 : 1); }
@@ -422,7 +444,8 @@
     else if (a === 'settings') settings(true); else if (a === 'export') openExport();
     else if (a === 'add') { if (S.playing || S.recording) return MX.toast(why, 'warn'); file.click(); }
     else if (a === 'demo') MX.demo(); else if (a === 'demo-x') root.classList.remove('fresh');
-    else if (a === 'play') { if (S.recording) return; MX.playToggle(); } else if (a === 'rec') { if (S.playing && !S.recording) return MX.toast('Stop playback first', 'warn'); closeSheet(); MX.record(); }
+    else if (a === 'play') { if (S.recording) return MX.toast('Stop recording first', 'warn'); MX.playToggle(); } else if (a === 'rec') { if (S.playing && !S.recording) return MX.toast('Stop playback first', 'warn'); closeSheet(); MX.record(); }
+    else if (a === 'reorder') { reo = !reo; closeSheet(); paintTools(); }
     else if (a === 'chev') { var r = rowEl; if (root.classList.contains('land')) r.scrollBy({ top: r.scrollTop + r.clientHeight >= r.scrollHeight - 4 ? -r.scrollHeight : 180, behavior: 'smooth' }); else r.scrollBy({ left: r.scrollLeft + r.clientWidth >= r.scrollWidth - 4 ? -r.scrollWidth : 220, behavior: 'smooth' }); }
   });
   document.addEventListener('keydown', function (e) {

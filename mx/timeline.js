@@ -64,6 +64,11 @@
     var col = TYPE[c.type] || TYPE.file, d = dur(c), w = Math.max(2, px(d)), y = yTrack + 4 + (oy || 0), h = q.th - 8, playing = S.playing, ph = q.off;
     for (var i = 0; i <= c.rep; i++) {
       var x = X(vs(c) + i * (d + c.repInt)) + (ox || 0); if (x > W || x + w < 0) continue;
+      if (c.failed) {   // could not be decoded: red tint, hatch, the text and a red X
+        g.save(); rr(x, y, w, h, 4); g.clip(); g.fillStyle = 'rgba(211,47,47,.25)'; g.fillRect(x, y, w, h); g.strokeStyle = 'rgba(211,47,47,.35)'; g.lineWidth = 1; g.beginPath(); for (var hx = Math.max(x, 0) - h; hx < Math.min(x + w, W); hx += 10) { g.moveTo(hx, y + h); g.lineTo(hx + h, y); } g.stroke();
+        text('Could not load. Tap to fix', x + 6, y + h / 2, '500 12px Roboto, sans-serif', '#fff', 'middle'); g.restore(); rr(x + 0.5, y + 0.5, w - 1, h - 1, 4); g.strokeStyle = '#D32F2F'; g.lineWidth = sel ? 2 : 1; g.stroke();
+        circle(x + w - 14, y + 14, 10, '#D32F2F'); icon('close', x + w - 14, y + 14, 14, '#fff'); c._bx = [x + w - 14, y + 14]; continue;
+      }
       rr(x, y, w, h, 4); g.fillStyle = col[1]; g.fill();
       g.save(); rr(x, y, w, h, 4); g.clip();
       wave(c, x, y, w, h, playing ? ph : -1e9);
@@ -151,19 +156,19 @@
     quick.classList.toggle('on', show);
   }
   function ask() { if (!need) { need = true; requestAnimationFrame(draw); } }
-  function size() { var r = stage.getBoundingClientRect(); W = Math.round(r.width); H = Math.round(r.height); dpr = Math.min(3, window.devicePixelRatio || 1); cv.width = W * dpr; cv.height = H * dpr; cv.style.width = W + 'px'; cv.style.height = H + 'px'; root.classList.toggle('land', root.clientWidth > 700); ask(); }
+  function size() { var r = stage.getBoundingClientRect(); W = stage.clientWidth; H = stage.clientHeight; MX.scale = W ? r.width / W : 1; dpr = Math.min(4, (window.devicePixelRatio || 1) * MX.scale); cv.width = W * dpr; cv.height = H * dpr; cv.style.width = W + 'px'; cv.style.height = H + 'px'; root.classList.toggle('land', root.clientWidth > 700); ask(); }
   MX.on(ask); window.addEventListener('resize', size); if (window.ResizeObserver) new ResizeObserver(size).observe(stage);
   if (document.fonts && document.fonts.load) Promise.all([document.fonts.load('20px "Material Symbols Rounded"', 'lock'), document.fonts.load('12px Roboto'), document.fonts.load('600 12px Roboto')]).then(function () { fontOk = true; ask(); }, function () { fontOk = true; ask(); }); else fontOk = true;
   setTimeout(function () { fontOk = true; ask(); }, 2500);
 
   // ── scrolling, zoom ──
   function stopMotion() { cancelAnimationFrame(anim); cancelAnimationFrame(fling); }
-  function userScroll() { if (S.playing) MX.stop(); }
-  MX.animateTo = function (t) { stopMotion(); var a = S.scrollX, z = px(Math.max(0, t)), t0 = performance.now(); (function step() { var k = Math.min(1, (performance.now() - t0) / 300), e = 1 - Math.pow(1 - k, 3); S.scrollX = a + (z - a) * e; MX.changed('scroll'); if (k < 1) anim = requestAnimationFrame(step); })(); };
-  MX.zoomTo = function (z) { var t = MX.ms(S.scrollX); S.zoom = Math.max(0.015, Math.min(8, z)); S.scrollX = MX.px(t); MX.changed('scroll'); };
+  function userScroll() { MX.seekPos = null; if (S.playing) MX.stop(); }
+  MX.animateTo = function (t) { MX.seekPos = null; stopMotion(); var a = S.scrollX, z = px(Math.max(0, t)), t0 = performance.now(); (function step() { var k = Math.min(1, (performance.now() - t0) / 300), e = 1 - Math.pow(1 - k, 3); S.scrollX = a + (z - a) * e; MX.changed('scroll'); if (k < 1) anim = requestAnimationFrame(step); })(); };
+  MX.zoomTo = function (z) { MX.seekPos = null; var t = MX.ms(S.scrollX); S.zoom = Math.max(0.015, Math.min(8, z)); S.scrollX = MX.px(t); MX.changed('scroll'); };
 
   // ── hit testing ──
-  function pt(e) { var r = cv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
+  function pt(e) { var r = cv.getBoundingClientRect(), k = r.width / (cv.offsetWidth || 1) || 1; return { x: (e.clientX - r.left) / k, y: (e.clientY - r.top) / k }; }   // k: the desktop scale
   function trackAt(y, q) { var i = Math.floor((y - q.top + S.scrollY) / q.th); return i >= 0 && i < q.n && y >= q.top ? i : -1; }
   function clipsAt(p, q) { var ti = trackAt(p.y, q); if (ti < 0 || p.x < q.colW) return []; var t = ms(p.x - q.off + S.scrollX); return S.tracks[ti].clips.filter(function (c) { if (t < vs(c) || t > endOf(c)) return false; var r = (t - vs(c)) % (dur(c) + c.repInt); return r <= dur(c); }); }
   function handleAt(p, q) {   // ±12 px around each edge of a selected clip's first occurrence
@@ -186,7 +191,7 @@
       if (S.floating.items.some(function (it) { return it.c._fx && Math.hypot(p.x - it.c._fx[0], p.y - it.c._fx[1]) < 16; })) return MX.cancelFloating();
       return;
     }
-    if (p.y < 25) { if (p.x > readW) { userScroll(); MX.animateTo(ms(p.x - q.off + S.scrollX)); } return; }
+    if (p.y < 25) { if (p.x > readW && !S.playing) MX.seekPos = Math.max(0, Math.round(ms(p.x - q.off + S.scrollX))); return; }   // as on the phone: nothing moves, the next Play starts here
     if (p.y >= uy && p.y < uy + 48) {
       if (p.x < 30) { userScroll(); return MX.animateTo(0); } if (p.x < 60) { userScroll(); return MX.animateTo(MX.end()); }
       if (p.x >= 68 && p.x < 68 + 26 + 76 && p.x < q.off) return MX.setMulti(!S.multi);
@@ -202,6 +207,7 @@
     if (ti >= 0 && !S.tracks[ti].clips.length && q.n > 1 && Math.abs(p.x - (q.colW + 32 + 12 * S.settings.trackSize)) < 20) { if (!S.playing && !S.recording) MX.removeTrack(ti); return; }
     if (S.playing || S.recording) return;   // taps on clips are ignored while playing
     var hits = clipsAt(p, q); if (!hits.length) return MX.deselect();
+    var bad = hits.filter(function (c) { return c.failed; })[0]; if (bad) { if (bad._bx && Math.hypot(p.x - bad._bx[0], p.y - bad._bx[1]) < 16) { S.sel = [bad.id]; return MX.del(); } return MX.fixClip(bad.id); }
     if (S.tracks[ti].lock) return MX.toast('Track is locked', 'warn');
     var near = Math.hypot(p.x - lastTap.x, p.y - lastTap.y) < 20; lastTap.i = near && hits.length > 1 ? (lastTap.i + 1) % hits.length : hits.length - 1; lastTap.x = p.x; lastTap.y = p.y;
     var c = hits[lastTap.i] || hits[0], on = MX.select(c.id), ph = MX.playhead();

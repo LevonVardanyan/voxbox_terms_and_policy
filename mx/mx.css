@@ -1,4 +1,4 @@
-@import url("https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,400,1,0&icon_names=add,add_circle,air,album,apartment,arrow_back,auto_awesome,bathtub,blur_on,bubble_chart,chair,check,check_circle,chevron_right,child_care,church,close,contrast,cruelty_free,dangerous,delete,download,edit,electrical_services,equalizer,error,expand_more,face,first_page,flag,garage,graphic_eq,headphones,home,info,landscape,last_page,local_bar,lock,lock_open,mail,meeting_room,merge,mic,movie,music_note,nights_stay,noise_aware,park,person,pest_control,phone_callback,play_arrow,queue_music,radio,record_voice_over,remove,rocket_launch,settings_remote,smart_toy,speaker,stadium,star,stop,surround_sound,timer,track_changes,tune,vibration,volume_down,volume_off,volume_up,warning,waves,wc&display=block");
+@import url("https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,400,1,0&icon_names=add,add_circle,air,album,apartment,arrow_back,auto_awesome,bathtub,blur_on,bubble_chart,chair,check,check_circle,chevron_right,child_care,church,close,contrast,cruelty_free,dangerous,delete,download,edit,electrical_services,equalizer,error,expand_more,face,first_page,flag,garage,graphic_eq,headphones,home,info,landscape,last_page,local_bar,lock,lock_open,mail,meeting_room,merge,mic,movie,music_note,nights_stay,noise_aware,park,person,pest_control,phone_callback,play_arrow,queue_music,radio,record_voice_over,remove,rocket_launch,settings_remote,smart_toy,speaker,stadium,star,stop,surround_sound,swap_horiz,timer,track_changes,tune,vibration,volume_down,volume_off,volume_up,warning,waves,wc&display=block");
 /* VoxBox Audio Mixer for the web — the app's mixer screen (new look). Sizes are the app's logical px. */
 .toolbox:has(#mixer) { padding: 0; background: none; border: 0; overflow: visible; }
 .mx { --acc: #5DB3E3; --grad: linear-gradient(90deg, #6572A7, #3A86C8); position: relative; display: flex; flex-direction: column; height: clamp(480px, calc(100dvh - 76px), 900px); scroll-margin-top: 70px; background: #222226; border-radius: 18px; overflow: hidden; color: #fff; font: 400 14px/1.3 Roboto, system-ui, sans-serif; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
@@ -142,3 +142,16 @@
 .mx.floating .mx-top, .mx.floating .mx-tools { filter: brightness(.2); pointer-events: none; } .mx.floating .mx-fabs { display: none; }
 .mx-over { outline: 2px dashed #5DB3E3; outline-offset: -6px; }
 @media (max-width: 700px) { .wrap:has(> .toolbox #mixer) { padding-left: 0; padding-right: 0; } .mx { border-radius: 0; } }
+
+/* tool row: Customize / Done reorder */
+.mx-tools.reo .row { touch-action: none; }
+.mx-tools.reo .mx-tool[data-tool] { animation: mxwig .16s ease-in-out infinite alternate; touch-action: none; cursor: grab; }
+.mx-tools.reo .mx-tool[data-tool]:nth-child(even) { animation-delay: -.08s; }
+.mx-tools.reo .mx-tool.dragging { animation: none; transform: scale(1.14); z-index: 3; } .mx-tools.reo .mx-tool.dragging .ic { background: #5DB3E3; color: #0C0C0E; }
+.mx-tools.reo .cz .ic { background: rgba(93,179,227,.15); color: #5DB3E3; } .mx-tools.reo .cz { color: #5DB3E3 !important; font-weight: 600 !important; }
+@keyframes mxwig { from { transform: rotate(-2.2deg); } to { transform: rotate(2.2deg); } }
+
+/* desktop: the whole mixer drawn at 1.25 (uniform) */
+@media (min-width: 1280px) {
+  .mx.land { --z: 1.25; width: calc(100% / var(--z)); height: calc(clamp(560px, 100vh - 84px, 1000px) / var(--z)); transform: scale(var(--z)); transform-origin: 0 0; margin-bottom: calc(clamp(560px, 100vh - 84px, 1000px) * (1 - 1 / var(--z))); }
+}

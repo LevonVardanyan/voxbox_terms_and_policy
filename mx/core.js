@@ -24,6 +24,7 @@
   MX.px = function (ms) { return ms * 0.1 * S.zoom; }; MX.ms = function (px) { return px / (0.1 * S.zoom); };
   MX.playhead = function () { return Math.max(0, Math.round(MX.ms(S.scrollX))); };
   MX.setPlayhead = function (ms) { S.scrollX = MX.px(Math.max(0, ms)); };
+  MX.seekPos = null;   // a tap on the ruler only stores a position (SeekEvent): the next Play starts there; any scroll replaces it
   var vs = MX.vs = function (c) { return c.pos + c.so; }, dur = MX.dur = function (c) { return c.real - c.so - c.eo; };
   var endOf = MX.endOf = function (c) { return vs(c) + (c.rep + 1) * dur(c) + c.rep * c.repInt; };
   MX.end = function () { var m = 0; S.tracks.forEach(function (t) { t.clips.forEach(function (c) { m = Math.max(m, endOf(c)); }); }); return m; };
@@ -69,6 +70,9 @@
   MX.ROOMS = [['backhall.wav', 'BackHall', 'apartment'], ['bathroom.wav', 'Bathroom', 'bathtub'], ['cathedral_5m.wav', 'Cathedral 5m', 'church'], ['chamber.wav', 'Chamber', 'meeting_room'], ['church.wav', 'Church', 'church'], ['church_small.wav', 'Church small', 'church'],
     ['forest_20m.wav', 'Forest 20m', 'park'], ['forest_5m.wav', 'Forest 5m', 'park'], ['garage.wav', 'Garage', 'garage'], ['livingroom.wav', 'Livingroom', 'chair'], ['toilet.wav', 'Toilet', 'wc']];
 
+  // afir level: the page's FFmpeg (5.1.4) normalises a stereo impulse by one channel, the app's (7.1.1) by both. These measured
+  // factors bring the page to the app's level (residual against desktop FFmpeg 7.1.1 below −109 dB for every room).
+  MX.IR_GAIN = {"backhall.wav": 0.4999, "bathroom.wav": 0.47137, "cathedral_5m.wav": 0.49554, "chamber.wav": 0.49142, "church.wav": 0.49748, "church_small.wav": 0.45264, "forest_20m.wav": 0.45066, "forest_5m.wav": 0.47359, "garage.wav": 0.46786, "livingroom.wav": 0.45051, "toilet.wav": 0.45945};
   // applied + enabled, exactly as MixerTrackSample.has…AppliedAndEnabled()
   var H = MX.has = {
     speed: function (c) { return (c.tempo !== 1 || c.pitch !== 0) && c.speedEnabled; }, reverse: function (c) { return c.isReverse; },
@@ -119,9 +123,36 @@
       if (H.pan(c)) f += ',stereotools=balance_out=' + (c.pan / 100).toFixed(2);
       if (H.autoPan(c)) f += ',apulsator=mode=' + c.autoPanMode + ':hz=' + (1 / (Math.max(0.1, Math.min(4, c.autoPanSpeed)) * 2)).toFixed(3) + ':amount=1.0:offset_l=0:offset_r=0.5';
     }
-    // gain, reverse and pan alone are plain sample maths: done here without loading FFmpeg (same result)
-    var simple = !voice && !H.speed(c) && !H.denoise(c) && !MX.hasEffects(c) && !H.equalizer(c) && !H.autoPan(c);
+    // chains made only of the filters ported below run here, without loading FFmpeg (each nulls against FFmpeg, see JSF)
+    var simple = !voice && f.split(',').every(function (x) { var n = x.split('=')[0]; return JSF[n] || x === 'atempo=1.0'; });
     return { voice: voice ? 'atempo=1.0' + voice : '', chain: f, ir: ir, simple: simple, sig: voice + '||' + f + '||' + ir };
+  };
+
+  // ── FFmpeg filters ported sample for sample (libavfilter 5.1 / 7.1 give the same output for these) ──
+  // Verified in the page against ffmpeg.wasm with a null test (MX.nullTest): the residual is far below −40 dB for each.
+  var kv = function (a) { var o = {}; a.split(':').forEach(function (p) { var i = p.indexOf('='); o[p.slice(0, i)] = p.slice(i + 1); }); return o; };
+  function biquad(ch, b0, b1, b2, a0, a1, a2) {   // af_biquads, float samples, direct form I
+    var f = Math.fround; b0 = f(b0 / a0); b1 = f(b1 / a0); b2 = f(b2 / a0); a1 = f(-a1 / a0); a2 = f(-a2 / a0);
+    return ch.map(function (s) { var o = new Float64Array(s.length), i1 = 0, i2 = 0, o1 = 0, o2 = 0; for (var i = 0; i < s.length; i++) { var x = f(s[i]), y = f(f(f(f(f(x * b0) + f(i1 * b1)) + f(i2 * b2)) + f(o1 * a1)) + f(o2 * a2)); i2 = i1; i1 = x; o2 = o1; o1 = y; o[i] = y; } return o; });
+  }
+  var JSF = MX.JSF = {
+    volume: function (ch, a) { var g = Math.fround(+a); return ch.map(function (s) { for (var i = 0; i < s.length; i++) s[i] = Math.fround(Math.fround(s[i]) * g); return s; }); },
+    areverse: function (ch) { return ch.map(function (s) { return s.reverse(); }); },
+    stereotools: function (ch, a) { var p = +kv(a).balance_out, k = [1 - Math.max(0, p), 1 + Math.min(0, p)]; return ch.map(function (s, c) { for (var i = 0; i < s.length; i++) s[i] *= k[c]; return s; }); },
+    adelay: function (ch, a) { var d = a.split('|').map(function (v) { return Math.round(+v * SR / 1000); }), n = ch[0].length + Math.max(d[0], d[1] || 0); return ch.map(function (s, c) { var o = new Float64Array(n); o.set(s, d[c] || 0); return o; }); },
+    tremolo: function (ch, a) { var q = kv(a), fr = +q.f, dp = +q.d, n = Math.round(SR / fr + 0.5) | 0, t = new Float64Array(n), off = 1 - dp / 2; n = Math.floor(SR / fr + 0.5); for (var i = 0; i < n; i++) { var e = fr * i / SR; t[i] = Math.sin(2 * Math.PI * ((e + 0.25) % 1)) * (dp / 2) + off; }
+      return ch.map(function (s) { for (var i = 0, k = 0; i < s.length; i++) { s[i] = Math.fround(s[i] * t[k]); if (++k >= n) k = 0; } return s; }); },
+    aecho: function (ch, a) { var q = a.split(':'), ig = +q[0], og = +q[1], d = q[2].split('|').map(function (v) { return Math.floor(+v * SR / 1000); }), k = q[3].split('|').map(Number), mx = Math.max.apply(null, d), n = ch[0].length + mx;
+      return ch.map(function (s) { var o = new Float64Array(n), buf = new Float64Array(mx), ix = 0; for (var i = 0; i < n; i++) { var x = i < s.length ? s[i] : 0, y = x * ig; for (var j = 0; j < d.length; j++) y += buf[(ix + mx - d[j]) % mx] * k[j]; y *= og; o[i] = Math.fround(y > 1 ? 1 : y < -1 ? -1 : y); buf[ix] = x; ix = (ix + 1) % mx; } return o; }); },
+    bass: function (ch, a) { var q = kv(a), A = Math.pow(10, +q.g / 40), w0 = 2 * Math.PI * +q.f / SR, cs = Math.cos(w0), al = Math.sin(w0) / (2 * +q.f / +q.w), be = Math.sqrt((A * A + 1) - (A - 1) * (A - 1));
+      return biquad(ch, A * ((A + 1) - (A - 1) * cs + be * al), 2 * A * ((A - 1) - (A + 1) * cs), A * ((A + 1) - (A - 1) * cs - be * al), (A + 1) + (A - 1) * cs + be * al, -2 * ((A - 1) + (A + 1) * cs), (A + 1) + (A - 1) * cs - be * al); },
+    equalizer: function (ch, a) { var q = kv(a), A = Math.pow(10, +q.g / 40), w0 = 2 * Math.PI * +q.f / SR, cs = Math.cos(w0), sn = Math.sin(w0), al = sn * Math.sinh(Math.log(2) / 2 * +q.w * w0 / sn); if (w0 >= Math.PI) return ch;
+      return biquad(ch, 1 + al * A, -2 * cs, 1 - al * A, 1 + al / A, -2 * cs, 1 - al / A); }
+  };
+  // null test of a chain: the port against FFmpeg on the same signal → residual in dB
+  MX.nullTest = function (chain, buf) {
+    var plan = { chain: chain, voice: '', ir: '', simple: true };
+    return Promise.all([runChain(buf, plan), runChain(buf, plan, true)]).then(function (r) { var a = r[0].getChannelData(0), b = r[1].getChannelData(0), a2 = r[0].getChannelData(1), b2 = r[1].getChannelData(1), n = Math.min(a.length, b.length), d = 0, e = 0; for (var i = 0; i < n; i++) { d += (a[i] - b[i]) * (a[i] - b[i]) + (a2[i] - b2[i]) * (a2[i] - b2[i]); e += b[i] * b[i] + b2[i] * b2[i]; } return { db: +(10 * Math.log10(d / e + 1e-20)).toFixed(1), lenJs: a.length, lenFf: b.length }; });
   };
 
   // ── buffers ──
@@ -142,18 +173,28 @@
   function fromRaw(u8) { var f = new Float32Array(u8.buffer, u8.byteOffset, Math.floor(u8.byteLength / 8) * 2), n = f.length / 2, b = MX.ac().createBuffer(2, Math.max(1, n), SR), L = b.getChannelData(0), R = b.getChannelData(1); for (var i = 0; i < n; i++) { L[i] = f[2 * i]; R[i] = f[2 * i + 1]; } return b; }
   var RAW = ['-f', 'f32le', '-ar', '44100', '-ac', '2'], ffq = Promise.resolve();
   MX.ff = function (job) {   // one FFmpeg job at a time
-    var r = ffq.then(function () { if (!window.VBV) throw new Error('engine'); VBV.hooks.msg = function (t) { MX.busy(t.replace('video', 'audio')); }; return VBV.engine(); }).then(job); ffq = r.catch(function () {}); return r;
+    var r = ffq.then(function () { if (!window.VBV) throw new Error('engine'); VBV.hooks.msg = function (t) { MX.busy(t.replace('video', 'audio')); }; return VBV.engine(); }).then(function (f) { ffCur = f; return f.loaded ? f : reload(f); }).then(job); ffq = r.catch(function () {}); return r;
   };
-  function runChain(b, plan) {
-    if (plan.simple) {
-      var o = MX.ac().createBuffer(2, b.length, SR), m = /volume=([\d.]+)/.exec(plan.chain), g = m ? +m[1] : 1, bal = /balance_out=(-?[\d.]+)/.exec(plan.chain), p = bal ? +bal[1] : 0, rev = /areverse/.test(plan.chain);
-      [1 - Math.max(0, p), 1 + Math.min(0, p)].forEach(function (k, ch) { var s = b.getChannelData(ch), d = o.getChannelData(ch), n = s.length; if (rev) for (var i = 0; i < n; i++) d[i] = s[n - 1 - i] * g * k; else for (i = 0; i < n; i++) d[i] = s[i] * g * k; });
-      return Promise.resolve(o);
+  // after Cancel the worker is terminated; the next job loads the core again (from the browser cache)
+  var ffCur = null, coreUrls = null, CORE = 'https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.10/dist/umd/';
+  function reload(f) {
+    var blob = function (u, type) { return fetch(u).then(function (r) { return r.arrayBuffer(); }).then(function (ab) { return URL.createObjectURL(new Blob([ab], { type: type })); }); };
+    return (coreUrls ? Promise.resolve(coreUrls) : Promise.all([blob(CORE + 'ffmpeg-core.js', 'text/javascript'), blob(CORE + 'ffmpeg-core.wasm', 'application/wasm')]).then(function (u) { coreUrls = u; return u; })).then(function (u) { return f.load({ coreURL: u[0], wasmURL: u[1] }); }).then(function () { return f; });
+  }
+  MX.ffKill = function () { if (ffCur && ffCur.loaded) try { ffCur.terminate(); } catch (e) {} };
+  function runChain(b, plan, forceFF) {
+    if (plan.simple && !forceFF) {
+      var ch = [new Float64Array(b.getChannelData(0)), new Float64Array(b.getChannelData(1))];
+      plan.chain.split(',').forEach(function (x) { var i = x.indexOf('='), n = i < 0 ? x : x.slice(0, i); if (JSF[n]) ch = JSF[n](ch, i < 0 ? '' : x.slice(i + 1)); });
+      var o = MX.ac().createBuffer(2, Math.max(1, ch[0].length), SR); o.getChannelData(0).set(ch[0]); o.getChannelData(1).set(ch[1]); return Promise.resolve(o);
     }
     return MX.ff(function (f) {
       // FFmpeg's vibrato reads its delay line before filling it; in WebAssembly that memory is not zero, so the first
       // milliseconds would be noise. 50 ms of silence goes through it first and is cut off again right after.
-      var safe = function (ch) { return ch.replace(/vibrato=[^,]+/g, function (m) { return 'adelay=50|50,' + m + ',atrim=start=0.05,asetpts=PTS-STARTPTS'; }); };
+      var safe = function (ch) { return ch.replace(/vibrato=[^,]+/g, function (m) { return 'adelay=50|50,' + m + ',atrim=start=0.05,asetpts=PTS-STARTPTS'; })
+        // afftdn in this build gives its output 1102 samples (25 ms) late and drops the tail: pad, then cut the same amount, so the clip stays in sync
+        .replace(/afir=[^,]+/g, function (m) { return m + ',volume=' + (MX.IR_GAIN[plan.ir] || 0.5); })
+        .replace(/afftdn=[^,]+/g, function (m) { return 'apad=pad_len=1102,' + m + ',atrim=start_sample=1102,asetpts=PTS-STARTPTS'; }); };
       var step = function (inN, chain, outN, ir) { chain = safe(chain); return f.exec(['-y'].concat(RAW, ['-i', inN], ir ? ['-i', 'mx_ir.wav'] : [], ['-filter_complex', chain], RAW, [outN])).then(function (code) { if (code !== 0) throw new Error('ffmpeg ' + code + ' ' + chain); }); };
       var cur = 'mx_in.f32', p = f.writeFile(cur, new Uint8Array(interleave(b).buffer));
       if (plan.voice) p = p.then(function () { return step(cur, plan.voice, 'mx_v.f32'); }).then(function () { cur = 'mx_v.f32'; });
@@ -165,7 +206,8 @@
   // render a clip's effects (cached) and rescale its trims when the length changed, as EditorBloc does
   MX.process = function (c) {
     var plan = MX.chain(c), key = plan ? c.src + '#' + plan.sig : '';
-    var p = !key || proc[key] ? Promise.resolve() : runChain(srcs[c.src].buf, plan).then(function (b) { proc[key] = { buf: b, gains: gainsOf(b), ms: Math.round(b.duration * 1000) }; });
+    var p = !key || proc[key] ? Promise.resolve() : runChain(srcs[c.src].buf, plan).then(function (b) { for (var ch = 0; ch < 2; ch++) { var d = b.getChannelData(ch); for (var i = 0; i < d.length; i++) if (d[i] > 1) d[i] = 1; else if (d[i] < -1) d[i] = -1; }   // the app keeps the edited clip as a 16-bit WAV: it clips at full scale
+      proc[key] = { buf: b, gains: gainsOf(b), ms: Math.round(b.duration * 1000) }; });
     return p.then(function () {
       var nd = key ? proc[key].ms : srcs[c.src].ms, od = c.real;
       if (nd !== od && od > 0) { var k = nd / od, v = vs(c), so = Math.round(c.so * k), eo = Math.round(c.eo * k); c.real = nd; c.pos = Math.max(0, v - so); c.so = 0; c.eo = 0; MX.trimStart(c, so, true); MX.trimEnd(c, eo, true); }
@@ -236,18 +278,18 @@
   MX.reverse = function () { var c = MX.first(); if (!c) return; c.isReverse = !c.isReverse; return MX.applyFx([c], 'Reverse'); };
   MX.merge = function () {
     var cs = MX.selClips(); if (cs.length < 2) return MX.toast('Select two or more clips first', 'warn'); MX.stop();
-    var a = Math.min.apply(null, cs.map(vs)), z = Math.max.apply(null, cs.map(endOf)), before = JSON.stringify(S.tracks); S.busy = true; MX.busy('Merging…');
+    var a = Math.min.apply(null, cs.map(vs)), z = Math.max.apply(null, cs.map(endOf)); S.busy = true; MX.busy('Merging…');
     var oc = new OC(2, Math.ceil(SR * (z - a) / 1000), SR); cs.forEach(function (c) { playClip(oc, oc.destination, c, a, 0); });
     return oc.startRendering().then(function (b) {
       var id = MX.addSource(b, 'Merged'), n = MX.newClip(id, 'Merged', 'merge', a);
       cs.forEach(function (c) { var x = MX.find(c.id); x.t.clips.splice(x.ci, 1); });
-      S.floating = { kind: 'merge', label: 'Merge Samples', restore: before, items: [{ c: n, ti: 0 }] }; S.sel = [n.id]; S.busy = false; MX.busy(null); MX.changed();
+      S.floating = { kind: 'merge', label: 'Merge Samples', items: [{ c: n, ti: 0 }] }; /* cancelling discards the merged clip; the originals are already gone, as in the app */ S.sel = [n.id]; S.busy = false; MX.busy(null); MX.changed();
     });
   };
 
   // ── the mix: one graph for playback and for the file ──
   function playClip(c, dest, k, from, t0) {
-    var b = MX.bufOf(k); if (!b) return []; var d = dur(k), out = [], vol = k.volume / 100, at = function (ms) { return t0 + (ms - from) / 1000; };
+    var b = MX.bufOf(k); if (!b || !b.buf) return []; var d = dur(k), out = [], vol = k.volume / 100, at = function (ms) { return t0 + (ms - from) / 1000; };
     for (var i = 0; i <= k.rep; i++) {
       var a = vs(k) + i * (d + k.repInt), z = a + d; if (z <= from + 1) continue; var begin = Math.max(from, a), len = (z - begin) / 1000;
       var s = c.createBufferSource(), g = c.createGain(); s.buffer = b.buf; s.connect(g); g.connect(dest);
@@ -268,9 +310,10 @@
   function halt() { live.forEach(function (s) { try { s.stop(); } catch (e) {} }); live = []; if (master) { master.disconnect(); master = null; } cancelAnimationFrame(raf); }
   MX.muteProblem = function () { if (!S.tracks.some(function (t) { return !t.mute; })) return 'all'; if (S.tracks.some(function (t) { return t.solo; }) && !MX.audible().some(function (t) { return t.clips.length; })) return 'solo'; return ''; };
   MX.play = function (keepRec) {
-    if (S.floating || S.busy || (S.recording && !keepRec)) return; if (!MX.count()) return MX.toast('Add audio samples first to play your mix', 'warn');
+    if (S.floating || S.busy || (S.recording && !keepRec)) return; if (!MX.count()) return MX.toast('Add audio first. There is nothing to play yet.', 'warn');
     var mp = MX.muteProblem(); if (mp) return MX.toast(mp === 'all' ? 'All tracks are muted. Unmute at least one track to play audio.' : 'All solo tracks are muted or empty. Unmute a solo track or remove solo to hear audio.', 'warn');
-    halt(); var from = MX.playhead(); if (from >= MX.end() - 10 && !keepRec) { from = 0; MX.setPlayhead(0); }
+    var from = MX.seekPos != null ? MX.seekPos : MX.playhead(); if (from >= MX.end() && !keepRec) return;   // at or past the end the app's Play does nothing
+    halt(); MX.seekPos = null;
     var c = MX.ac(); c.resume(); master = c.createGain(); master.connect(c.destination); playFrom = from; playAt = c.currentTime + 0.06; live = graph(c, master, from, playAt); S.playing = true; tick(); MX.changed('play');
   };
   MX.stop = function () { if (!S.playing) return; halt(); S.playing = false; MX.changed('play'); };
@@ -294,8 +337,14 @@
       return p.then(function () { return f.arrayBuffer().then(MX.decode).then(function (b) {
         var video = /^video\//.test(f.type) || /\.(mp4|mov|mkv|webm|avi|m4v)$/i.test(f.name), id = MX.addSource(b, f.name);
         MX.place(MX.newClip(id, f.name.replace(/\.[^.]+$/, ''), video ? 'videoExtract' : 'file', at), 'Add Sample');
-      }, function () { bad++; }); });
+      }, function () { bad++; var id = 's' + (nid++); srcs[id] = { buf: null, name: f.name, gains: null, ms: 5000 }; var k = MX.newClip(id, f.name.replace(/\.[^.]+$/, ''), 'file', at); k.failed = true; MX.place(k, 'Add Sample'); }); });
     }, Promise.resolve()).then(function () { S.busy = false; MX.busy(null); if (bad) MX.toast(bad > 1 ? bad + ' files could not be opened' : 'This file could not be opened', 'err'); MX.changed(); });
+  };
+  // "Tap to fix": a clip that could not be loaded gets another file
+  MX.fixFile = function (id, f) {
+    var x = MX.find(id); if (!x || !f) return Promise.resolve(false); S.busy = true; MX.busy('Opening…');
+    return f.arrayBuffer().then(MX.decode).then(function (b) { var c = x.c; c.src = MX.addSource(b, f.name); c.name = f.name.replace(/\.[^.]+$/, ''); c.real = srcs[c.src].ms; c.so = c.eo = 0; c.pk = ''; delete c.failed; S.busy = false; MX.busy(null); hist.push('Edit Source'); MX.changed(); return true; },
+      function () { S.busy = false; MX.busy(null); MX.toast('This file could not be opened', 'err'); return false; });
   };
   MX.demo = function () {
     MX.stop(); S.busy = true; MX.busy('Opening…'); var parts = [['sp_vocals', 'Vocals'], ['sp_drums', 'Drums'], ['sp_bass', 'Bass'], ['sp_other', 'Other']];
