@@ -5,6 +5,9 @@ import ui
 
 # slug, title, h1, lead, icon, script, related app tools, tutorial url
 APPS = [
+    ("video-editor", "Online video editor — cut, join, add text and music, free", "Video editor online",
+     "Put your clips in a row, cut them, add text and music, and save one video.", "videocam", "editor.js",
+     ["collage", "captions", "aiVideo"], "/tutorials/video-editor/"),
     ("mixer", "Online audio mixer — mix songs and voice on tracks, free", "Audio mixer online",
      "Put songs, sounds and your voice on separate tracks. Move, cut and fade them, then save one mix.", "svg:mixer_tool", "mixer.js",
      ["record", "splitParts", "effects"], "/tutorials/audio-mixer/"),
@@ -30,7 +33,7 @@ VIDEO = [
      ["collage", "captions", "aiVideo"], "/tutorials/video-editor/make-a-video-collage/"),
 ]
 VKEY = {"video-trimmer": "vtrim", "mute-video": "vmute", "add-music-to-video": "vmusic", "video-to-gif": "vgif"}
-WIDE = {"mixer"}
+WIDE = {"mixer", "video-editor"}
 
 PLAY = ('<svg viewBox="0 0 24 24" fill="currentColor" class="i-play"><path d="M8 5v14l11-7z"/></svg>'
         '<svg viewBox="0 0 24 24" fill="currentColor" class="i-stop"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>')
@@ -52,20 +55,52 @@ def drum_body():
             '<input type="file" accept="audio/*" hidden>'
             '</div></div></div>')
 
+def tb(attr, ic, label):
+    """One tool of the bottom tool row, as in the app: a round icon with its name under it."""
+    return f'<button class="tl" {attr}><span class="ti"><i class="ms">{ic}</i></span><span>{label}</span></button>'
+
 def mixer_body():
-    return ('<div id="mixer" class="mx" data-state="empty">'
-            '<div class="mx-empty"><div class="drop" data-add><span class="ms">upload_file</span><b>Add your sounds</b><span class="small">Choose files or drop them here. They stay on your device.</span></div>'
-            '<div class="lab-actions" style="margin-top:14px;flex-wrap:wrap"><button class="btn btn-white" data-rec><i class="dot"></i>Record</button><button class="btn btn-grad" data-demo>Try a demo song</button></div></div>'
-            '<div class="mx-main">'
-            '<div class="mx-top">' + ib("data-home", "skip_previous", "Back to start") + f'<button class="play" data-play aria-label="Play">{PLAY}</button>'
-            '<div class="mx-time"><b data-time>0:00.0</b><span>of <span data-len>0:00.0</span></span></div><span class="grow"></span>'
-            + ib("data-undo", "undo", "Undo") + ib("data-redo", "redo", "Redo") + ib('data-zoom="out"', "zoom_out", "Zoom out") + ib('data-zoom="in"', "zoom_in", "Zoom in") + '</div>'
-            '<div class="mx-body"><div class="mx-heads"></div><div class="mx-scroll"><div class="mx-inner"><div class="mx-ruler"></div><div class="mx-lanes"></div><div class="mx-playhead"></div></div></div></div>'
-            '<div class="mx-add"><button class="chip" data-add><i class="ms">add</i>Add sound</button><button class="chip recchip" data-rec><i class="dot"></i><span>Record</span></button><button class="chip" data-newtrack><i class="ms">add</i>Empty track</button></div>'
-            '<div class="mx-panel"></div>'
-            '<div class="mx-save"><b>Save your mix</b><div class="lab-actions"><button class="btn btn-white" data-save="mp3">MP3</button><button class="btn btn-white" data-save="wav">WAV</button></div></div>'
-            '</div><p class="small mx-status" data-status></p><a class="dl" data-dl href="#" hidden></a>'
+    # The app's Audio Mixer screen, adapted to the web: same places for everything.
+    return ('<div id="mixer" class="ws mx blank">'
+            '<div class="ws-top">' + ib("data-undo", "undo", "Undo") + ib("data-redo", "redo", "Redo") + '<span class="grow"></span>'
+            '<button class="pillw" data-add><i class="ms">add</i>Audio</button>'
+            '<button class="pillg" data-export><i class="ms">ios_share</i>Export</button></div>'
+            '<div class="mx-body">'
+            '<div class="mx-left"><div class="mx-corner"><b data-time>00:00 / 00:00</b></div><div class="mx-heads"></div></div>'
+            '<div class="mx-scroll"><div class="mx-inner"><div class="mx-ruler"></div><div class="mx-lanes"></div><div class="mx-playhead"></div></div></div>'
+            '<div class="mx-blankmsg"><b>Start your mix</b><span>Tap <b>+ Audio</b> to add a song or a sound, or the microphone to record your voice.</span><button class="chip" data-demo>Try a demo song</button></div>'
+            f'<div class="mx-fabs"><button class="fab rec" data-rec aria-label="Record" title="Record"><i class="ms">mic</i></button><button class="fab play" data-play aria-label="Play" title="Play">{PLAY}</button></div>'
+            '</div>'
+            '<div class="mx-under">' + ib("data-home", "first_page", "Back to the start") + ib("data-toend", "last_page", "Go to the end") +
+            '<button class="chip" data-newtrack><i class="ms">add</i>Add track</button><span class="small" data-hint></span></div>'
+            '<p class="small mx-status" data-status></p>'
+            '<div class="mx-sheet" hidden></div>'
+            '<div class="ws-tools">' + tb('data-tool="split"', "content_cut", "Split") + tb('data-tool="dup"', "content_copy", "Copy") + tb('data-tool="del"', "delete", "Delete")
+            + tb('data-tool="vol"', "volume_up", "Volume") + tb('data-tool="fi"', "trending_up", "Fade in") + tb('data-tool="fo"', "trending_down", "Fade out")
+            + '<span class="grow"></span>' + tb('data-tool="zout"', "zoom_out", "Zoom out") + tb('data-tool="zin"', "zoom_in", "Zoom in") + '</div>'
             '<input type="file" accept="audio/*,video/*" multiple hidden></div>')
+
+def editor_body():
+    # The app's Video Editor screen, adapted to the web: preview on top, play row, timeline, tools at the bottom.
+    return ('<div id="ved" class="ws ved" data-state="empty">'
+            '<div class="ved-empty"><label class="drop"><span class="ms">add_photo_alternate</span><b>Add videos or photos</b><span class="small">Choose files or drop them here. They stay on your device.</span><input type="file" accept="video/*,image/*" multiple hidden data-files></label>'
+            '<div class="lab-actions" style="margin-top:14px"><button class="chip" data-demo>Try with demo clips</button></div></div>'
+            '<div class="ved-main">'
+            '<div class="ws-top"><div class="chips vshape"><button class="chip" data-pick="shape" data-v="wide">Wide</button><button class="chip" data-pick="shape" data-v="tall">Tall</button><button class="chip" data-pick="shape" data-v="square">Square</button></div>'
+            '<div class="chips vshape"><button class="chip" data-pick="fit" data-v="fill">Fill</button><button class="chip" data-pick="fit" data-v="fit">Fit</button></div><span class="grow"></span>'
+            '<button class="pillg" data-export>Export</button></div>'
+            '<div class="ved-stagewrap"><div class="ved-stage"><video playsinline preload="auto"></video><img alt="" hidden><div class="ved-texts"></div></div></div>'
+            f'<div class="ved-ctl"><b class="vtime"><span data-time>0:00.0</span> / <span data-len>0:00.0</span></b><button class="vplay" data-play aria-label="Play">{PLAY}</button><span class="vtime r"></span></div>'
+            '<div class="ved-scroll"><div class="ved-inner"><div class="ved-ruler mx-ruler"></div><div class="ved-clips"></div><div class="ved-trow" hidden></div><div class="ved-mrow" hidden></div><div class="ved-head"></div></div></div>'
+            '<p class="small" data-toolong hidden style="margin-top:8px;color:#ff6489">This video is longer than 5 minutes. Shorten it to export here, or use the VoxBox app.</p>'
+            '<p class="small mx-status" data-status></p>'
+            '<div class="ved-panel mx-sheet"></div>'
+            '<div class="ws-tools">' + tb("data-add", "add_photo_alternate", "Media") + tb("data-addmusic", "music_note", "Audio") + tb("data-addtext", "title", "Text") + '</div>'
+            '<input type="file" accept="audio/*" hidden data-music></div>'
+            '<div class="s-saving"><span class="spin"></span><p><span data-msg>Working…</span> <b data-prog></b></p><p class="small" style="margin-top:8px">Keep this page open. A long video can take a few minutes.</p></div>'
+            '<div class="s-done"><span class="ms ok">check_circle</span><b>Saved</b><div class="pv"></div><a class="dl" data-dl href="#"><span></span></a>'
+            '<div class="lab-actions"><button class="btn btn-white" data-keep>Keep editing</button></div></div>'
+            '</div>')
 
 def vsl(k, label, lo, hi, val, out):
     return f'<div class="ctl"><div class="ctl-h"><b>{label}</b><span {out}></span></div><input type="range" min="{lo}" max="{hi}" value="{val}" data-k="{k}" aria-label="{label}"></div>'
@@ -112,7 +147,7 @@ def collage_body():
             '<div class="lab-actions"><button class="btn btn-white" data-again>Make another</button></div></div>'
             '</div><p class="small" style="margin-top:12px;display:flex;gap:8px;align-items:center"><span class="ms" style="font-size:18px">lock</span>Works in your browser. Your files are not uploaded anywhere.</p>')
 
-BODIES = {"drum-pad": drum_body, "mixer": mixer_body, "video-collage": collage_body}
+BODIES = {"drum-pad": drum_body, "mixer": mixer_body, "video-collage": collage_body, "video-editor": editor_body}
 for _s, _k in VKEY.items(): BODIES[_s] = (lambda k: (lambda: video_body(k)))(_k)
 
 def rows(icon):
@@ -127,11 +162,11 @@ def pages(head, FOOT, stores, tool_row, icon, ver):
     for slug, title, h1, lead, ic, js, rel, tut in APPS + VIDEO:
         pg = head(title, lead + " Free, in your browser.", f"/online/{slug}/", "/online/")
         tl = f'<p style="margin-top:14px"><a href="{tut}">How to do this in the app, step by step →</a></p>' if tut else ""
-        st = ('<ol class="steps"><li><i>1</i>' + ("Choose videos or photos" if slug == "video-collage" else "Choose a video") + '</li><li><i>2</i>' + ("Pick a layout" if slug == "video-collage" else "Set it up") + '</li><li><i>3</i>Save</li></ol>') if slug in BODIES and slug not in ("mixer", "drum-pad") else ""
+        st = ('<ol class="steps"><li><i>1</i>' + ("Choose videos or photos" if slug == "video-collage" else "Choose a video") + '</li><li><i>2</i>' + ("Pick a layout" if slug == "video-collage" else "Set it up") + '</li><li><i>3</i>Save</li></ol>') if slug in BODIES and slug not in ("mixer", "drum-pad", "video-editor") else ""
         pg += (f'<style>:root{{--max:1640px}}</style><div class="page-head tool-head"><div class="wrap"><a class="kicker" href="/online/">Free online tools /</a><h1 class="page-title">{html.escape(h1)}</h1><p class="lead">{html.escape(lead)}</p></div></div>'
                f'<section style="padding-top:6px"><div class="wrap"><div class="toolbox">{st}{BODIES[slug]()}</div></div><div class="wrap">'
                f'<div class="group-head" style="margin-top:32px">Do more in the VoxBox app</div><div class="rows cols">{"".join(tool_row(r) for r in rel)}</div>{tl}'
                f'<div class="cta rv" style="margin-top:28px"><img class="app-icon" src="/media/icon-256.png" alt=""><h2 class="sec-title">Get VoxBox</h2><p class="lead">Free on the App Store and Google Play.</p>{stores()}</div>'
-               f'</div></section><script src="{ver("lab.js")}" defer></script>' + (f'<script src="{ver("video.js")}" defer></script>' if js == "collage.js" else "") + f'<script src="{ver(js)}" defer></script>')
+               f'</div></section><script src="{ver("lab.js")}" defer></script>' + (f'<script src="{ver("video.js")}" defer></script>' if js in ("collage.js", "editor.js") else "") + f'<script src="{ver(js)}" defer></script>')
         out[f"online/{slug}/index.html"] = pg + FOOT
     return out

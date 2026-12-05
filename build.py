@@ -84,7 +84,7 @@ def cover_media(cover, cls="cv", lazy=True, crop=True):
 SLUGS = {"splitParts": "remove-vocals", "aiVideo": "ai-video-generator", "captions": "auto-captions", "aiSong": "ai-song-generator", "textToSpeech": "text-to-speech", "cleanNoise": "noise-remover", "talkingPhoto": "talking-photo"}
 
 ICON_NAMES = sorted({t[4] for t in TOOLS if not t[4].startswith("svg:")} |
-                    {"search", "arrow_forward", "school", "check_circle", "menu", "auto_awesome", "block", "tune", "4k", "library_music", "cloud_sync", "play_arrow", "language", "devices", "download", "video_call", "upload_file", "lock", "qr_code_2", "pause", "stop", "undo", "redo", "zoom_in", "zoom_out", "content_cut", "delete", "content_copy", "mic", "add", "volume_up", "skip_previous", "person", "logout", "close", "volume_off", "image", "videocam", "movie", "music_note", "volume_off", "content_cut"})
+                    {"search", "arrow_forward", "school", "check_circle", "menu", "auto_awesome", "block", "tune", "4k", "library_music", "cloud_sync", "play_arrow", "language", "devices", "download", "video_call", "upload_file", "lock", "qr_code_2", "pause", "stop", "undo", "redo", "zoom_in", "zoom_out", "content_cut", "delete", "content_copy", "mic", "add", "volume_up", "skip_previous", "person", "logout", "close", "volume_off", "image", "videocam", "movie", "music_note", "volume_off", "content_cut", "headphones", "first_page", "last_page", "ios_share", "tune", "trending_up", "trending_down", "title", "aspect_ratio", "fit_screen", "arrow_back", "photo_library", "graphic_eq", "add_photo_alternate"})
 FONTS = ("https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700&display=swap",
          "https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0&icon_names=" + ",".join(ICON_NAMES) + "&display=block")
 
@@ -224,7 +224,7 @@ import online as _on_early, studio as _st_early
 ONLINE_COUNT = len(_on_early.TOOLS) + len(_st_early.APPS) + len(_st_early.VIDEO)
 _all_online = {a[0]: (a[2], a[3], a[4]) for a in _st_early.APPS + _st_early.VIDEO}
 _all_online.update({t[0]: (t[3], t[4], t[5]) for t in _on_early.TOOLS})
-ONLINE_PICKS = [(s,) + _all_online[s] for s in ["mixer", "drum-pad", "add-music-to-video", "video-trimmer", "video-collage", "audio-trimmer", "voice-recorder", "ringtone-maker"]]
+ONLINE_PICKS = [(s,) + _all_online[s] for s in ["video-editor", "mixer", "drum-pad", "add-music-to-video", "video-collage", "audio-trimmer", "voice-recorder", "ringtone-maker"]]
 home += f'''
 <section class="hero">
   <div class="wrap hero-grid">
