@@ -88,14 +88,14 @@
   ops.split = function () {
     var s = sel(); if (!s) return; var it = s.it, pos = st.pos, short = function () { VE.toast('One of the clips would be too short'); };
     if (s.type === 'clip') {
-      var start = VE.starts()[s.index], off = pos - start, len = VE.dur(it); if (off < 50 || len - off < 50) return short();
+      var start = VE.starts()[s.index], off = pos - start, len = VE.dur(it); if (off < -1 || off > len + 1) return VE.toast('Place the playhead inside the clip to split'); if (off < 50 || len - off < 50) return short();
       VE.act('Split', function () {
         var r = JSON.parse(JSON.stringify(it)); r.id = VE.id(); r.a = it.kind === 'photo' ? 0 : it.a + off * it.speed; if (it.kind === 'photo') { r.b = it.b - off; it.b = off; } else it.b = r.a;
         it.trans = null; it.animOut = null; r.animIn = null; it.fadeOut = 0; r.fadeIn = 0; it.fadeIn = Math.min(it.fadeIn, VE.dur(it) / 2); r.fadeOut = Math.min(r.fadeOut, VE.dur(r) / 2);
         VE.kfTrim(r, off, Math.round(VE.dur(r))); VE.kfTrim(it, 0, Math.round(off)); VE.P.clips.splice(s.index + 1, 0, r); st.sel = { type: 'clip', id: r.id };
       }); VE.emit('sel'); return;
     }
-    var o2 = pos - it.start, l2 = VE.idur(it); if (o2 < 50 || l2 - o2 < 50) return short();
+    var o2 = pos - it.start, l2 = VE.idur(it); if (o2 < 0 || o2 > l2) return VE.toast('Place the playhead inside the item to split'); if (o2 < 50 || l2 - o2 < 50) return short();
     VE.act('Split', function () {
       var r = JSON.parse(JSON.stringify(it)); r.id = VE.id(); r.start = pos;
       if (it.a == null) { r.dur = l2 - o2; it.dur = o2; } else if (it.kind === 'photo') { r.b = r.a + (l2 - o2); it.b = it.a + o2; } else { r.a = it.a + o2 * it.speed; it.b = r.a; }
@@ -112,7 +112,7 @@
         VE.P.clips.splice(s.index, 1); if (VE.P.clips.length) VE.P.clips[VE.P.clips.length - 1].trans = null;
         var n = VE.P.clips[s.index] || VE.P.clips[s.index - 1]; st.sel = n ? { type: 'clip', id: n.id } : null;
       });
-      if (!VE.P.clips.length) { VE.pause(); VE.reset(); setState('picker'); return; }
+      if (!VE.P.clips.length) { VE.store.close(true); return; }   // nothing left: the empty project is removed
       VE.seek(Math.min(start, VE.total() - 1), true); VE.emit('sel'); return;
     }
     VE.act('Delete', function () { var tr = VE.P[VE.KEY[s.type]][s.track]; tr.splice(tr.indexOf(s.it), 1); st.sel = null; }); VE.emit('sel');
@@ -151,12 +151,12 @@
   ops.toOverlay = function () {
     var c = selClip(); if (!c) return; if (VE.P.clips.length < 2) return VE.toast('Add another clip first'); var i = VE.P.clips.indexOf(c), start = VE.starts()[i];
     VE.act('Move to overlay', function () { VE.P.clips.splice(i, 1); VE.P.clips[VE.P.clips.length - 1].trans = null; var o = JSON.parse(JSON.stringify(c)); o.trans = null; o.start = Math.min(start, Math.max(0, VE.mainTotal() - 100)); o.tf.scale = 0.5; o.tf.fill = false; o.rot = 0; o.bgBlur = 0; VE.place('overlay', o); st.sel = { type: 'overlay', id: o.id }; st.mode = 'overlay'; });
-    VE.emit('sel');
+    VE.emit('sel'); VE.toast('Moved to an overlay track');
   };
   ops.toMain = function () {
     var s = sel(); if (!s || s.type !== 'overlay') return;
     VE.act('Move to main track', function () { var tr = VE.P.overlays[s.track]; tr.splice(tr.indexOf(s.it), 1); var c = JSON.parse(JSON.stringify(s.it)), i = VE.clipIndexAt(Math.min(c.start, VE.total() - 1)); delete c.start; delete c.rot; c.tf = Object.assign({}, VE.TF0, { flipH: c.tf.flipH, flipV: c.tf.flipV, rot: c.tf.rot }); c.trans = null; VE.P.clips.splice(i + 1, 0, c); st.sel = { type: 'clip', id: c.id }; st.mode = 'default'; });
-    VE.emit('sel');
+    VE.emit('sel'); VE.toast('Moved to the main track');
   };
   function replaceWith(m) {
     var s = sel(); if (!s || (s.type !== 'clip' && s.type !== 'overlay')) return; var it = s.it, len = VE.idur(it);
@@ -171,13 +171,16 @@
   };
   ops.tf = function (k) {
     var s = sel(); if (!s) return; var tf = s.it.tf;
+    if (k === 'copy') { var q = s.it; VE.tfCopy = { flipH: tf.flipH, flipV: tf.flipV, rot: tf.rot, fill: !!tf.fill, x: q.a != null ? tf.x : q.x, y: q.a != null ? tf.y : q.y, scale: q.a != null ? tf.scale : q.scale, angle: q.rot || 0 }; VE.toast('Copied'); return bar(); }
+    if (k === 'paste') { var c = VE.tfCopy; if (!c) return; if (s.it.kf) VE.kfLoad(s.type, s.it); return VE.act('Paste transform', function () { var q = s.it; tf.flipH = c.flipH; tf.flipV = c.flipV; tf.rot = c.rot; if (s.type === 'clip') tf.fill = c.fill; if (q.a != null) { tf.x = c.x; tf.y = c.y; tf.scale = c.scale; } else { q.x = c.x; q.y = c.y; q.scale = c.scale; } q.rot = c.angle; VE.kfSync(s.type, q); }); }
+    if (k === 'reset' && s.it.kf) VE.kfLoad(s.type, s.it);
     VE.act(k === 'h' ? 'Flip horizontal' : k === 'v' ? 'Flip vertical' : k === 'rot' ? 'Rotate' : k === 'reset' ? 'Reset transform' : tf.fill ? 'Fit' : 'Fill', function () {
       if (k === 'h') tf.flipH = !tf.flipH; else if (k === 'v') tf.flipV = !tf.flipV; else if (k === 'rot') tf.rot = (tf.rot + 90) % 360; else if (k === 'fill') tf.fill = !tf.fill;
-      else { tf.flipH = tf.flipV = false; tf.rot = 0; if (s.type === 'clip') { tf.fill = false; tf.x = tf.y = 0.5; tf.scale = 1; } else s.it.rot = 0; }
+      else { tf.flipH = tf.flipV = false; tf.rot = 0; s.it.rot = 0; if (s.type === 'clip') { tf.fill = false; tf.x = tf.y = 0.5; tf.scale = 1; } VE.kfSync(s.type, s.it); }
     });
   };
   ops.addText = function () {
-    var t = VE.newText(st.pos); VE.act('Add text', function () { VE.place('text', t); }); VE.select('text', t.id); VE.panels.text(true);
+    var t = VE.newText(st.pos); t.fresh = 1; VE.act('Add text', function () { VE.place('text', t); }); VE.select('text', t.id); VE.panels.text(true);
   };
   ops.addClip = function (anchor) {
     var n = VE.P.clips.length, i = VE.clipIndexAt(st.pos);
@@ -242,7 +245,7 @@
     var s = sel(), P = VE.P, m = st.mode, html = '', selected = !!s || m !== 'default' || st.reorder;
     if (st.slip) html = '<div class="ve-okbar"><button class="ve-btn" data-k="slipcancel">Cancel</button><span>Slide the clip to choose which part plays</span><button class="ve-btn grad" data-k="slipdone">Done</button></div>';
     else if (st.reorder) html = '<div class="ve-okbar"><span>Hold and drag a clip to move it</span><button class="ve-btn grad" data-k="reorderdone">Done</button></div>';
-    else if (st.transform && s) html = BACK + '<div class="ve-tools">' + tbtn({ k: 'tf:h', icon: 'flip', label: 'Horizontal' }) + tbtn({ k: 'tf:v', icon: 'flip', label: 'Vertical' }).replace('class="ms"', 'class="ms r90"') + tbtn({ k: 'tf:rot', icon: 'rotate_90_degrees_cw', label: 'Rotate' }) + tbtn({ k: 'tf:reset', icon: 'restart_alt', label: 'Reset' }) + (s.type === 'clip' ? tbtn({ k: 'tf:fill', icon: 'fit_screen', label: s.it.tf.fill ? 'Fit' : 'Fill' }) : '') + '</div>';
+    else if (st.transform && s) html = BACK + '<div class="ve-tools">' + tbtn({ k: 'tf:h', icon: 'flip', label: 'Horizontal' }) + tbtn({ k: 'tf:v', icon: 'flip', label: 'Vertical' }).replace('class="ms"', 'class="ms r90"') + tbtn({ k: 'tf:rot', icon: 'rotate_90_degrees_cw', label: 'Rotate' }) + tbtn({ k: 'tf:reset', icon: 'restart_alt', label: 'Reset' }) + (s.type === 'clip' ? tbtn({ k: 'tf:fill', icon: 'fit_screen', label: s.it.tf.fill ? 'Fit' : 'Fill' }) : '') + tbtn({ k: 'tf:copy', icon: 'content_copy', label: 'Copy' }) + (VE.tfCopy ? tbtn({ k: 'tf:paste', icon: 'content_paste', label: 'Paste' }) : '') + '</div>';
     else if (m === 'background') { var c = selClip(), cur = c && c.bgBlur ? 'blur' : P.bg.type === 'none' ? 'none' : P.bg.type === 'image' ? 'image' : 'color'; html = BACK + '<div class="ve-tools">' + tbtn({ k: 'bg:none', icon: 'block', label: 'None', active: cur === 'none' }) + tbtn({ k: 'bg:color', icon: 'palette', label: 'Color', active: cur === 'color' }) + tbtn({ k: 'bg:image', icon: 'image', label: 'Image', active: cur === 'image' }) + (c ? tbtn({ k: 'bg:blur', icon: 'blur_on', label: 'Blur', active: cur === 'blur', star: 1 }) : '') + '</div>'; }
     else if (s && s.type === 'clip') html = BACK + '<div class="ve-tools">' + ALL + toolBtns(CLIP, s) + '</div>';
     else if (s && s.type === 'overlay') html = BACK + '<div class="ve-tools">' + ALL + tbtn({ k: 'addoverlay', icon: 'add', label: 'Add Overlay' }) + SEP + toolBtns(['layers'], s) + toolBtns(OVER, s) + '</div>';
@@ -305,7 +308,7 @@
   }
   VE.action = action;
   barEl.addEventListener('click', function (e) { var b = e.target.closest('[data-k]'); if (b) action(b.getAttribute('data-k')); });
-  barEl.addEventListener('wheel', function (e) { var t = barEl.querySelector('.ve-tools'); if (t && Math.abs(e.deltaY) > Math.abs(e.deltaX)) { t.scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });
+  barEl.addEventListener('wheel', function (e) { if (VE.desk) return; var t = barEl.querySelector('.ve-tools'); if (t && Math.abs(e.deltaY) > Math.abs(e.deltaX)) { t.scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });
 
   // ── All tools sheet (nl_video_all_tools_sheet.dart): 4 per row, 52 px circles ──
   var sheet = $('.ve-sheetwrap');
@@ -368,10 +371,12 @@
   VE.on('seek', kfCtl);
   function time() { $('.ve-time').textContent = VE.fmtClock(st.pos) + ' / ' + VE.fmtClock(VE.total()); }
   VE.on('seek', time);
+  function step(redo) { var re = VE.panels.suspend(); VE.pause(); if (redo) VE.redo(); else VE.undo(); if (re && VE.desk && st.sel) re(); }
+  VE.step = step; VE.on('hist', ctl);
   $('.ve-ed').addEventListener('click', function (e) {
     var b = e.target.closest('[data-a]'); if (!b) return; var a = b.getAttribute('data-a');
     if (a === 'play') VE.toggle();
-    else if (a === 'undo') { if (!st.panelOpen) VE.undo(); } else if (a === 'redo') { if (!st.panelOpen) VE.redo(); }
+    else if (a === 'undo') step(false); else if (a === 'redo') step(true);
     else if (a === 'full') { st.full = !st.full; root.classList.toggle('full', st.full); ctl(); VE.pv.fit(); VE.pv.req(); }
     else if (a === 'frame') VE.saveFrame();
     else if (a === 'kf') { if (!b.classList.contains('off')) { VE.pause(); VE.kfToggle(); } }
@@ -382,7 +387,7 @@
     else if (a === 'resize') VE.toast('Drag up or down to resize');
     else if (a === 'settings') VE.exportSettings();
     else if (a === 'export') VE.exportStart();
-    else if (a === 'close') VE.dialog({ title: 'Close this project?', text: 'Your edits will be lost.', buttons: [{ t: 'Keep editing' }, { t: 'Close', red: 1, fn: function () { VE.pause(); VE.reset(); setState('picker'); } }] });
+    else if (a === 'close') VE.store.close();   // saved, back to the list of projects
   });
   // long press on a control shows its name (new look)
   var nameT = 0; $('.ve-ctl').addEventListener('pointerdown', function (e) { var b = e.target.closest('[title]'); if (!b) return; nameT = setTimeout(function () { VE.toast(b.getAttribute('title')); }, 500); });
@@ -412,15 +417,17 @@
 
   // ── keyboard: Space, Delete, Ctrl/⌘+Z, Shift+Z, S ──
   document.addEventListener('keydown', function (e) {
-    if (/INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || e.target.isContentEditable || root.getAttribute('data-state') !== 'editor' || !dlg.hidden) return;
+    var tg = e.target, typing = tg.tagName === 'TEXTAREA' || tg.tagName === 'SELECT' || tg.isContentEditable || (tg.tagName === 'INPUT' && !/^(range|checkbox|radio|button|color|file)$/.test(tg.type));
+    if (typing || root.getAttribute('data-state') !== 'editor' || !dlg.hidden || !$('.ve-screen').hidden) return;
     var k = e.key, mod = e.ctrlKey || e.metaKey;
+    if (tg.tagName === 'INPUT' && tg.type === 'range' && /^Arrow/.test(k)) return;   // arrows move a focused slider
     if (e.code === 'Space') { e.preventDefault(); VE.toggle(); }
-    else if (mod && (k === 'z' || k === 'Z')) { e.preventDefault(); if (st.panelOpen) return; e.shiftKey ? VE.redo() : VE.undo(); }
-    else if (mod && (k === 'y' || k === 'Y')) { e.preventDefault(); if (!st.panelOpen) VE.redo(); }
+    else if (mod && (k === 'z' || k === 'Z')) { e.preventDefault(); step(e.shiftKey); }
+    else if (mod && (k === 'y' || k === 'Y')) { e.preventDefault(); step(true); }
     else if (mod) return;
     else if (k === 'Delete' || k === 'Backspace') { if (st.sel && !st.panelOpen) { e.preventDefault(); ops.del(); } }
     else if (k === 's' || k === 'S') { if (!st.panelOpen) { if (!st.sel) ops.editClip(); ops.split(); } }
-    else if (k === 'Escape') { if (!quick.hidden) quick.hidden = true; else if (!sheet.hidden) closeSheet(); else if (st.panelOpen) VE.closePanel(); else back(); }
+    else if (k === 'Escape') { if (st.full) $('[data-a="full"]').click(); else if (!quick.hidden) quick.hidden = true; else if (!sheet.hidden) closeSheet(); else if (st.panelOpen) VE.closePanel(); else back(); }
     else if (k === 'ArrowLeft' || k === 'ArrowRight') { e.preventDefault(); VE.pause(); VE.seek(st.pos + (k === 'ArrowLeft' ? -1 : 1) * (e.shiftKey ? 1000 : 1000 / 30)); }
   });
 })();

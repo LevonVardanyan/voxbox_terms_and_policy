@@ -94,16 +94,19 @@
   VE.hist = { undo: [], redo: [] };
   VE.snap = function () { return JSON.stringify(VE.P); };
   function push(name, before) { VE.hist.undo.push({ name: name, s: before, pos: VE.st.pos }); if (VE.hist.undo.length > 50) VE.hist.undo.shift(); VE.hist.redo = []; }
-  VE.pushHist = function (name) { push(name, VE.snap()); };
-  VE.act = function (name, fn) { var b = VE.snap(); if (fn() === false) return false; VE.prune(); push(name, b); VE.changed(); return true; };
+  VE.flush = function () {};   // an open panel records its pending change first (set by panels.js)
+  VE.pushHist = function (name) { VE.flush(); push(name, VE.snap()); };
+  VE.commit = function (name, before) { if (before == null || before === VE.snap()) return false; push(name, before); VE.emit('hist'); return true; };
+  VE.act = function (name, fn) { VE.flush(); var b = VE.snap(); if (fn() === false) return false; VE.prune(); push(name, b); VE.changed(); return true; };
   var dragBefore = null;
-  VE.dragBegin = function () { dragBefore = VE.snap(); };
+  VE.dragBegin = function () { VE.flush(); dragBefore = VE.snap(); };
   VE.dragEnd = function (name) { if (dragBefore == null) return; VE.prune(); if (dragBefore !== VE.snap()) push(name, dragBefore); dragBefore = null; VE.changed(); };
   VE.dragCancel = function () { if (dragBefore != null) { VE.P = JSON.parse(dragBefore); dragBefore = null; VE.changed(); } };
   function restore(from, to, word) {
-    var e = from.pop(); if (!e) return;
+    var e = from.pop(), was = VE.st.sel; if (!e) return;
     to.push({ name: e.name, s: VE.snap(), pos: VE.st.pos }); VE.P = JSON.parse(e.s); VE.st.pos = e.pos;
     VE.toast(word + ': ' + e.name); VE.changed();
+    if (was && was.type === 'clip' && VE.P.clips.length) { var at = VE.P.clips[VE.clipIndexAt(VE.st.pos)]; if (!VE.st.sel || VE.st.sel.id !== at.id) { VE.st.sel = { type: 'clip', id: at.id }; VE.emit('sel'); } }   // the clip rail stays open, on the clip under the playhead
   }
   VE.undo = function () { restore(VE.hist.undo, VE.hist.redo, 'Undo'); };
   VE.redo = function () { restore(VE.hist.redo, VE.hist.undo, 'Redo'); };

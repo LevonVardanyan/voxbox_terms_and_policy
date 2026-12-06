@@ -209,14 +209,14 @@
 /* ── desktop (the root gets .desk from 1000 px): a real editor layout in the app's style ── */
 .vex:not(.desk) .desk-only { display: none !important; }
 .vex.desk { min-height: 520px; height: auto; }
-.vex.desk .ve-ed { display: grid; grid-template-columns: 92px minmax(0, 1fr) 380px; grid-template-rows: 52px minmax(0, 1fr) 44px 8px calc(var(--split) * 100%); }
+.vex.desk .ve-ed { display: grid; grid-template-columns: 132px minmax(0, 1fr) 380px; grid-template-rows: 52px minmax(0, 1fr) 44px 8px calc(var(--split) * 100%); }
 .vex.desk .ve-top { grid-area: 1 / 1 / 2 / 4; border-bottom: 1px solid var(--bd); gap: 6px; }
 .vex.desk .ve-top .ve-ci.off { opacity: 1; }
-.vex.desk .ve-bar { grid-area: 2 / 1 / 4 / 2; height: auto; flex-direction: column; align-items: stretch; overflow-y: auto; padding: 6px 0; border-right: 1px solid var(--bd); scrollbar-width: none; }
-.vex.desk .ve-bar::-webkit-scrollbar { display: none; }
-.vex.desk .ve-tools { flex-direction: column; overflow: visible; height: auto; flex: none; justify-content: flex-start; }
-.vex.desk .ve-tool { min-width: 0; width: 100%; height: 60px; flex: none; } .vex.desk .ve-tool em { font-size: 11.5px; white-space: normal; text-align: center; line-height: 1.15; }
-.vex.desk .ve-back { margin: 4px auto 6px; } .vex.desk .ve-sep { width: 44px; height: 1px; margin: 4px auto; }
+.vex.desk .ve-bar { grid-area: 2 / 1 / 4 / 2; height: auto; flex-direction: column; align-items: stretch; overflow-y: auto; overscroll-behavior: contain; padding: 6px 0; border-right: 1px solid var(--bd); scrollbar-width: thin; scrollbar-color: #55555E transparent; }
+.vex.desk .ve-bar::-webkit-scrollbar { width: 6px; } .vex.desk .ve-bar::-webkit-scrollbar-thumb { background: #55555E; border-radius: 3px; }
+.vex.desk .ve-tools { display: grid; grid-template-columns: 1fr 1fr; align-content: start; overflow: visible; height: auto; flex: none; padding: 0 3px; }
+.vex.desk .ve-tool { min-width: 0; width: 100%; height: 58px; flex: none; padding: 0 2px !important; border-radius: 12px; } .vex.desk .ve-tool:hover { background: rgba(255,255,255,.06) !important; } .vex.desk .ve-tool em { font-size: 11px; white-space: normal; text-align: center; line-height: 1.15; }
+.vex.desk .ve-back { margin: 4px 0 6px 12px; } .vex.desk .ve-sep { grid-column: 1 / -1; width: 80px; height: 1px; margin: 4px auto; }
 .vex.desk .ve-okbar { flex-direction: column; padding: 10px 6px; justify-content: flex-start; } .vex.desk .ve-okbar span { flex: none; font-size: 12px; } .vex.desk .ve-okbar .ve-btn { padding: 0 12px !important; font-size: 14px !important; }
 .vex.desk .ve-prev { grid-area: 2 / 2 / 3 / 3; padding: 10px; box-sizing: border-box; }
 .vex.desk .ve-ctl { grid-area: 3 / 2 / 4 / 3; }
@@ -239,7 +239,7 @@
 .ve-ilist button:hover { background: var(--control) !important; } .ve-ilist .ms { font-size: 20px; font-variation-settings: 'FILL' 0; } .ve-ilist .off { color: var(--tdis) !important; }
 .vex.desk .ve-grid4 { grid-template-columns: repeat(4, 1fr); } .vex.desk .ve-grid4.anim { grid-template-columns: repeat(5, 1fr); max-height: 260px; }
 .vex.desk .ve-sheetwrap { background: none !important; align-items: flex-start; }
-.vex.desk .ve-sheet { position: absolute; left: 100px; top: 60px; width: 380px; max-height: calc(100% - 80px); border-radius: 20px; transform: none; opacity: 0; transition: opacity .15s; box-shadow: 0 10px 40px rgba(0,0,0,.6), 0 0 0 1px var(--bd); padding: 14px 16px 18px; }
+.vex.desk .ve-sheet { position: absolute; left: 140px; top: 60px; width: 380px; max-height: calc(100% - 80px); border-radius: 20px; transform: none; opacity: 0; transition: opacity .15s; box-shadow: 0 10px 40px rgba(0,0,0,.6), 0 0 0 1px var(--bd); padding: 14px 16px 18px; }
 .vex.desk .ve-sheetwrap.on .ve-sheet { opacity: 1; } .vex.desk .ve-sheet .ve-grab { display: none; }
 .vex.desk .ve-screen:not(.crop) { inset: auto; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(560px, 92%); max-height: 92%; border-radius: 28px; box-shadow: 0 0 0 4000px rgba(0,0,0,.6); background: #161618; }
 .vex.desk .ve-screen:not(.crop) .ve-xbody { padding: 22px; min-height: 300px; } .vex.desk .ve-screen .ve-xframe { width: min(60%, 280px); }
@@ -275,7 +275,8 @@
 .ve-lr { margin-top: -6px; padding: 0 54px 0 calc(min(30%, 220px) + 10px); font-size: 11px; }
 .ve-eq { display: grid; grid-template-columns: repeat(9, 1fr); gap: 2px; } .ve-eq label { display: flex; flex-direction: column; align-items: center; gap: 6px; }
 .ve-eq b { font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums; } .ve-eq span { font-size: 10.5px; color: var(--tm); }
-.ve-eq input { writing-mode: vertical-lr; direction: rtl; width: 22px; height: 128px; margin: 0; accent-color: var(--acc); }
+.ve-eq i { position: relative; display: block; width: 28px; height: 128px; --a: 0%; --b: var(--p); }
+.vex .ve-eq input { position: absolute; left: 50%; top: 50%; width: 128px; height: 28px; transform: translate(-50%, -50%) rotate(-90deg); touch-action: none; }
 .ve-grid4.voices { max-height: 250px; overflow-y: auto; } .ve-grid4.voices .ve-opt span { width: 52px; height: 52px; aspect-ratio: auto; } .ve-grid4.voices .ve-opt em { font-size: 11px; }
 .ve-bcard { background: var(--control); border-radius: 14px; padding: 10px 12px; flex-wrap: nowrap; } .ve-bcard span { flex: 1; display: flex; flex-direction: column; } .ve-bcard em, .ve-bpm em { font-style: normal; font-size: 12px; color: var(--tm); }
 .ve-bpm span { flex: 1; display: flex; flex-direction: column; align-items: center; } .ve-bpm b { font-size: 20px; }
@@ -287,3 +288,36 @@
 .vex[data-state="picker"] .ve-ed { display: none !important; }
 .vex[data-state="picker"] { min-height: min(560px, calc(100dvh - 140px)); }
 .vex[data-state="picker"] .ve-picker { position: relative; inset: auto; min-height: inherit; }
+
+/* ── the selected main clip on the preview: drag to move, corners to resize, the round arrow to turn ── */
+.ve-gbox [data-g="size"], .ve-gbox [data-g="rot"] { display: none; }
+.ve-gbox[data-type="clip"] { border-color: transparent; } .ve-gbox[data-type="clip"].turned { border: 2px solid #2196F3; }
+.ve-gbox[data-type="clip"] [data-g="del"], .ve-gbox[data-type="clip"] [data-g="edit"], .ve-gbox[data-type="clip"] [data-g="dup"] { display: none; }
+.ve-gbox[data-type="clip"] [data-g="size"] { display: block; width: 16px; height: 16px; margin: 0; border: 2px solid #2196F3; box-sizing: border-box; touch-action: none; }
+.ve-gbox[data-type="clip"] .c1 { left: 6px; top: 6px; cursor: nwse-resize; } .ve-gbox[data-type="clip"] .c2 { right: 6px; top: 6px; cursor: nesw-resize; } .ve-gbox[data-type="clip"] .c3 { left: 6px; bottom: 6px; cursor: nesw-resize; }
+.ve-gbox[data-type="clip"] [data-g="scale"] { left: auto; top: auto; right: 6px; bottom: 6px; margin: 0; }
+.vex.desk .ve-gbox [data-g="rot"], .ve-gbox[data-type="clip"] [data-g="rot"] { display: grid; left: 50%; top: 0; margin: 8px 0 0 -13px; cursor: grab; touch-action: none; }
+.vex.desk .ve-gbox:not([data-type="clip"]) [data-g="rot"] { top: auto; bottom: 0; margin: 0 0 -36px -13px; }
+.ve-gbox button { transform: scale(calc(1 / var(--vz, 1))); }
+.ve-giz[style] { cursor: default; } .ve-giz.sx::before, .ve-giz.sy::after { content: ""; position: absolute; background: #FFD54F; pointer-events: none; z-index: 3; }
+.ve-giz.sx::before { left: 50%; top: 0; bottom: 0; width: 1px; } .ve-giz.sy::after { top: 50%; left: 0; right: 0; height: 1px; }
+.ve-prev canvas { transform-origin: 50% 50%; }
+.ve-fitview { position: absolute; right: 10px; top: 10px; z-index: 4; height: 30px; padding: 0 14px !important; border-radius: 15px; background: rgba(34,34,38,.92) !important; color: #fff !important; font-size: 13px; font-weight: 600; border: 1px solid var(--bd) !important; }
+
+/* ── start screen: Your projects (rows as in the app's Projects tab) + New project; the Saved mark ── */
+.ve-picker.has { justify-content: flex-start; overflow-y: auto; padding-top: 20px; }
+.vex.desk[data-state="picker"] .ve-picker { position: absolute; inset: 0; }
+.ve-projects { width: min(720px, 100%); display: flex; flex-direction: column; gap: 10px; text-align: left; flex: none; }
+.ve-pt { font-size: 18px; font-weight: 700; margin-top: 6px; }
+.ve-plist { display: grid; grid-template-columns: 1fr; gap: 8px; } .vex.desk .ve-plist { grid-template-columns: 1fr 1fr; }
+.ve-pcard { display: flex; align-items: center; gap: 12px; padding: 8px 6px 8px 8px; border-radius: 18px; background: var(--container); cursor: pointer; min-width: 0; border: 1px solid transparent; }
+.ve-pcard:hover, .ve-pcard:focus-visible { border-color: var(--control); outline: none; }
+.ve-pthumb { flex: none; width: 64px; height: 64px; border-radius: 12px; background: #000 center / cover no-repeat; display: grid; place-items: center; color: var(--td); }
+.ve-pinfo { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; } .ve-pinfo b { font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .ve-pinfo em { font-style: normal; font-size: 12.5px; color: var(--tmu); }
+.ve-pmore { flex: none; width: 40px; height: 40px; border-radius: 50%; display: grid !important; place-items: center; color: var(--tm) !important; } .ve-pmore:hover { background: var(--control) !important; }
+.ve-keep { font-size: 12.5px; color: var(--tmu); flex: none; }
+.ve-menuback.top { z-index: 19; } .ve-menu button.red { color: #FF6B6B !important; }
+.ve-saved { font-size: 12px; color: var(--tmu); margin-left: 6px; white-space: nowrap; } .ve-saved.bad { color: #FFB74D; }
+.ve-picker .ve-drop, .ve-picker > .ve-btn { flex: none; }
+.ve-maskdot { position: absolute; width: 18px; height: 18px; margin: -9px; border-radius: 50%; border: 2px solid #fff; background: rgba(93,179,227,.9); box-shadow: 0 1px 4px rgba(0,0,0,.5); pointer-events: none; z-index: 3; }
+.vex:not(.desk) .ve-gbox[data-type="clip"] button { display: none !important; }   /* phone: the app shows only the blue frame; drag and pinch do the work */

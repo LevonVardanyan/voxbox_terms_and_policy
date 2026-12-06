@@ -157,7 +157,7 @@
   VE.busy = busy;
   function applyNow(it, mut, text) {
     var c = fxOf(it); mut(c); VE.pause(); busy(text);
-    return render(it.mid, c).then(function (key) { setProc(it, c, key); busy(null); K.upd(true); return true; },
+    return render(it.mid, c).then(function (key) { setProc(it, c, key); busy(null); K.upd(true); VE.flush(); VE.emit('hist'); return true; },
       function (e) { busy(null); VE.toast(window.VBV && window.VBV.loaded() ? 'Error applying effect' : 'The audio engine could not be loaded. Check your connection and try again.'); if (window.console) console.warn(e); return false; });
   }
   VE.afxApply = function (id, mut) { var f = VE.find('audio', id); return f ? applyNow(f.it, mut, 'Applying effects...') : Promise.resolve(false); };   // (tests)
@@ -273,7 +273,7 @@
       b.appendChild(K.seg(EQ_PRESETS.map(function (p) { return [p[0], p[1]]; }).concat(pre ? [] : [['custom', 'Custom']]), pre ? pre[0] : 'custom', function (v) { var p = EQ_PRESETS.filter(function (x) { return x[0] === v; })[0]; if (p) { d = p[2].slice(); K.panels.reopen(); } }, 'vsm scroll'));
       var eq = h('<div class="ve-eq"></div>');
       EQ_FREQS.forEach(function (f, i) {
-        var col = h('<label><b></b><input type="range" min="0" max="20" step="1" aria-label="' + EQ_LB[i] + ' Hz"><span>' + EQ_LB[i] + '</span></label>'), inp = col.querySelector('input'), out = col.querySelector('b');
+        var col = h('<label><b></b><i><input type="range" min="0" max="20" step="1" aria-label="' + EQ_LB[i] + ' Hz"></i><span>' + EQ_LB[i] + '</span></label>'), inp = col.querySelector('input'), out = col.querySelector('b');
         function paint() { var g = d[i] - 10; out.textContent = (g > 0 ? '+' : '') + g; col.style.setProperty('--p', d[i] / 20 * 100 + '%'); } inp.value = d[i]; paint();
         inp.addEventListener('input', function () { d[i] = +inp.value; paint(); ft.mark(); }); inp.addEventListener('change', function () { K.panels.reopen(); }); eq.appendChild(col);
       });
@@ -287,7 +287,7 @@
   K.panels.voice = function () {
     var it = selAudio(); if (!it) return; var d = fxOf(it).voiceChangeType, ft;
     function run(mut, name) { return applyNow(it, mut, 'Applying ' + name + ' voice...').then(function () { d = fxOf(it).voiceChangeType; K.panels.reopen(); }); }
-    K.open({ title: 'Voice effects', name: 'Voice Effects', hint: 'Changes how a voice sounds. Pick a voice, then listen.', body: function (b) {
+    K.open({ title: 'Voice Effects', name: 'Voice Effects', hint: 'Changes how a voice sounds. Pick a voice, then listen.', body: function (b) {
       b.innerHTML = ''; var c = fxOf(it), g = h('<div class="ve-grid4 voices"></div>');
       if (c.voiceChangeType !== 'none') b.appendChild(K.sw('Voice effects', c.voiceChangeEnabled, function (v) { run(function (k) { k.voiceChangeEnabled = v; }, nameOf(c.voiceChangeType)); }));
       function nameOf(v) { return (VOICES.filter(function (x) { return x[0] === v; })[0] || [])[1] || ''; }

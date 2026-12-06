@@ -3,7 +3,7 @@ studio.py plugs this in: body() is the page part, SCRIPTS are loaded in order af
 import sys
 
 CSS = "ve/ve.css"
-SCRIPTS = ["ve/core.js", "ve/media.js", "ve/fx.js", "ve/timeline.js", "ve/preview.js", "ve/ui.js", "ve/panels.js", "ve/export.js"]
+SCRIPTS = ["ve/core.js", "ve/media.js", "ve/fx.js", "ve/timeline.js", "ve/preview.js", "ve/ui.js", "ve/panels.js", "ve/audio.js", "ve/export.js", "ve/store.js"]
 
 # Material Symbols the editor uses (build.py's ICON_NAMES carries them too; here they are loaded with the FILL axis,
 # because the app draws its toolbar icons filled).
@@ -14,7 +14,10 @@ ICONS = {"close", "tune", "fullscreen", "fullscreen_exit", "photo_camera", "grid
          "chevron_right", "text_fields", "border_color", "filter_none", "format_color_fill", "format_align_left", "format_align_center", "format_align_right", "download",
          "exposure", "contrast", "water_drop", "device_thermostat", "change_history", "vignette", "wb_sunny", "tonality", "colorize", "brightness_high", "brightness_low",
          "add_photo_alternate", "open_in_full",
-         "settings", "color_lens", "filter_center_focus", "cloud_off", "grain", "bookmarks", "shapes", "rectangle", "diamond", "pentagon", "hexagon", "star", "favorite", "chat_bubble", "horizontal_rule", "arrow_upward", "arrow_downward", "arrow_forward", "zoom_in", "zoom_out", "rotate_right", "rotate_left", "unfold_more", "unfold_less", "circle", "touch_app"}
+         "settings", "color_lens", "filter_center_focus", "cloud_off", "grain", "bookmarks", "shapes", "rectangle", "diamond", "pentagon", "hexagon", "star", "favorite", "chat_bubble", "horizontal_rule", "arrow_upward", "arrow_downward", "arrow_forward", "zoom_in", "zoom_out", "rotate_right", "rotate_left", "unfold_more", "unfold_less", "circle", "touch_app",
+         "hearing", "equalizer", "record_voice_over", "graphic_eq", "check_circle", "play_arrow", "pause", "add_circle", "speaker", "waves", "timer", "vibration", "track_changes", "surround_sound",
+         "apartment", "bathtub", "church", "meeting_room", "park", "garage", "chair", "wc", "person", "cruelty_free", "smart_toy", "child_care", "landscape", "phone_callback", "radio", "stadium", "local_bar", "face",
+         "nights_stay", "dangerous", "air", "settings_remote", "bubble_chart", "pest_control", "rocket_launch", "link", "dashboard_customize", "check", "file_download", "more_horiz"}
 
 
 def _site_icons():
@@ -57,6 +60,8 @@ def body():
             '<div class="ve-prev"><canvas></canvas><div class="ve-giz"><div class="ve-gbox" hidden>'
             '<button data-g="del" aria-label="Delete"><i class="ms">close</i></button><button data-g="edit" aria-label="Edit"><i class="ms">edit</i></button>'
             '<button data-g="dup" aria-label="Duplicate"><i class="ms">content_copy</i></button><button data-g="scale" aria-label="Resize"><i class="ms">open_in_full</i></button>'
+            '<button data-g="size" class="c1" aria-label="Resize"></button><button data-g="size" class="c2" aria-label="Resize"></button><button data-g="size" class="c3" aria-label="Resize"></button>'
+            '<button data-g="rot" aria-label="Rotate"><i class="ms">rotate_right</i></button>'
             '</div><div class="ve-clipframe" hidden></div><div class="ve-guides"></div></div></div>'
             '<div class="ve-ctl">' + _ci("full", "fullscreen", "Fullscreen") + _ci("resize", "", "Resize", RESIZE) + _ci("frame", "photo_camera", "Save frame")
             + _ci("guides", "grid_on", "Guidelines") + '<span class="grow"></span>'

@@ -130,7 +130,8 @@
       }
       if (m.kind === 'video' && hasAudio[m.id] && !c.detached && !P.mainMuted && c.vol > 0) sound('[' + i + ':a]', c, dur, stt[k] / 1000, c.pitch);
     });
-    if (T - accDur > 0.02) { fl.push('[' + acc + ']tpad=stop_mode=add:stop_duration=' + f3(T - accDur + 0.1) + ':color=' + (P.bg.type === 'color' ? hex(P.bg.color) : 'black') + '[vpad]'); acc = 'vpad'; }   // content after the last clip plays over the background
+    if (T - accDur > 0.02 && bgPng) { var tb = still(bgPng, T - accDur + 0.1); fl.push('[' + tb + ':v]' + J(['format=yuv420p', 'setsar=1', 'trim=duration=' + f3(T - accDur + 0.1), 'setpts=PTS-STARTPTS', 'settb=AVTB']) + '[vtail]'); fl.push('[' + acc + '][vtail]concat=n=2:v=1:a=0[vpad]'); acc = 'vpad'; }   // a gradient or picture background goes on after the last clip
+    else if (T - accDur > 0.02) { fl.push('[' + acc + ']tpad=stop_mode=add:stop_duration=' + f3(T - accDur + 0.1) + ':color=' + (P.bg.type === 'color' ? hex(P.bg.color) : 'black') + '[vpad]'); acc = 'vpad'; }   // content after the last clip plays over the background
     // overlays: last track first, track 0 in front
     for (var ti = P.overlays.length - 1; ti >= 0; ti--) {
       if (st.hidden.overlay[ti]) continue;
@@ -196,7 +197,7 @@
   }
   VE.buildExport = build;
   VE.XFADE = { fade: 1, slideleft: 1, slideright: 1, slideup: 1, slidedown: 1, wipeleft: 1, wiperight: 1, wipeup: 1, wipedown: 1 };   // transitions ffmpeg draws exactly like the preview
-  function needsPainter(it) { return !!(it.mask && it.mask.type) || !!(it.kf && it.kf.length) || !!it.painter || !!(it.crop && it.crop.rot) || !!(it.fx && it.fx.grain > 0); }   // grain is noise drawn per frame
+  function needsPainter(it) { return (it.kind && it.start == null && !!it.rot) || !!(it.mask && it.mask.type) || !!(it.kf && it.kf.length) || !!it.painter || !!(it.crop && it.crop.rot) || !!(it.fx && it.fx.grain > 0); }   // grain is noise drawn per frame
   VE.exportWindows = function (F) {   // [{s (seconds, on the frame grid), n frames}]
     var P = VE.P, r = [], stt = VE.starts(), ov = VE.overlaps(), T = VE.total();
     function add(a, b) { if (b > a) r.push([Math.max(0, a), Math.min(T, b)]); }
@@ -275,6 +276,7 @@
     if (!window.__veNoDownload) { var a = scr.querySelector('a[download]'); try { a.click(); } catch (e) {} }
   }
 
+  VE.panels.wrap();
   // ── test API ──
   window.__ve = {
     VE: VE,

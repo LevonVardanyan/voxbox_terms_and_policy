@@ -13,7 +13,7 @@
       (o.reset ? '<button class="ve-rb" data-x="reset" aria-label="Reset" title="Reset">' + ic('restart_alt') + '</button>' : '') + '<button class="ve-done" data-x="done">Done</button></div>' + (o.hint ? '<p class="ve-hint">' + esc(o.hint) + '</p>' : '') + '<div class="ve-pb"></div>';
   }
   function open(o) {   // {title, hint, name, body(el), reset(), onClose(), back(), actions:[{icon,label,fn}], done()}
-    close(true); VE.pause(); VE.dragBegin(); cur = o; st.panelOpen = true;
+    close(true); VE.pause(); pBefore = VE.snap(); cur = o; st.panelOpen = true;
     el.innerHTML = head(o);
     o.body(el.querySelector('.ve-pb')); el.hidden = false; el.scrollTop = 0; requestAnimationFrame(function () { el.classList.add('on'); });
   }
@@ -21,10 +21,20 @@
     if (!cur) return; Object.keys(ch).forEach(function (k) { cur[k] = ch[k]; }); el.innerHTML = head(cur); cur.body(el.querySelector('.ve-pb')); el.scrollTop = 0;
   }
   function close(quiet) {
-    if (!cur) return; var o = cur; cur = null; st.panelOpen = false; if (o.onClose) o.onClose(); VE.dragEnd(o.name || o.title);
-    el.classList.remove('on'); setTimeout(function () { if (!cur) el.hidden = true; }, 250); if (!quiet) VE.bar();
+    if (!cur) return; var o = cur; cur = null; st.panelOpen = false; if (o.onClose) o.onClose();
+    if (o.dropAdd) { var u = VE.hist.undo; VE.commit(o.name || o.title, pBefore); while (u.length && u[u.length - 1].name !== 'Add text') u.pop(); var e = u.pop(); if (e) VE.P = JSON.parse(e.s); st.sel = null; } else VE.commit(o.name || o.title, pBefore);
+    pBefore = null; VE.prune(); VE.changed();
+    el.classList.remove('on'); if (VE.desk) el.hidden = true; else setTimeout(function () { if (!cur) el.hidden = true; }, 250); if (!quiet) VE.bar();
   }
+  var pBefore = null;
+  // every finished interaction inside a panel is one undo step (a slider release, a tap on an option)
+  function commit() { if (!cur || pBefore == null) return; if (VE.commit(cur.name || cur.title, pBefore)) pBefore = VE.snap(); }
+  VE.flush = commit;
+  el.addEventListener('change', commit); el.addEventListener('click', function () { setTimeout(commit, 0); });
   VE.closePanel = function () { close(); };
+  // undo / redo while a panel is open: the panel's change is recorded, the step is taken, and on desktop the panel comes back for the same item
+  P.suspend = function () { if (!cur) return null; var re = cur.re; close(); return re ? function () { if (P[re.k]) P[re.k].apply(null, re.args); } : null; };
+  P.wrap = function () { Object.keys(P).forEach(function (k) { var f = P[k]; if (typeof f !== 'function' || f.wrapped || /^(suspend|wrap|reopen|quick|slip|slipEnd|bgImageSet)$/.test(k)) return; P[k] = function () { var was = cur, r = f.apply(this, arguments); if (cur && cur !== was) cur.re = { k: k, args: [].slice.call(arguments) }; return r; }; P[k].wrapped = true; }); };
   P.reopen = function () { if (cur) { var o = cur; o.body(el.querySelector('.ve-pb')); } };
   el.addEventListener('click', function (e) { var b = e.target.closest('[data-x]'); if (!b || !cur) return; var x = b.getAttribute('data-x'); if (x === 'done') { if (cur.done) cur.done(); else close(); } else if (x === 'reset') { cur.reset(); P.reopen(); } else if (x === 'back') cur.back(); else if (/^act/.test(x)) { var a = cur.actions[+x.slice(3)]; if (a && !a.off) a.fn(b); } });
 
@@ -350,9 +360,10 @@
       if (m.type === 'rectangle') S('Corner radius', 'radius', 0, 100, 100); S('Feather', 'feather', 0, 100, 100);
       S('Rotation', 'rot', -180, 180, 1, { snap: 0, center: true, fmt: function (v) { return Math.round(v) + '°'; } });
     }
-    function toChooser() { page({ title: 'Mask', hint: 'Shows only part of the clip.', back: null, done: null, body: chooser, actions: it.mask ? [{ icon: 'tune', label: 'Mask Settings', fn: toSettings }] : [] }); }
+    function toChooser() { page({ title: 'Mask', hint: 'Shows only part of the clip. Drag it on the preview to move, pinch or scroll to resize.', back: null, done: null, body: chooser, actions: it.mask ? [{ icon: 'tune', label: 'Mask Settings', fn: toSettings }] : [] }); }
     function toSettings() { if (!it.mask) return; page({ title: 'Mask Settings', hint: '', back: toChooser, done: toChooser, body: settings, actions: [] }); }
-    open({ title: 'Mask', name: 'Mask', hint: 'Shows only part of the clip.', body: chooser, actions: it.mask ? [{ icon: 'tune', label: 'Mask Settings', fn: toSettings }] : [] });
+    st.maskEdit = true;   // the mask is moved and resized on the preview while this panel is open
+    open({ title: 'Mask', name: 'Mask', hint: 'Shows only part of the clip. Drag it on the preview to move, pinch or scroll to resize.', onClose: function () { st.maskEdit = false; VE.pv.req(); }, body: chooser, actions: it.mask ? [{ icon: 'tune', label: 'Mask Settings', fn: toSettings }] : [] });
   };
   // ── Ratio ──
   P.ratio = function () {
@@ -466,7 +477,7 @@
   var textTab = 'style', styleTab = 'text', fontCat = 'All';
   P.text = function (focus, tab) {
     var s = VE.sel(); if (!s || s.type !== 'text') return; var it = s.it; if (tab) textTab = tab;
-    open({ title: 'Text', name: 'Edit text', onClose: function () { if (!it.text.trim()) { VE.dragCancel(); var f = VE.find('text', it.id); if (f) VE.P.texts[f.track].splice(f.index, 1); var u = VE.hist.undo; if (u.length && u[u.length - 1].name === 'Add text') u.pop(); st.sel = null; VE.prune(); VE.changed(); } }, body: function (b) {
+    open({ title: 'Text', name: 'Edit text', onClose: function () { if (!it.text.trim()) { var f = VE.find('text', it.id); if (f) VE.P.texts[f.track].splice(f.index, 1); st.sel = null; if (VE.hist.undo.some(function (e) { return e.name === 'Add text'; }) && f && f.it.fresh) this.dropAdd = true; } else delete it.fresh; }, body: function (b) {
       b.innerHTML = ''; var holder = h('<div></div>');
       var ta = h('<textarea class="ve-tin wide" rows="1" placeholder="Enter text..." aria-label="Text"></textarea>'); ta.value = it.text;
       ta.addEventListener('input', function () { it.text = ta.value; ta.style.height = 'auto'; ta.style.height = Math.min(96, ta.scrollHeight) + 'px'; upd(); });

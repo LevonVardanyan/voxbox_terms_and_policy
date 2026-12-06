@@ -346,10 +346,10 @@
     if (h && !st.playing) lpT = setTimeout(longPress, 300);
   });
   function vals(o) { return Object.keys(o).map(function (k) { return o[k]; }); }
-  function longPress() {
-    if (!drag || drag.kind !== 'pending' || drag.moved) return; var h = drag.hit;
+  function longPress(force) {
+    if (!drag || drag.kind !== 'pending' || drag.moved) return; var h = drag.hit; force = force === true;
     if (h.type === 'clip') { if (VE.P.clips.length < 2) return; reo = { scroll: 0, id: h.id, x: drag.x, y: drag.y, persistent: false }; reo.scroll = Math.max(0, (desk ? HDR : 0) + 16 + h.index * (VH + 8) + VH / 2 - drag.x); drag.kind = 'tile'; st.reorder = true; VE.emit('sel'); req(); return; }
-    if (st.mode === 'default') return;   // secondary items move only inside their mode
+    if (st.mode === 'default' && !force) return;   // touch: secondary items move only inside their mode; a mouse drags them anywhere
     var f = VE.find(h.type, h.id); if (!f) return;
     VE.select(h.type, h.id); VE.dragBegin();
     drag.kind = 'move'; drag.active = true; drag.type = h.type; drag.it = f.it; drag.track = f.track; drag.track0 = f.track; drag.dy = 0; drag.grab = T(drag.x) - f.it.start; drag.pts = VE.snapPoints(f.it.id); req();
@@ -366,6 +366,7 @@
     if (drag.kind === 'ohz') { zoomTo(drag.z0 * Math.exp(dy / 180)); return; }
     if (drag.kind === 'pending') {
       if (drag.handle && Math.abs(dx) > 3 && !st.playing) { startTrim(); }
+      else if (desk && e.pointerType === 'mouse' && drag.hit && drag.hit.type !== 'clip' && !st.playing && !reo && !st.slip && Math.hypot(dx, dy) > 4) { clearTimeout(lpT); longPress(true); if (drag.kind === 'move') drag.moved = true; }
       else if (Math.hypot(dx, dy) > 8) { clearTimeout(lpT); drag.moved = true; drag.kind = Math.abs(dy) > Math.abs(dx) * 1.5 && drag.y0 > RUL + VH ? 'vscroll' : 'scroll'; if (st.playing) VE.emit('pause'); }
     }
     if (drag.kind === 'tilewait' && Math.hypot(dx, dy) > 8) { clearTimeout(lpT); drag.kind = 'stripscroll'; drag.s0 = reo.scroll; }
@@ -396,7 +397,7 @@
   cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
   cv.addEventListener('contextmenu', function (e) {   // right-click an item: the Quick Actions popup
     e.preventDefault(); var p = pt(e), h = itemAt(p.x, p.y); if (!h || reo || st.slip || st.playing || (desk && p.x < HDR)) return;
-    if (!h.sel) { VE.select(h.type, h.id); draw(); h = VE.tl.rectOf(h.type, h.id); } if (h) VE.emit('quick', h);
+    if (!h.sel) { VE.select(h.type, h.id); draw(); } if (desk) { VE.seek(T(p.x), true); draw(); } h = VE.tl.rectOf(h.type, h.id); if (h) VE.emit('quick', h);
   });
   function edgeScroll() { if (!desk || !drag) return; var x = drag.x; if (x > W - 24) setScroll(scrollX + 12); else if (x < HDR + 24) setScroll(scrollX - 12); }
 
@@ -461,6 +462,7 @@
     var sel = st.sel, j = at(x, y, ['junction']);
     if (j && !(h && h.sel) && Math.abs(x - (j.x + 24)) <= (h ? Math.min(24, h.w / 3) : 24)) { VE.emit('junction', j.index); return; }
     if (h) {
+      if (desk) { VE.emit('pause'); if (!h.sel) VE.select(h.type, h.id); VE.seek(T(x), true); return; }   // desktop: a click selects and puts the playhead there (right-click opens Quick Actions)
       if (h.sel) { if (!st.playing) VE.emit('quick', h); return; }
       VE.select(h.type, h.id); return;
     }
