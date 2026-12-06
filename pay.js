@@ -1,4 +1,4 @@
-// Buying on the website (credits and Pro through Creem; server routes/web_pay.js).
+// Buying on the website (credits and Pro through Dodo Payments; server routes/web_pay.js).
 // Loaded on the pages that can send a visitor to buy. Everything here stays hidden
 // while the server's catalog answers `payments_off`.
 //

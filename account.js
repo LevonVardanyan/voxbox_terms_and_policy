@@ -1,7 +1,7 @@
 // VoxBox account (Firebase Authentication). The Firebase scripts load only on this page.
 // Signed in, it shows the account's credits and Pro (POST /api/account/session) and, while the
 // server's catalog says buying is open, the shop (pay.js + the server's routes/web_pay.js):
-// packs and plans → POST /api/web-pay/checkout → Creem's payment page → back here with ?paid=1,
+// packs and plans → POST /api/web-pay/checkout → Dodo Payments' checkout page → back here with ?paid=1,
 // where the balance is asked again until the payment shows.
 (function () {
   var root = document.getElementById('acct'); if (!root) return;
@@ -152,12 +152,14 @@
       if (c === 'already_pro') session();
     });
   }
-  // Back from Creem's payment page (?paid=1; Creem adds checkout_id and more). The credits arrive by
-  // Creem's message to our server, usually within seconds: ask until the account shows them.
+  // Back from Dodo Payments' checkout (?paid=1; Dodo adds payment_id or subscription_id and status,
+  // docs.dodopayments.com/developer-resources/checkout-session "Handle the return"). The credits arrive by
+  // Dodo's message to our server, usually within seconds: ask until the account shows them.
   function returned() {
-    var sp = new URLSearchParams(location.search); if (!sp.has('paid') && !sp.has('checkout_id')) return null;
+    var sp = new URLSearchParams(location.search); if (!sp.has('paid') && !sp.has('payment_id') && !sp.has('subscription_id')) return null;
     var before = null; try { before = JSON.parse(sessionStorage.getItem('vb_pay_before')); } catch (e) {}
     try { history.replaceState(null, '', location.pathname + '#buy'); } catch (e) {}
+    if (/^(failed|cancelled)$/.test(sp.get('status') || '')) return { failed: true };
     return before && Date.now() - before.t < 3 * 3600000 ? before : {};
   }
   function banner(title, text, done) {
@@ -167,6 +169,7 @@
   }
   function paid(before) {
     shop.scrollIntoView();
+    if (before.failed) { try { sessionStorage.removeItem('vb_pay_before'); } catch (e) {} banner('The payment did not go through', 'Nothing was charged. You can try again with the same or another card.', true); q('[data-paid-ok]').hidden = true; return; }
     var known = before.c != null, tries = 0, uid = S.uid;
     function arrived() {
       if (!known) return null;

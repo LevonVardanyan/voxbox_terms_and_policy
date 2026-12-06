@@ -1,12 +1,12 @@
-"""Pages a payment provider's review looks for (Creem, docs.creem.io/merchant-of-record/account-reviews):
+"""Pages a payment provider's review looks for (Dodo Payments, the merchant of record for website purchases):
 /pricing/ (what is sold on the website and for how much), /refund-policy/, /acceptable-use/.
 
 WEB_PAY_LIVE is False until website buying is switched on. While False, /pricing/ says buying on the
 website is not open yet and is kept out of the menu, the sitemap and search engines, so the site makes
-no promise it cannot keep. Turn it on together with the server's CREEM_* settings.
+no promise it cannot keep. Turn it on together with the server's DODO_* settings.
 
-PACKS and PLANS repeat the server's price table (multitrack-audio-editor-server/lib/creem.js, PACKS and
-PLANS). OWNER MUST CONFIRM THESE PRICES; change them in both places, and in Creem's products."""
+PACKS and PLANS repeat the server's price table (multitrack-audio-editor-server/lib/dodo.js, PACKS and
+PLANS). OWNER MUST CONFIRM THESE PRICES; change them in both places, and in Dodo's products."""
 
 WEB_PAY_LIVE = False
 MAIL = "development@zazavoxbox.com"
@@ -43,7 +43,7 @@ def pages(head, FOOT):
         '<p>Weekly, monthly and yearly plans renew automatically at the same price until you cancel. You can cancel at any time from your account page; Pro then stays until the end of the time already paid for. '
         'Lifetime is one payment and does not renew. There is no free trial.</p>'
         '<h2>Payment</h2><p>Prices are in US dollars. Tax (such as VAT) may be added at checkout for your country. '
-        'Website payments are taken by Creem (creem.io), our reseller and the merchant of record: Creem is the seller on your receipt and its name can appear on your card statement.</p>'
+        'Website payments are taken by Dodo Payments (dodopayments.com), our reseller and the merchant of record: Dodo Payments is the seller on your receipt, collects any sales tax or VAT, and its name appears on your card statement.</p>'
         f'<p>See the <a href="/refund-policy/">Refund policy</a> and the <a href="/terms-of-use/#web-purchases">Terms of use</a>. Questions: {mail}.</p>')
     refund = (
         f'<p class="date">Last updated: {UPDATED}</p>'
@@ -55,7 +55,7 @@ def pages(head, FOOT):
         '<li>Renewal payments are not refunded for time that has already started. Cancel before the renewal date to stop the next payment: your account page has a Manage subscription button. After you cancel, Pro stays until the end of the paid time.</li></ul>'
         '<h2>Mistakes</h2><p>A payment taken twice, or for something you did not receive, is always refunded.</p>'
         f'<h2>How to ask</h2><p>Write to {mail} from the email address you paid with and include the order number from your receipt. We answer within 3 business days. '
-        'A refund goes back to the payment method you used, through Creem, the merchant of record for website purchases; the bank can take a few days to show it.</p>'
+        'A refund goes back to the payment method you used, through Dodo Payments, the merchant of record for website purchases; the bank can take a few days to show it.</p>'
         '<h2>What a refund changes</h2><p>Refunded credits are removed from your balance, and a refunded Pro plan ends at once. A payment dispute (chargeback) opened with the bank is handled the same way, and the account can no longer buy on the website.</p>'
         '<h2>Your rights</h2><p>Nothing here limits the rights the law of your country gives you as a consumer.</p>')
     aup = (

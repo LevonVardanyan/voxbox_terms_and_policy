@@ -24,7 +24,7 @@ SHOP = ('<div id="buy" class="shop" hidden>'
         '<button class="btn btn-white" data-manage hidden>Manage subscription</button>'
         '<p class="note" data-shop-note role="alert"></p>'
         '<div data-history-wrap hidden><h2 class="shop-h">Your purchases</h2><div class="rows" data-history></div></div>'
-        '<p class="small shop-legal">Prices are in US dollars; tax may be added at checkout for your country. Payment is taken by Creem, our reseller and the merchant of record for these purchases. '
+        '<p class="small shop-legal">Prices are in US dollars; tax may be added at checkout for your country. Payment is taken by Dodo Payments, our reseller and the merchant of record for these purchases. '
         '<a href="/pricing/">Pricing</a> · <a href="/terms-of-use/#web-purchases">Terms</a> · <a href="/refund-policy/">Refund policy</a> · <a href="/support/">Support</a></p>'
         '</div>')
 
