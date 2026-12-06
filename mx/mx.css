@@ -199,3 +199,6 @@
 .mx-dlg .inp.txt input { font: 500 17px Roboto, sans-serif; } .mx-prim.red { background: #D64545 !important; }
 .mx-saved { font-size: 12px; color: #ABABB3; margin-left: 4px; white-space: nowrap; flex: none; } .mx-saved.bad { color: #FFB74D; } .mx-saved:empty { display: none; }
 .mx.desk .mx-saved { margin-left: 6px; }
+/* Desktop: the "Recording 0:02" label must not widen the centred transport, or the stop button jumps away from under the pointer. */
+.mx.desk .mx-fabs { position: relative; }
+.mx.desk .mx-pill { position: absolute; left: 100%; top: 50%; transform: translateY(-50%); margin-left: 10px; white-space: nowrap; }
