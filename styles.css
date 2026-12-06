@@ -788,3 +788,10 @@ a.card { color: var(--white); display: block; } a.card:hover { background: var(-
 .home-hero .lead { max-width: 760px; }
 @media (min-width: 900px) { .tcards.three { grid-template-columns: repeat(3, minmax(0, 1fr)); } .tcards.three .tc .im { aspect-ratio: 16 / 7; } .tcards.three .tc .bd b { font-size: 19px; } .tcards.three .tc .im .ic img, .tcards.three .tc .im .ic .ms { width: 60px; height: 60px; font-size: 60px; } }
 @media (min-width: 1100px) { .tcards.five { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+
+.olinks { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+.olinks a { display: inline-flex; align-items: center; gap: 8px; height: 42px; padding: 0 16px 0 12px; border-radius: 999px; background: var(--surface); color: var(--white); font-size: 14.5px; font-weight: 500; transition: background .15s; }
+.olinks a:hover { background: var(--raised); }
+.olinks a img { width: 20px; height: 20px; } .olinks a > .ms { font-size: 20px; }
+.olinks a.all { background: var(--white); color: var(--on-white); font-weight: 600; padding: 0 12px 0 18px; }
+.tcards.three .tc .im img.shot { object-position: 0 0; }

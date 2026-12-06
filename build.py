@@ -230,27 +230,34 @@ ONLINE_PICKS = [(s,) + _all_online[s] for s in ["video-editor", "mixer", "drum-p
 # Home is the hub of the online tools; everything that describes the phone app lives on /app/.
 def _oc(slug, h1, lead, ic, pro=False):
     return ui.card(f"/online/{slug}/", h1.replace(" online", ""), lead, ui.icon_media(icon(ic)), '<span class="need"><img src="/icons/star.svg" alt="">Pro</span>' if pro else "")
-HOME_TOP = f'''
-<section class="hero home-hero">
-  <div class="wrap">
-    <h1 class="page-title">Edit video and audio right here.</h1>
-    <p class="lead">Free online tools from VoxBox. They open in your browser, with no install, and your files stay on your device.</p>
+HOME_HERO = f'''
+<section class="hero">
+  <div class="wrap hero-grid">
+    <div>
+      <h1 class="page-title">Make videos, songs and voices with AI.</h1>
+      <p class="lead">VoxBox is one app for everything you hear and see: create with AI, fix your recordings, and finish your clip in a real audio and video editor.</p>
+      <div class="hero-web"><a class="btn btn-grad" href="#online"><span class="ms">play_arrow</span>Use the tools online</a><span>{ONLINE_COUNT} tools work right here in your browser. No install.</span></div>
+      <p class="small hero-or">Or get the app for everything:</p>
+      {stores()}
+      <div class="facts">
+        <span class="fact"><span class="ms" style="font-size:18px">download</span><b>1M+</b> downloads on Google Play</span>
+        <span class="fact"><span class="ms" style="font-size:18px">devices</span>iPhone, iPad, Android</span>
+        <span class="fact"><span class="ms" style="font-size:18px">language</span><b>21</b> languages</span>
+      </div>
+    </div>
+    <div class="hero-phone rv">{phone("home", "VoxBox Home screen")}</div>
   </div>
 </section>
-<section id="online" style="padding-top:6px">
+'''
+def _shot(slug, alt):
+    return f'<img class="shot" src="/media/web/{slug}.jpg" alt="{alt}" loading="lazy" style="object-position:0 0">'
+_olinks = [(a[0], a[2], a[4]) for a in _st_early.VIDEO] + [(t[0], t[3], t[5]) for t in _on_early.TOOLS]
+HOME_ONLINE = f'''
+<section id="online" style="padding-top:20px">
   <div class="wrap">
-    <div class="group-head big">Editors</div>
-    {ui.cards([_oc(a[0], a[2], a[3], a[4]) for a in _st_early.APPS], "tiles three")}
-    <div class="group-head big" style="margin-top:34px">Video tools</div>
-    {ui.cards([_oc(a[0], a[2], a[3], a[4]) for a in _st_early.VIDEO], "tiles five")}
-    <div class="group-head big" style="margin-top:34px">Audio tools</div>
-    {ui.cards([_oc(t[0], t[3], t[4], t[5], t[1] in _on_early.PRO) for t in _on_early.TOOLS], "tiles")}
-  </div>
-</section>
-<section>
-  <div class="wrap">
-    <div class="sec-head"><h2 class="sec-title">More in the VoxBox app</h2><p class="lead">AI video, songs and voices, vocal remover, captions and more are in the app for iPhone and Android. <a href="/app/">About the app →</a></p></div>
-    <div class="pics">{"".join(pic_card(t) for t in ["aiVideo", "talkingPhoto", "aiSong", "splitParts", "captions", "textToSpeech", "aiMusic", "cleanNoise"])}</div>
+    <div class="sec-head"><h2 class="sec-title">Edit right here in your browser</h2><p class="lead">Three full editors and {ONLINE_COUNT - 3} quick tools. No install, and your files stay on your device.</p></div>
+    {ui.cards([ui.card(f"/online/{a[0]}/", a[2].replace(" online", ""), a[3], _shot(a[0], a[2]), '<span class="need web">Open</span>') for a in _st_early.APPS], "tiles three")}
+    <div class="olinks">{"".join(f'<a href="/online/{s}/">{icon(ic)}<span>{h.replace(" online", "")}</span></a>' for s, h, ic in _olinks)}<a class="all" href="/online/">All online tools<span class="ms">arrow_forward</span></a></div>
   </div>
 </section>
 '''
@@ -409,7 +416,9 @@ DOWNLOAD = f'''<section id="download">
 DEMO_SCRIPTS = f'''<script>window.CAP_WORDS = {json.dumps(CAP_WORDS)};</script>
 <script src="{ver("demo.js")}" defer></script>
 '''
-home += HOME_TOP + DOWNLOAD
+import re as _re
+_home_promo = _re.sub(r'<div class="editors">.*?</div>\n', '', PROMO[:PROMO.index('<section id="editors">')], count=1, flags=_re.S)
+home += HOME_HERO + HOME_ONLINE + _home_promo + DOWNLOAD + DEMO_SCRIPTS
 app_page = head("The VoxBox app — AI video and audio editor for iPhone and Android",
                 "VoxBox is one app to make videos, songs and voiceovers with AI, remove vocals and noise, add captions, and edit audio and video. Free for iPhone, iPad and Android.",
                 "/app/", "/app/")
