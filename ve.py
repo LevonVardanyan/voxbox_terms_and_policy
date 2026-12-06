@@ -3,7 +3,7 @@ studio.py plugs this in: body() is the page part, SCRIPTS are loaded in order af
 import sys
 
 CSS = "ve/ve.css"
-SCRIPTS = ["ve/core.js", "ve/media.js", "ve/fx.js", "ve/timeline.js", "ve/preview.js", "ve/ui.js", "ve/panels.js", "ve/audio.js", "ve/export.js", "ve/store.js"]
+SCRIPTS = ["ve/core.js", "ve/media.js", "ve/fx.js", "ve/timeline.js", "ve/preview.js", "ve/ui.js", "ve/panels.js", "ve/audio.js", "ve/stt_langs.js", "ve/ai.js", "ve/captions.js", "ve/aitools.js", "ve/export.js", "ve/store.js"]
 
 # Material Symbols the editor uses (build.py's ICON_NAMES carries them too; here they are loaded with the FILL axis,
 # because the app draws its toolbar icons filled).
@@ -17,7 +17,8 @@ ICONS = {"close", "tune", "fullscreen", "fullscreen_exit", "photo_camera", "grid
          "settings", "color_lens", "filter_center_focus", "cloud_off", "grain", "bookmarks", "shapes", "rectangle", "diamond", "pentagon", "hexagon", "star", "favorite", "chat_bubble", "horizontal_rule", "arrow_upward", "arrow_downward", "arrow_forward", "zoom_in", "zoom_out", "rotate_right", "rotate_left", "unfold_more", "unfold_less", "circle", "touch_app",
          "hearing", "equalizer", "record_voice_over", "graphic_eq", "check_circle", "play_arrow", "pause", "add_circle", "speaker", "waves", "timer", "vibration", "track_changes", "surround_sound",
          "apartment", "bathtub", "church", "meeting_room", "park", "garage", "chair", "wc", "person", "cruelty_free", "smart_toy", "child_care", "landscape", "phone_callback", "radio", "stadium", "local_bar", "face",
-         "nights_stay", "dangerous", "air", "settings_remote", "bubble_chart", "pest_control", "rocket_launch", "link", "dashboard_customize", "check", "file_download", "more_horiz", "swap_vert", "rounded_corner"}
+         "nights_stay", "dangerous", "air", "settings_remote", "bubble_chart", "pest_control", "rocket_launch", "link", "dashboard_customize", "check", "file_download", "more_horiz", "swap_vert", "rounded_corner",
+         "closed_caption", "stop_circle", "search", "noise_aware", "voice_over_off", "call_split", "keyboard_arrow_down", "volume_up", "auto_fix_high", "library_music", "mic_off", "hourglass_top", "info"}
 
 
 def _site_icons():
@@ -55,6 +56,7 @@ def body():
             '<div class="ve-top"><button class="ve-x" data-a="close" aria-label="Close"><i class="ms">close</i></button>'
             + _ci("undo", "undo", "Undo").replace('class="ve-ci"', 'class="ve-ci desk-only"') + _ci("redo", "redo", "Redo").replace('class="ve-ci"', 'class="ve-ci desk-only"')
             + '<span class="grow"></span><button class="ve-set desk-only" data-a="ratio" aria-label="Ratio"><i class="ms">aspect_ratio</i><b data-ratio>Original</b></button>'
+            '<a class="ve-cred" href="/account/" title="Your credits" aria-label="Your credits" hidden><img src="/icons/credit.svg" alt=""><b>0</b></a>'
             '<button class="ve-set" data-a="settings" aria-label="Export settings"><i class="ms">tune</i><b data-res>720P</b></button>'
             '<button class="ve-export" data-a="export">Export</button></div>'
             '<div class="ve-prev"><canvas></canvas><div class="ve-giz"><div class="ve-gbox" hidden>'

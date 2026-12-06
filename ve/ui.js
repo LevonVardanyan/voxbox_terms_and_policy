@@ -6,7 +6,7 @@
   function h(html) { var d = document.createElement('div'); d.innerHTML = html; return d.firstElementChild; }
   function ic(n) { return '<i class="ms">' + n + '</i>'; }
   VE.h = h; VE.ic = ic;
-  var STAR = '<img class="ve-star" src="/icons/star.svg" alt="Pro">';
+  var STAR = '<img class="ve-star" src="/icons/star.svg" alt="Pro">', GEM = '<img class="ve-star gem" src="/icons/credit.svg" alt="Credits">';   // gem: the tool is paid with credits
 
   // ── picker ──
   var fin = $('input[data-files]'), pickFor = null;   // null = add to the main track
@@ -99,7 +99,7 @@
     var o2 = pos - it.start, l2 = VE.idur(it); if (o2 < 0 || o2 > l2) return VE.toast('Place the playhead inside the item to split'); if (o2 < 50 || l2 - o2 < 50) return short();
     VE.act('Split', function () {
       var r = JSON.parse(JSON.stringify(it)); r.id = VE.id(); r.start = pos;
-      if (it.a == null) { r.dur = l2 - o2; it.dur = o2; } else if (it.kind === 'photo') { r.b = r.a + (l2 - o2); it.b = it.a + o2; } else { r.a = it.a + o2 * it.speed; it.b = r.a; }
+      if (it.a == null) { r.dur = l2 - o2; it.dur = o2; if (it.kws) r.ko = (it.ko || 0) + o2; } else if (it.kind === 'photo') { r.b = r.a + (l2 - o2); it.b = it.a + o2; } else { r.a = it.a + o2 * it.speed; it.b = r.a; }
       it.animOut = null; r.animIn = null; if (it.fadeIn != null) { it.fadeOut = 0; r.fadeIn = 0; it.fadeIn = Math.min(it.fadeIn, o2 / 2); r.fadeOut = Math.min(r.fadeOut, (l2 - o2) / 2); }
       VE.kfTrim(r, o2, Math.round(l2 - o2)); VE.kfTrim(it, 0, Math.round(o2)); VE.P[VE.KEY[s.type]][s.track].push(r); st.sel = { type: s.type, id: r.id };
     }); VE.emit('sel');
@@ -165,7 +165,8 @@
   };
   ops.extract = function () {   // the clip's sound becomes an item on an audio track
     var c = selClip(); if (!c || noAudio(c)) return; var i = VE.P.clips.indexOf(c), m = VE.media[c.mid];
-    VE.act('Extract audio', function () { c.detached = true; VE.place('audio', { id: VE.id(), mid: m.id, name: m.name.replace(/\.[^.]+$/, ''), start: VE.starts()[i], a: c.a, b: c.b, speed: c.speed, vol: c.vol, fadeIn: c.fadeIn, fadeOut: c.fadeOut, fic: c.fic, foc: c.foc, reversed: false }); });
+    var cs = VE.csound && VE.csound(c), xa = cs ? VE.clamp(c.a - cs.off, 0, cs.m.dur - 50) : c.a, xb = cs ? VE.clamp(c.b - cs.off, xa + 50, cs.m.dur) : c.b;   // a cleaned / isolated sound is what gets extracted
+    VE.act('Extract audio', function () { c.detached = true; VE.place('audio', { id: VE.id(), mid: cs ? cs.m.id : m.id, name: m.name.replace(/\.[^.]+$/, ''), start: VE.starts()[i], a: xa, b: xb, speed: c.speed, vol: c.vol, fadeIn: c.fadeIn, fadeOut: c.fadeOut, fic: c.fic, foc: c.foc, reversed: false }); });
     VE.toast('Audio extracted');
   };
   ops.toOverlay = function () {
@@ -181,13 +182,13 @@
   function replaceWith(m) {
     var s = sel(); if (!s || (s.type !== 'clip' && s.type !== 'overlay')) return; var it = s.it, len = VE.idur(it);
     if (m.kind === 'video' && m.dur < len * 1) return VE.toast('This video is shorter than the clip');
-    VE.act('Replace', function () { it.mid = m.id; it.kind = m.kind; it.a = 0; it.b = m.kind === 'photo' ? len : len; it.speed = 1; it.crop = { l: 0, t: 0, r: 1, b: 1 }; it.detached = false; });
+    VE.act('Replace', function () { it.mid = m.id; it.kind = m.kind; it.a = 0; it.b = m.kind === 'photo' ? len : len; it.speed = 1; it.crop = { l: 0, t: 0, r: 1, b: 1 }; it.detached = false; delete it.ai; });
   }
   ops.replace = function () { pick('replace'); };
   ops.reverse = function () {
     var s = sel(); if (!s || s.type !== 'audio') return; var it = s.it, m = VE.media[it.mid]; VE.toast('Reversing…');
     VE.reversed(m).then(function (r) { return (it.afx ? VE.afxRender(r.id, VE.afxOf(it)) : Promise.resolve('')).then(function (key) {
-      VE.act('Reverse', function () { var a = r.dur - Math.min(it.b, r.dur), b = r.dur - Math.min(it.a, r.dur); it.mid = r.id; delete it.apk; it.a = Math.max(0, a); it.b = Math.max(it.a + 50, Math.min(r.dur, b)); it.reversed = !it.reversed; if (key) VE.afxSet(it, null, key); else delete it.beats; }); VE.toast(it.reversed ? 'Reversed' : 'Back to normal'); }); }).catch(function () { VE.toast('This sound could not be reversed'); });
+      VE.act('Reverse', function () { var a = r.dur - Math.min(it.b, r.dur), b = r.dur - Math.min(it.a, r.dur); it.mid = r.id; delete it.apk; delete it.ai; it.a = Math.max(0, a); it.b = Math.max(it.a + 50, Math.min(r.dur, b)); it.reversed = !it.reversed; if (key) VE.afxSet(it, null, key); else delete it.beats; }); VE.toast(it.reversed ? 'Reversed' : 'Back to normal'); }); }).catch(function () { VE.toast('This sound could not be reversed'); });
   };
   ops.tf = function (k) {
     var s = sel(); if (!s) return; var tf = s.it.tf;
@@ -235,14 +236,17 @@
     effects: ['tune', 'Effects', function () { VE.panels.effects(); }, 1], pan: ['hearing', 'Pan', function () { VE.panels.pan(); }, 1], equalizer: ['equalizer', 'Equalizer', function () { VE.panels.equalizer(); }, 1], voicefx: ['record_voice_over', 'Voice Effects', function () { VE.panels.voice(); }, 1], beats: ['graphic_eq', 'Beats', function () { VE.panels.beats(); }],
     silence: ['graphic_eq', 'Remove Silence', function () { VE.panels.silence(); }, 1],
     link: ['link', 'Link', ops.link], linkitems: ['link', 'Link items', ops.linkItems], 'export': ['file_download', 'Export', function () { VE.exportClip(); }],
+    captions: ['closed_caption', 'Captions', function () { VE.panels.captions(); }, 0, 1],
+    denoise: ['noise_aware', 'Remove noise', function () { VE.panels.denoise(); }, 0, 1], isolate: ['voice_over_off', 'Isolate voice', function () { VE.panels.isolate(); }, 0, 1], separator: ['call_split', 'Audio separator', function () { VE.panels.separator(); }, 0, 1],
+    capedit: ['closed_caption', 'Edit Captions', function () { VE.panels.editCaptions(); }], capgaps: ['graphic_eq', 'Remove Gaps', function () { VE.capOps.gaps(); }], capdup: ['content_copy', 'Duplicate all', function () { VE.capOps.dup(); }], caprm: ['delete', 'Remove all', function () { VE.capOps.removeAll(); }],
     edit: ['edit', 'Edit', function () { VE.panels.text(); }], shapeedit: ['edit', 'Edit', function () { VE.panels.shapeEdit(); }], layers: ['stacks', 'Layers', function () { VE.panels.layers(); }]
   };
-  var CLIP = ['split', 'speed', 'volume', 'del', 'filters', 'slip', 'adjust', 'extract', 'crop', 'transform', 'animation', 'mask', 'opacity', 'background', 'fade', 'replace', 'dup', 'freeze', 'overlay', 'silence', 'export'];
-  var CLIPGROUPS = [['Cut and timing', ['split', 'speed', 'slip', 'freeze']], ['Look', ['filters', 'adjust', 'mask', 'opacity', 'background']], ['Frame and motion', ['crop', 'transform', 'animation']], ['Sound', ['volume', 'fade', 'extract', 'silence']], ['Clip', ['linkitems', 'dup', 'replace', 'overlay', 'export', 'del']]];
-  var OVER = ['split', 'volume', 'filters', 'adjust', 'del', 'crop', 'transform', 'animation', 'mask', 'opacity', 'afade', 'replace', 'dup', 'maintrack'];
-  var AUDIO = ['adel', 'split', 'volume', 'afade', 'speed', 'effects', 'pan', 'equalizer', 'reverse', 'voicefx', 'beats', 'dup'];   // the app's VideoAudioToolId order
-  var AUDIOGROUPS = [['Edit', ['link', 'adel', 'split', 'volume', 'afade', 'speed', 'dup']], ['Effects', ['effects', 'pan', 'equalizer', 'reverse', 'voicefx', 'beats']]];
-  var TEXT = ['edit', 'animation', 'split', 'dup', 'layers', 'link', 'del'];
+  var CLIP = ['split', 'speed', 'volume', 'del', 'filters', 'slip', 'adjust', 'extract', 'crop', 'transform', 'animation', 'mask', 'opacity', 'background', 'fade', 'captions', 'replace', 'dup', 'freeze', 'overlay', 'denoise', 'isolate', 'silence', 'export'];
+  var CLIPGROUPS = [['Cut and timing', ['split', 'speed', 'slip', 'freeze']], ['Look', ['filters', 'adjust', 'mask', 'opacity', 'background']], ['Frame and motion', ['crop', 'transform', 'animation']], ['Sound and captions', ['volume', 'fade', 'extract', 'captions', 'denoise', 'isolate', 'silence']], ['Clip', ['linkitems', 'dup', 'replace', 'overlay', 'export', 'del']]];
+  var OVER = ['split', 'volume', 'filters', 'adjust', 'del', 'crop', 'transform', 'animation', 'mask', 'opacity', 'afade', 'replace', 'dup', 'maintrack', 'denoise', 'isolate'];
+  var AUDIO = ['adel', 'split', 'volume', 'afade', 'speed', 'effects', 'pan', 'equalizer', 'reverse', 'voicefx', 'beats', 'dup', 'captions', 'denoise', 'isolate', 'separator'];   // the app's VideoAudioToolId order
+  var AUDIOGROUPS = [['Edit', ['link', 'adel', 'split', 'volume', 'afade', 'speed', 'dup']], ['Effects', ['effects', 'pan', 'equalizer', 'reverse', 'voicefx', 'beats']], ['AI tools', ['captions', 'denoise', 'isolate', 'separator']]];
+  var TEXT = ['edit', 'animation', 'split', 'dup', 'layers', 'link', 'del'], CAPSET = ['capedit', 'capgaps', 'capdup', 'caprm'];   // CAPSET: only on an auto-caption (nl toolbar :1543-1569)
   var SHAPE = ['link', 'layers', 'shapeedit', 'del', 'split', 'dup', 'transform', 'opacity'];
   VE.QUICK = { clip: ['split', 'dup', 'del', 'speed', 'filters'], audio: ['split', 'dup', 'adel', 'volume', 'afade'], text: ['edit', 'dup', 'del', 'animation', 'split'], overlay: ['split', 'dup', 'del', 'crop', 'filters'], shape: ['shapeedit', 'dup', 'del', 'opacity', 'transform'] };
   VE.QUICKALL = { clip: CLIP, audio: AUDIO, text: TEXT, overlay: OVER, shape: SHAPE };
@@ -251,9 +255,10 @@
     var it = s && s.it, o = { icon: T[k][0], label: T[k][1] }; if (!it) return o;
     var photo = it.kind === 'photo', vis = s.type === 'clip' || s.type === 'overlay';
     if (photo && (k === 'speed' || k === 'slip' || k === 'freeze')) o.hidden = true;
-    if (vis && (k === 'volume' || k === 'fade' || k === 'afade' || k === 'extract' || k === 'silence') && noAudio(it)) { o.disabled = true; o.toast = 'No audio attached to this clip'; if (k === 'volume') o.icon = 'volume_off'; }
+    if (vis && (k === 'volume' || k === 'fade' || k === 'afade' || k === 'extract' || k === 'silence' || k === 'captions' || k === 'denoise' || k === 'isolate') && noAudio(it)) { o.disabled = true; o.toast = 'No audio attached to this clip'; if (k === 'volume') o.icon = 'volume_off'; }
     if (k === 'extract' && it.detached) { o.label = 'Extracted'; o.active = true; o.disabled = false; o.inert = true; }
     if (k === 'reverse' && it.reversed) o.active = true;
+    if (/^cap(edit|gaps|dup|rm)$/.test(k)) { if (!(s.type === 'text' && it.cap)) o.hidden = true; else if ((k === 'capgaps' || k === 'caprm') && VE.capCount(it.cap.sid) < 2) o.hidden = true; }
     if (k === 'link') { if (it.link != null) { o.icon = 'link_off'; o.label = 'Unlink'; o.active = true; } else if (!VE.clipUnder(it.start)) { o.disabled = true; o.toast = 'Move it over a main clip to link it'; } }
     if (k === 'linkitems') { if (s.type !== 'clip') o.hidden = true; else if (linkableOver(it).length) { /* Link items */ } else if (linkedTo(it.id).length) { o.icon = 'link_off'; o.label = 'Unlink items'; o.active = true; } else o.hidden = true; }   // only when there is something to do
     return o;
@@ -263,8 +268,8 @@
 
   // ── bottom toolbar ──
   var barEl = $('.ve-bar');
-  function tbtn(o) { return '<button class="ve-tool' + (o.accent || o.active ? ' accent' : '') + (o.disabled ? ' off' : '') + '" data-k="' + o.k + '"><span>' + ic(o.icon) + (o.star ? STAR : '') + '</span><em>' + o.label + '</em></button>'; }
-  function toolBtns(keys, s, cz) { return keys.map(function (k) { var o = toolState(k, s); if (o.hidden) return ''; o.k = 't:' + k; o.star = T[k][3]; return cz ? tbtn(o).replace('class="ve-tool', 'class="ve-tool cz') : tbtn(o); }).join(''); }
+  function tbtn(o) { return '<button class="ve-tool' + (o.accent || o.active ? ' accent' : '') + (o.disabled ? ' off' : '') + '" data-k="' + o.k + '"><span>' + ic(o.icon) + (o.star ? STAR : '') + (o.gem ? GEM : '') + '</span><em>' + o.label + '</em></button>'; }
+  function toolBtns(keys, s, cz) { return keys.map(function (k) { var o = toolState(k, s); if (o.hidden) return ''; o.k = 't:' + k; o.star = T[k][3]; o.gem = T[k][4]; return cz ? tbtn(o).replace('class="ve-tool', 'class="ve-tool cz') : tbtn(o); }).join(''); }
   // ── Customize: the clip, overlay and audio rows keep the user's own order (saved on this device) ──
   var ORDER0 = { clip: CLIP, overlay: OVER, audio: AUDIO };
   function order(type) { var d = ORDER0[type], v = null; try { v = JSON.parse(localStorage.getItem('ve_tools_' + type)); } catch (e) {} if (!Array.isArray(v)) return d; v = v.filter(function (k, i) { return d.indexOf(k) >= 0 && v.indexOf(k) === i; }); return v.concat(d.filter(function (k) { return v.indexOf(k) < 0; })); }
@@ -282,8 +287,8 @@
     else if (s && s.type === 'clip') html = BACK + '<div class="ve-tools">' + ALL + toolBtns(['linkitems'], s) + toolBtns(order('clip'), s, 1) + custBtn() + '</div>';
     else if (s && s.type === 'overlay') html = BACK + '<div class="ve-tools">' + ALL + tbtn({ k: 'addoverlay', icon: 'add', label: 'Add Overlay' }) + SEP + toolBtns(['link', 'layers'], s) + toolBtns(order('overlay'), s, 1) + custBtn() + '</div>';
     else if (s && s.type === 'audio') html = BACK + '<div class="ve-tools">' + ALL + toolBtns(['link'], s) + toolBtns(order('audio'), s, 1) + custBtn() + '</div>';
-    else if (s && s.type === 'text') html = BACK + '<div class="ve-tools">' + ALL + tbtn({ k: 'addtext', icon: 'add', label: 'Add Text' }) + SEP + toolBtns(TEXT, s) + '</div>';
-    else if (m === 'audio') html = BACK + '<div class="ve-tools">' + ALL + tbtn({ k: 'a:extract', icon: 'audiotrack', label: 'Extract' }) + tbtn({ k: 'a:local', icon: 'phone_android', label: 'Local' }) + tbtn({ k: 'a:record', icon: 'mic', label: 'Record' }) + '</div>';
+    else if (s && s.type === 'text') html = BACK + '<div class="ve-tools">' + ALL + tbtn({ k: 'addtext', icon: 'add', label: 'Add Text' }) + SEP + toolBtns(TEXT, s) + (s.it.cap ? SEP + toolBtns(CAPSET, s) : '') + '</div>';
+    else if (m === 'audio') html = BACK + '<div class="ve-tools">' + ALL + tbtn({ k: 'a:extract', icon: 'audiotrack', label: 'Extract' }) + tbtn({ k: 'a:local', icon: 'phone_android', label: 'Local' }) + tbtn({ k: 'a:record', icon: 'mic', label: 'Record' }) + tbtn({ k: 'a:tts', icon: 'record_voice_over', label: 'Text to speech', gem: 1 }) + tbtn({ k: 'a:sfx', icon: 'graphic_eq', label: 'AI sound effect', gem: 1 }) + tbtn({ k: 'a:music', icon: 'music_note', label: 'AI music', gem: 1 }) + '</div>';
     else if (s && s.type === 'shape') html = BACK + '<div class="ve-tools">' + ALL + tbtn({ k: 'addshape', icon: 'add', label: 'Add Shape' }) + SEP + toolBtns(SHAPE, s) + '</div>';
     else if (m === 'text') html = BACK + '<div class="ve-tools center">' + tbtn({ k: 'addtext', icon: 'add', label: 'Add Text' }) + '</div>';
     else if (m === 'shape') html = BACK + '<div class="ve-tools center">' + tbtn({ k: 'addshape', icon: 'add', label: 'Add Shape' }) + '</div>';
@@ -306,7 +311,7 @@
   }
   $('.ve-insp').addEventListener('click', function (e) { var b = e.target.closest('[data-k]'); if (!b) return; var k = b.getAttribute('data-k'); if (k === 'more') VE.panels.quick(); else action(k); });
   function mainTools() {
-    var P = VE.P, l = [{ k: 'm:edit', icon: 'content_cut', label: 'Edit clip' }, { k: 'm:audio', icon: 'music_note', label: 'Audio' }, { k: 'm:text', icon: 'title', label: 'Text' }, { k: 'm:shape', icon: 'shapes', label: 'Shape' }, { k: 'm:ratio', icon: 'aspect_ratio', label: 'Ratio' }, { k: 'm:overlay', icon: 'layers', label: 'Overlay' }, { k: 'm:bg', icon: 'wallpaper', label: 'Background' }];
+    var P = VE.P, l = [{ k: 'm:edit', icon: 'content_cut', label: 'Edit clip' }, { k: 'm:audio', icon: 'music_note', label: 'Audio' }, { k: 'm:text', icon: 'title', label: 'Text' }, { k: 'm:captions', icon: 'closed_caption', label: 'Captions', gem: 1 }, { k: 'm:shape', icon: 'shapes', label: 'Shape' }, { k: 'm:ratio', icon: 'aspect_ratio', label: 'Ratio' }, { k: 'm:overlay', icon: 'layers', label: 'Overlay' }, { k: 'm:bg', icon: 'wallpaper', label: 'Background' }];
     if (P.texts.some(function (t) { return t.length; }) || P.overlays.some(function (t) { return t.length; }) || P.shapes.some(function (t) { return t.length; })) l.push({ k: 'm:layers', icon: 'stacks', label: 'Layers' });
     if (P.clips.length >= 2) l.push({ k: 'm:reorder', icon: 'swap_horiz', label: 'Reorder clips' });
     return l;
@@ -334,9 +339,10 @@
     if (a === 'slipdone') return VE.panels.slipEnd(true);
     if (a === 'slipcancel') return VE.panels.slipEnd(false);
     if (a === 'bg') { if (b === 'none') return ops.bgNone(); if (b === 'color') return VE.panels.bgColor(); if (b === 'image') return VE.panels.bgImage(); return VE.panels.bgBlur(); }
-    if (a === 'a') { if (b === 'local') return pick('audio', 'audio/*'); if (b === 'extract') return pick('extract', 'video/*'); return VE.panels.record(); }
+    if (a === 'a') { if (b === 'local') return pick('audio', 'audio/*'); if (b === 'extract') return pick('extract', 'video/*'); if (b === 'tts' || b === 'sfx' || b === 'music') return VE.panels.aiGen(b); return VE.panels.record(); }
     if (a === 'm') {
-      if (b === 'edit') return ops.editClip(); if (b === 'audio' || b === 'text' || b === 'overlay') return VE.setMode(b);
+      if (b === 'edit') return ops.editClip(); if (b === 'captions') { ops.editClip(); return VE.panels.captions(); }   // the clip under the playhead, then Auto Captions (_onCaptionsFromDefault)
+      if (b === 'audio' || b === 'text' || b === 'overlay') return VE.setMode(b);
       if (b === 'shape') { VE.setMode('shape'); return VE.panels.shapeAdd(); }
       if (b === 'ratio') return VE.panels.ratio(); if (b === 'bg') { st.mode = 'background'; st.sel = null; VE.emit('sel'); return; }
       if (b === 'layers') return VE.panels.layers(); if (b === 'reorder') { VE.select(null); return VE.tl.reorder(true); }
@@ -384,19 +390,19 @@
 
   // ── All tools sheet (nl_video_all_tools_sheet.dart): 4 per row, 52 px circles ──
   var sheet = $('.ve-sheetwrap');
-  function tile(o) { return '<button class="ve-tile' + (o.disabled ? ' off' : '') + (o.active ? ' accent' : '') + '" data-k="' + o.k + '"><span>' + ic(o.icon) + (o.star ? STAR : '') + '</span><em>' + o.label + '</em></button>'; }
+  function tile(o) { return '<button class="ve-tile' + (o.disabled ? ' off' : '') + (o.active ? ' accent' : '') + '" data-k="' + o.k + '"><span>' + ic(o.icon) + (o.star ? STAR : '') + (o.gem ? GEM : '') + '</span><em>' + o.label + '</em></button>'; }
   function allSheet() {
     var s = sel(), m = st.mode, groups = [];
-    function g(name, keys) { var t = keys.map(function (k) { var o = toolState(k, s); if (o.hidden) return ''; o.k = 't:' + k; o.star = T[k][3]; return tile(o); }).join(''); if (t) groups.push([name, t]); }
+    function g(name, keys) { var t = keys.map(function (k) { var o = toolState(k, s); if (o.hidden) return ''; o.k = 't:' + k; o.star = T[k][3]; o.gem = T[k][4]; return tile(o); }).join(''); if (t) groups.push([name, t]); }
     if (s && s.type === 'clip') CLIPGROUPS.forEach(function (x) { g(x[0], x[1]); });
     else if (s && s.type === 'audio') AUDIOGROUPS.forEach(function (x) { g(x[0], x[1]); });
-    else if (s && s.type === 'overlay') { g('Edit', ['link', 'split', 'dup', 'replace', 'maintrack', 'del']); g('Look', ['filters', 'adjust', 'mask', 'opacity']); g('Frame and motion', ['crop', 'transform', 'animation']); g('Sound', ['volume', 'afade']); }
-    else if (s && s.type === 'text') g('Text', TEXT);
+    else if (s && s.type === 'overlay') { g('Edit', ['link', 'split', 'dup', 'replace', 'maintrack', 'del']); g('Look', ['filters', 'adjust', 'mask', 'opacity']); g('Frame and motion', ['crop', 'transform', 'animation']); g('Sound', ['volume', 'afade', 'denoise', 'isolate']); }
+    else if (s && s.type === 'text') { g('Text', TEXT); g('Captions', CAPSET); }
     else if (s && s.type === 'shape') g('Shape', SHAPE);
-    else if (m === 'audio') groups.push(['Your files', tile({ k: 'a:local', icon: 'phone_android', label: 'Local' }) + tile({ k: 'a:extract', icon: 'audiotrack', label: 'Extract' }) + tile({ k: 'a:record', icon: 'mic', label: 'Record' })]);
+    else if (m === 'audio') groups.push(['Your files', tile({ k: 'a:local', icon: 'phone_android', label: 'Local' }) + tile({ k: 'a:extract', icon: 'audiotrack', label: 'Extract' }) + tile({ k: 'a:record', icon: 'mic', label: 'Record' })], ['AI tools', tile({ k: 'a:tts', icon: 'record_voice_over', label: 'Text to speech', gem: 1 }) + tile({ k: 'a:sfx', icon: 'graphic_eq', label: 'AI sound effect', gem: 1 }) + tile({ k: 'a:music', icon: 'music_note', label: 'AI music', gem: 1 })]);
     else {
       var mt = {}; mainTools().forEach(function (o) { mt[o.k] = tile(o); });
-      groups = [['Add', mt['m:audio'] + mt['m:text'] + mt['m:shape'] + mt['m:overlay']], ['Canvas', mt['m:ratio'] + mt['m:bg']], ['Arrange', mt['m:edit'] + (mt['m:layers'] || '') + (mt['m:reorder'] || '')]];
+      groups = [['Add', mt['m:audio'] + mt['m:text'] + mt['m:captions'] + mt['m:shape'] + mt['m:overlay']], ['Canvas', mt['m:ratio'] + mt['m:bg']], ['Arrange', mt['m:edit'] + (mt['m:layers'] || '') + (mt['m:reorder'] || '')]];
     }
     sheet.innerHTML = '<div class="ve-sheet"><i class="ve-grab"></i><b class="ve-st">All tools</b>' + groups.map(function (x) { return '<b class="ve-sg">' + x[0] + '</b><div class="ve-tiles">' + x[1] + '</div>'; }).join('') + '</div>';
     sheet.hidden = false; requestAnimationFrame(function () { sheet.classList.add('on'); });

@@ -42,8 +42,18 @@
     var w = 0; lines.forEach(function (l) { w = Math.max(w, c.measureText(l).width); });
     var lh = t.size * 1.17 * t.lineH; return { lines: lines, w: w, lh: lh, h: lh * lines.length };
   }
-  VE.drawText = function (c, W, H, t, alpha) {
-    var k = W / 700 * t.scale, L = layoutText(c, t), padH = t.bgc.on ? t.bgc.padH : 0, padV = t.bgc.on ? t.bgc.padV : 0;
+  // ── karaoke (TextOverlay.karaokeSegments): each word of an auto-caption is highlighted from the moment it is spoken until the next one starts ──
+  VE.karSegs = function (t) {   // [[word index, from, to]] in ms from the item's start; empty when the highlight is off
+    if (!t.kar || !t.kar.on || (t.kf && t.kf.length) || !String(t.text).trim()) return [];
+    var n = (t.text.match(/\S+/g) || []).length, ko = t.ko || 0, to = t.dur, s = [], out = [], i; if (!n || to <= 0) return [];
+    if (t.kws && t.kws.length === n) for (i = 0; i < n; i++) s[i] = t.kws[i] - ko; else { var tot = Math.max(1, t.dur + ko); for (i = 0; i < n; i++) s[i] = Math.round(tot * i / n) - ko; }
+    for (i = 0; i < n; i++) { var a = i ? Math.max(0, s[i]) : 0, b = i === n - 1 ? to : Math.min(to, s[i + 1]); if (b > a) out.push([i, a, b]); }
+    return out;
+  };
+  VE.karWord = function (t, local) { var s = VE.karSegs(t); for (var i = 0; i < s.length; i++) if (local >= s[i][1] && local < s[i][2]) return s[i][0]; return null; };
+  VE.drawText = function (c, W, H, t, alpha, hw) {   // hw: the index of the word to highlight (karaoke), or null
+    var k = W / 700 * t.scale, L = layoutText(c, t), padH = t.bgc.on ? t.bgc.padH : 0, padV = t.bgc.on ? t.bgc.padV : 0, hl = null;
+    if (hw != null && t.kar) { var wn = 0; L.lines.forEach(function (ln, i) { var re = /\S+/g, m; while ((m = re.exec(ln))) { if (wn === hw) hl = { i: i, s: m.index, e: m.index + m[0].length }; wn++; } }); }
     var an = alpha && alpha.masks ? alpha : REST;
     c.save(); c.translate(t.x * W, t.y * H); animApply(c, an, W, H); c.rotate(t.rot * Math.PI / 180); c.scale(k, k); c.globalAlpha = an.a * t.opacity; animMask(c, an, L.w + padH * 2, L.h + padV * 2); c.textBaseline = 'middle'; c.lineJoin = 'round';
     if (t.bgc.on && t.bgc.perLine) {   // one rounded box per line, hugging that line (text_overlay_renderer.dart): lines touch, the padding above / below only on the first / last
@@ -51,6 +61,13 @@
       L.lines.forEach(function (ln, i) { var lw = c.measureText(ln).width; if (lw <= 0) return; var lx = t.align === 'left' ? -L.w / 2 : t.align === 'right' ? L.w / 2 - lw : -lw / 2, top = -L.h / 2 + L.lh * i - (i ? 0 : padV), hh = L.lh + (i ? 0 : padV) + (i === nl - 1 ? padV : 0); c.beginPath(); if (c.roundRect) c.roundRect(lx - padH, top, lw + padH * 2, hh, t.bgc.radius); else c.rect(lx - padH, top, lw + padH * 2, hh); c.fill(); });
     } else if (t.bgc.on) { c.fillStyle = rgba(t.bgc.color, t.bgc.opacity); c.beginPath(); if (c.roundRect) c.roundRect(-L.w / 2 - padH, -L.h / 2 - padV, L.w + padH * 2, L.h + padV * 2, t.bgc.radius); else c.rect(-L.w / 2 - padH, -L.h / 2 - padV, L.w + padH * 2, L.h + padV * 2); c.fill(); }
     c.textAlign = t.align; var ax = t.align === 'left' ? -L.w / 2 : t.align === 'right' ? L.w / 2 : 0;
+    if (hl) {   // where the spoken word sits on its line
+      var hln = L.lines[hl.i], hlw = c.measureText(hln).width; hl.x = (t.align === 'left' ? ax : t.align === 'right' ? ax - hlw : ax - hlw / 2) + c.measureText(hln.slice(0, hl.s)).width; hl.w = c.measureText(hln.slice(hl.s, hl.e)).width; hl.y = -L.h / 2 + L.lh * (hl.i + 0.5);
+      if (t.kar.bg && t.kar.bgOp > 0) {   // the box behind it: from the top of a capital to the bottom of a descender, the same padding on all sides
+        var ink = c.measureText('Hg'), kp = t.kar.pad, top = hl.y - (ink.actualBoundingBoxAscent || t.size * 0.37) - kp, bot = hl.y + (ink.actualBoundingBoxDescent || t.size * 0.37) + kp;
+        c.fillStyle = rgba(t.kar.bg, t.kar.bgOp); c.beginPath(); if (c.roundRect) c.roundRect(hl.x - kp, top, hl.w + kp * 2, bot - top, t.kar.radius); else c.rect(hl.x - kp, top, hl.w + kp * 2, bot - top); c.fill();
+      }
+    }
     var fill = t.color;
     if (t.grad) { var a = t.grad.angle * Math.PI / 180, r = Math.max(L.w, L.h) / 2, gr = c.createLinearGradient(-Math.cos(a) * r, -Math.sin(a) * r, Math.cos(a) * r, Math.sin(a) * r); gr.addColorStop(0, t.grad.c1); gr.addColorStop(1, t.grad.c2); fill = gr; }
     L.lines.forEach(function (ln, i) {
@@ -58,6 +75,7 @@
       if (t.shadow.on) { var sa = t.shadow.angle * Math.PI / 180; c.shadowColor = rgba(t.shadow.color, t.shadow.opacity); c.shadowBlur = t.shadow.blur * k; c.shadowOffsetX = Math.cos(sa) * t.shadow.dist * k; c.shadowOffsetY = Math.sin(sa) * t.shadow.dist * k; }
       if (t.stroke.on) { c.strokeStyle = t.stroke.color; c.lineWidth = t.stroke.width * 2; c.strokeText(ln, ax, y); c.shadowColor = 'transparent'; }
       c.fillStyle = fill; c.fillText(ln, ax, y); c.shadowColor = 'transparent'; c.shadowBlur = 0; c.shadowOffsetX = c.shadowOffsetY = 0;
+      if (hl && hl.i === i) { c.textAlign = 'left'; c.fillStyle = t.kar.color; c.fillText(ln.slice(hl.s, hl.e), hl.x, y); c.textAlign = t.align; }
     });
     c.restore(); try { c.letterSpacing = '0px'; } catch (e) {}
     return { cx: t.x * W, cy: t.y * H, w: (L.w + padH * 2 + 8) * k, h: (L.h + padV * 2 + 4) * k, rot: t.rot };
@@ -270,7 +288,7 @@
     }
     for (ti = VE.P.texts.length - 1; ti >= 0; ti--) {
       if (st.hidden.text[ti]) continue;
-      VE.P.texts[ti].forEach(function (it) { var local = t - it.start; if (local < 0 || local >= it.dur) return; out.push({ type: 'text', id: it.id, b: VE.drawText(c, W, H, VE.kfApply(it, local), animAlpha(it, local, it.dur)) }); });
+      VE.P.texts[ti].forEach(function (it) { var local = t - it.start; if (local < 0 || local >= it.dur) return; out.push({ type: 'text', id: it.id, b: VE.drawText(c, W, H, VE.kfApply(it, local), animAlpha(it, local, it.dur), VE.karWord(it, local)) }); });
     }
     return out;
   };
@@ -288,19 +306,24 @@
   }
   function seekEl(p, s) { if (p.el.seeking) { p.want = s; return; } if (Math.abs(p.el.currentTime - s) > 0.015) { p.landed = null; try { p.el.currentTime = s; } catch (e) {} } }
   function setGain(p, v) { if (p.gain) { p.gain.gain.value = v; p.el.muted = false; } else { p.el.volume = Math.min(1, v); p.el.muted = v === 0; } }
+  function sndOf(cs, it, local, pitch, g) { var s = (it.a + local * it.speed - cs.off) / 1000, inside = s >= 0 && s < cs.m.dur / 1000; return { key: 'x' + it.id, m: cs.m, video: false, s: Math.max(0, s), rate: it.speed, pitch: pitch, gain: inside ? g : 0, of: it.id }; }
   function wanted(t) {
     var list = [], P = VE.P, M = mainAt(t), stt = null;
     M.forEach(function (e) {
       var c = e.c, m = VE.media[c.mid]; if (!m || m.kind !== 'video') return;
       var on = m.hasAudio && !c.detached && !P.mainMuted;
-      list.push({ key: 'm' + (e.i % 2), m: m, video: true, s: (c.a + e.local * c.speed) / 1000, rate: c.speed, pitch: c.pitch, gain: on ? c.vol / 100 * VE.fadeGain(c, e.local, e.len) : 0 });
+      var g = on ? c.vol / 100 * VE.fadeGain(c, e.local, e.len) : 0, cs = on && VE.csound ? VE.csound(c) : null;   // cs: the clip's cleaned / isolated sound (aitools.js) plays in place of its own
+      list.push({ key: 'm' + (e.i % 2), m: m, video: true, s: (c.a + e.local * c.speed) / 1000, rate: c.speed, pitch: c.pitch, gain: cs ? 0 : g });
+      if (cs) list.push(sndOf(cs, c, e.local, c.pitch, g));
     });
     if (M.length === 1 && M[0].i + 1 < P.clips.length) {   // get the next clip ready on the other player
       var n = P.clips[M[0].i + 1], nm = VE.media[n.mid]; if (nm && nm.kind === 'video' && M[0].len - M[0].local < 1500 * Math.max(1, M[0].c.speed)) list.push({ key: 'm' + ((M[0].i + 1) % 2), m: nm, video: true, s: n.a / 1000, rate: n.speed, gain: 0, hold: true });
     }
     eachItem('overlays', t, function (it, ti, local, len) {
       var m = VE.media[it.mid]; if (!m || m.kind !== 'video') return;
-      list.push({ key: 'o' + it.id, m: m, video: true, s: (it.a + local * it.speed) / 1000, rate: it.speed, pitch: true, gain: m.hasAudio && !it.detached && !st.hidden.overlay[ti] ? it.vol / 100 * VE.fadeGain(it, local, len) : 0 });
+      var g = m.hasAudio && !it.detached && !st.hidden.overlay[ti] ? it.vol / 100 * VE.fadeGain(it, local, len) : 0, cs = g && VE.csound ? VE.csound(it) : null;
+      list.push({ key: 'o' + it.id, m: m, video: true, s: (it.a + local * it.speed) / 1000, rate: it.speed, pitch: true, gain: cs ? 0 : g });
+      if (cs) list.push(sndOf(cs, it, local, true, g));
     });
     eachItem('audio', t, function (it, ti, local, len) {
       var m = VE.amedia(it); if (!m) return;   // the item's processed sound when it has effects
@@ -324,7 +347,7 @@
   }
   VE.on('change', function () {   // drop the players of deleted items
     Object.keys(players).forEach(function (k) {
-      if (k[0] === 'm') return; var f = VE.find(k[0] === 'o' ? 'overlay' : 'audio', +k.slice(1));
+      if (k[0] === 'm') return; var f = k[0] === 'x' ? (VE.find('clip', +k.slice(1)) || VE.find('overlay', +k.slice(1))) : VE.find(k[0] === 'o' ? 'overlay' : 'audio', +k.slice(1)); if (f && k[0] === 'x' && !(VE.csound && VE.csound(f.it))) f = null;
       if (!f) { players[k].el.pause(); players[k].el.removeAttribute('src'); delete players[k]; }
     });
     fit(); req();

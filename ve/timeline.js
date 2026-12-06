@@ -538,7 +538,7 @@
         st.peek = it.start + VE.idur(it) - 1;
       } else {
         var ns = VE.clamp(t, 0, endOld - minD);
-        if (isText) { it.dur = endOld - ns; it.start = ns; }
+        if (isText) { if (it.kws) it.ko = (it.ko || 0) + (ns - it.start); it.dur = endOld - ns; it.start = ns; }   // the word times of a caption stay where they were spoken
         else if (it.kind === 'photo') { it.b = it.a + (endOld - ns); it.start = ns; }
         else { var na = it.a + (ns - it.start) * sp; if (na < 0) { ns -= na / sp; na = 0; d.limit = true; } it.a = na; it.start = ns; }
         st.peek = it.start + 1;

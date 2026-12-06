@@ -65,7 +65,13 @@
     }
     // the sound of a clip is read through an input of its own: with picture and sound taken from one input, FFmpeg can stop for good
     // when the pictures wait in a concat while the mixer waits for the sound (seen with several cuts of one file)
-    function soundIn(it) { return '[' + input(['-ss', f3(it.a / 1000), '-t', f3((it.b - it.a) / 1000 + 0.1), '-vn', '-i', names[VE.media[it.mid].id]]) + ':a]'; }
+    function soundIn(it) {
+      var cs = VE.csound && VE.csound(it); if (!cs) return '[' + input(['-ss', f3(it.a / 1000), '-t', f3((it.b - it.a) / 1000 + 0.1), '-vn', '-i', names[VE.media[it.mid].id]]) + ':a]';
+      // the cleaned / isolated sound of the clip (aitools.js): its own file, which starts cs.off ms into the clip's source
+      var s = (it.a - cs.off) / 1000, lead = Math.max(0, -s), i = input(['-ss', f3(Math.max(0, s)), '-t', f3(Math.max(0.05, (it.b - it.a) / 1000 + 0.1 - lead)), '-vn', '-i', names[cs.m.id]]);
+      if (lead < 0.0005) return '[' + i + ':a]'; var l = 'sx' + (seq++); fl.push('[' + i + ':a]adelay=' + Math.round(lead * 1000) + ':all=1[' + l + ']'); return '[' + l + ']';
+    }
+    function sndId(it, m) { var cs = VE.csound && VE.csound(it); return cs ? cs.m.id : m.id; }
     function still(name, dur) { return input(['-loop', '1', '-framerate', String(F), '-t', f3(dur + 0.5), '-i', name]); }
     function J(c) { return c.length ? c.join(',') : 'null'; }
     // picture of one clip/overlay at its placed size: stream = src + chain
@@ -131,7 +137,7 @@
         else { fl.push('[' + acc + '][' + seg + ']concat=n=2:v=1:a=0[' + x + ']'); accDur += dur; }
         acc = x;
       }
-      if (m.kind === 'video' && hasAudio[m.id] && !c.detached && !P.mainMuted && c.vol > 0) sound(soundIn(c), c, dur, stt[k] / 1000, c.pitch);
+      if (m.kind === 'video' && hasAudio[m.id] && hasAudio[sndId(c, m)] && !c.detached && !P.mainMuted && c.vol > 0) sound(soundIn(c), c, dur, stt[k] / 1000, c.pitch);
     });
     if (T - accDur > 0.02 && bgPng) { var tb = still(bgPng, T - accDur + 0.1); fl.push('[' + tb + ':v]' + J(['format=yuv420p', 'setsar=1', 'trim=duration=' + f3(T - accDur + 0.1), 'setpts=PTS-STARTPTS', 'settb=AVTB']) + '[vtail]'); fl.push('[' + acc + '][vtail]concat=n=2:v=1:a=0[vpad]'); acc = 'vpad'; }   // a gradient or picture background goes on after the last clip
     else if (T - accDur > 0.02) { fl.push('[' + acc + ']tpad=stop_mode=add:stop_duration=' + f3(T - accDur + 0.1) + ':color=' + (P.bg.type === 'color' ? hex(P.bg.color) : 'black') + '[vpad]'); acc = 'vpad'; }   // content after the last clip plays over the background
@@ -145,7 +151,7 @@
         ch.push('trim=duration=' + f3(dur), 'setpts=PTS-STARTPTS+' + f3(s) + '/TB');
         fl.push(V.src + J(ch) + '[' + lab + ']');
         fl.push('[' + acc + '][' + lab + "]overlay=" + Math.round(B.cx - w / 2) + ':' + Math.round(B.cy - hh / 2) + ":eof_action=pass:enable='between(t," + f3(s) + ',' + f3(s + dur) + ")'[" + lab + 'm]'); acc = lab + 'm';
-        if (m.kind === 'video' && hasAudio[m.id] && !o.detached && o.vol > 0) sound(soundIn(o), o, dur, s, true);
+        if (m.kind === 'video' && hasAudio[m.id] && hasAudio[sndId(o, m)] && !o.detached && o.vol > 0) sound(soundIn(o), o, dur, s, true);
       });
     }
     // shapes: one transparent picture per shape (between overlays and text)
@@ -162,7 +168,14 @@
     for (ti = P.texts.length - 1; ti >= 0; ti--) {
       if (st.hidden.text[ti]) continue;
       P.texts[ti].forEach(function (t) {
-        if (t.start >= T * 1000 || !t.text.trim()) return; var tc = document.createElement('canvas'); tc.width = W; tc.height = H; VE.drawText(tc.getContext('2d'), W, H, t, 1);
+        if (t.start >= T * 1000 || !t.text.trim()) return;
+        var ks = VE.karSegs(t); if (ks.length) { ks.forEach(function (g) {   // a karaoke caption: one picture per word, each shown while that word is spoken (as the app exports it)
+          var s = (t.start + g[1]) / 1000, dur = (g[2] - g[1]) / 1000; if (s >= T || dur <= 0) return; var kc = document.createElement('canvas'); kc.width = W; kc.height = H; VE.drawText(kc.getContext('2d'), W, H, t, 1, g[0]);
+          var n = 't' + (seq++) + '.png'; files.push([n, kc]); var i = still(n, dur), lab = 'o' + (seq++);
+          fl.push('[' + i + ':v]' + ['format=rgba', 'trim=duration=' + f3(dur), 'setpts=PTS-STARTPTS+' + f3(s) + '/TB'].join(',') + '[' + lab + ']');
+          fl.push('[' + acc + '][' + lab + "]overlay=0:0:eof_action=pass:enable='between(t," + f3(s) + ',' + f3(s + dur) + ")'[" + lab + 'm]'); acc = lab + 'm';
+        }); return; }
+        var tc = document.createElement('canvas'); tc.width = W; tc.height = H; VE.drawText(tc.getContext('2d'), W, H, t, 1);
         var n = 't' + (seq++) + '.png', dur = t.dur / 1000, s = t.start / 1000; files.push([n, tc]); var i = still(n, dur), lab = 'o' + (seq++);
         fl.push('[' + i + ':v]' + ['format=rgba'].concat(fades(t, dur)).concat(['trim=duration=' + f3(dur), 'setpts=PTS-STARTPTS+' + f3(s) + '/TB']).join(',') + '[' + lab + ']');
         fl.push('[' + acc + '][' + lab + "]overlay=0:0:eof_action=pass:enable='between(t," + f3(s) + ',' + f3(s + dur) + ")'[" + lab + 'm]'); acc = lab + 'm';
@@ -249,7 +262,7 @@
     };
     window.VBV.hooks.msg = function (t) { if (running === job) stt.textContent = t; }; window.VBV.hooks.prog = function () {};
     var medias = {}, P = VE.P;
-    P.clips.concat([].concat.apply([], P.overlays)).forEach(function (it) { var m = VE.media[it.mid]; if (m) medias[m.id] = m; }); [].concat.apply([], P.audio).forEach(function (it) { var m = VE.amedia(it); if (m) medias[m.id] = m; });   // (the background photo is drawn into bg.png, it is not an input)
+    P.clips.concat([].concat.apply([], P.overlays)).forEach(function (it) { var m = VE.media[it.mid], cs = VE.csound && VE.csound(it); if (m) medias[m.id] = m; if (cs) medias[cs.m.id] = cs.m; }); [].concat.apply([], P.audio).forEach(function (it) { var m = VE.amedia(it); if (m) medias[m.id] = m; });   // (the background photo is drawn into bg.png, it is not an input)
     var fontsReady = Promise.all([].concat.apply([], P.texts).map(function (t) { return VE.loadFont(t.font); }));
     window.VBV.engine().then(function (x) { ff = x; if (ff.loaded) { dead = false; return ff; } return reload(ff); }).then(function () {
       if (job.cancelled) throw new Error('cancelled'); ff.on('log', onLog); prog(1, 'Mixing audio...');

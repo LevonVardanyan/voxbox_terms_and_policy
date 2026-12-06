@@ -550,7 +550,7 @@
   function tplCanvas(tp) {   // the tile: the sample text drawn with the look, fitted to the tile
     var S = 192, c = document.createElement('canvas'); c.width = c.height = S;
     c.paint = function () {
-      var g = c.getContext('2d'), t = Object.assign(VE.newText(0), jc(tp.style), { text: tp.sample || 'Aa', x: 0.5, y: 0.5, scale: 1, rot: 0, opacity: 1, animIn: null, animOut: null });
+      var n0 = VE.P.nid, g = c.getContext('2d'), t = Object.assign(VE.newText(0), jc(tp.style), { text: tp.sample || 'Aa', x: 0.5, y: 0.5, scale: 1, rot: 0, opacity: 1, animIn: null, animOut: null }); VE.P.nid = n0;   // a tile is not an item: the project's id counter stays as it was
       var m = document.createElement('canvas'); m.width = m.height = 4; var b = VE.drawText(m.getContext('2d'), 700, 700, t, 1); t.scale = Math.min(700 * 0.88 / b.w, 700 * 0.62 / b.h, 4);
       g.clearRect(0, 0, S, S); VE.drawText(g, S, S, t, 1);
     };
@@ -564,8 +564,22 @@
       ta.addEventListener('input', function () { it.text = ta.value; ta.style.height = 'auto'; ta.style.height = Math.min(96, ta.scrollHeight) + 'px'; upd(); });
       function style() {
         holder.innerHTML = '';
-        holder.appendChild(seg([['text', 'Text', 'text_fields'], ['stroke', 'Stroke', 'border_color'], ['shadow', 'Shadow', 'filter_none'], ['bg', 'Background', 'format_color_fill']], styleTab, function (v) { styleTab = v; style(); }, 'tabs'));
+        if (styleTab === 'hl' && !it.cap) styleTab = 'text';   // Highlight exists only for auto-captions
+        holder.appendChild(seg([['text', 'Text', 'text_fields'], ['stroke', 'Stroke', 'border_color'], ['shadow', 'Shadow', 'filter_none'], ['bg', 'Background', 'format_color_fill']].concat(it.cap ? [['hl', 'Highlight', 'closed_caption']] : []), styleTab, function (v) { styleTab = v; style(); }, 'tabs'));
         var A = function (e) { holder.appendChild(e); };
+        if (styleTab === 'hl') {   // _buildHighlightSubTab: the spoken word in its own colour, with an optional box behind it
+          var Kr = it.kar = it.kar || { on: false, color: '#FFE600', bg: null, bgOp: 1, radius: 6, pad: 5 };
+          A(sw('Highlight spoken word', Kr.on, function (v) { Kr.on = v; upd(); style(); }));
+          if (Kr.on) {
+            A(label('Word color')); A(colors(Kr.color, function (c) { Kr.color = c; upd(); }));
+            A(label('Word background')); A(colorsNone(Kr.bg, function (c) { Kr.bg = c; upd(); style(); }));
+            if (Kr.bg) {
+              A(slider({ label: 'Opacity', min: 0, max: 100, val: Math.round(Kr.bgOp * 100), fmt: function (v) { return v + '%'; }, on: function (v) { Kr.bgOp = v / 100; upd(); } }));
+              A(slider({ label: 'Radius', min: 0, max: 20, val: Kr.radius, on: function (v) { Kr.radius = v; upd(); } })); A(slider({ label: 'Padding', min: 0, max: 20, val: Kr.pad, on: function (v) { Kr.pad = v; upd(); } }));
+            }
+          }
+          return;
+        }
         if (styleTab === 'text') {
           var sub = h('<div></div>');
           var fill = function () {
@@ -787,5 +801,6 @@
       b.appendChild(grid);
     } });
   };
-  VE.pk = { open: open, page: page, close: close, slider: slider, seg: seg, sw: sw, row: row, label: label, tile: tile, colors: colors, upd: upd, panels: P };
+  VE.pk = { open: open, page: page, close: close, slider: slider, seg: seg, sw: sw, row: row, label: label, tile: tile, colors: colors, colorsNone: colorsNone, upd: upd, panels: P, tplCanvas: tplCanvas,
+    tpls: function () { return tplCustom().filter(function (t) { return t.incStyle; }).concat(TPL.map(tplBuiltin)); } };   // tpls: the looks Auto Captions offers (the user's own that carry a style, then the built-in ones)
 })();

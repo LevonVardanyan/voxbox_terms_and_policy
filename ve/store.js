@@ -29,8 +29,9 @@
   // ── what a project uses ──
   function usedMedia() {   // media id -> 1 for everything the model points at (and the processed sounds of audio items)
     var P = VE.P, u = {};
-    P.clips.forEach(function (c) { u[c.mid] = 1; }); P.overlays.forEach(function (t) { t.forEach(function (o) { u[o.mid] = 1; }); });
-    P.audio.forEach(function (t) { t.forEach(function (a) { u[a.mid] = 1; if (a.apk && VE.aproc && VE.aproc[a.apk]) u[VE.aproc[a.apk]] = 1; }); });
+    function ai(it) { if (VE.aiMedia) VE.aiMedia(it).forEach(function (id) { u[id] = 1; }); }   // the sounds the AI tools made for it (kept, so switching back costs nothing)
+    P.clips.forEach(function (c) { u[c.mid] = 1; ai(c); }); P.overlays.forEach(function (t) { t.forEach(function (o) { u[o.mid] = 1; ai(o); }); });
+    P.audio.forEach(function (t) { t.forEach(function (a) { u[a.mid] = 1; ai(a); if (a.apk && VE.aproc && VE.aproc[a.apk]) u[VE.aproc[a.apk]] = 1; }); });
     if (P.bg.img && P.bg.img.mid) u[P.bg.img.mid] = 1;
     return Object.keys(u).map(Number).filter(function (id) { return VE.media[id]; });
   }
@@ -100,7 +101,7 @@
           var x = byPk[rec.mm[old]]; if (!x) return null;
           return VE.addMedia(new File([x.blob], x.name, { type: x.type || x.blob.type }), x.kind).then(function (m) { m.pk = rec.mm[old]; m.pid = id; m.stored = true; if (x.isRev) m.isRev = true; map[old] = m.id; }, function () {});
         })).then(function () {
-          var P = JSON.parse(rec.P), lost = 0, ok = function (it) { if (map[it.mid]) { it.mid = map[it.mid]; return true; } lost++; return false; };
+          var P = JSON.parse(rec.P), lost = 0, ok = function (it) { if (map[it.mid]) { it.mid = map[it.mid]; if (it.ai && VE.aiRemap) VE.aiRemap(it, map); return true; } lost++; return false; };
           var pkToNew = {}; Object.keys(rec.mm).forEach(function (old) { if (map[old]) pkToNew[rec.mm[old]] = map[old]; });
           P.clips = P.clips.filter(ok); P.overlays = P.overlays.map(function (t) { return t.filter(ok); });
           P.audio = P.audio.map(function (t) { return t.filter(function (a) {
