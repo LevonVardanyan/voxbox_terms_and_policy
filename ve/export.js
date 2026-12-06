@@ -175,7 +175,7 @@
     P.audio.forEach(function (tr, ti) {
       if (st.amuted[ti]) return;
       tr.forEach(function (it) {
-        if (it.start >= T * 1000 || it.vol <= 0) return; var m = VE.media[it.mid]; if (!hasAudio[m.id]) return;
+        if (it.start >= T * 1000 || it.vol <= 0) return; var m = VE.amedia(it); if (!hasAudio[m.id]) return;
         var i = input(['-ss', f3(it.a / 1000), '-t', f3((it.b - it.a) / 1000), '-i', names[m.id]]); sound('[' + i + ':a]', it, Math.min(VE.idur(it) / 1000, T - it.start / 1000), it.start / 1000, false);
       });
     });
@@ -243,9 +243,9 @@
     };
     window.VBV.hooks.msg = function (t) { if (running === job) stt.textContent = t; }; window.VBV.hooks.prog = function () {};
     var medias = {}, P = VE.P;
-    P.clips.concat([].concat.apply([], P.overlays), [].concat.apply([], P.audio)).forEach(function (it) { var m = VE.media[it.mid]; if (m) medias[m.id] = m; });   // (the background photo is drawn into bg.png, it is not an input)
+    P.clips.concat([].concat.apply([], P.overlays)).forEach(function (it) { var m = VE.media[it.mid]; if (m) medias[m.id] = m; }); [].concat.apply([], P.audio).forEach(function (it) { var m = VE.amedia(it); if (m) medias[m.id] = m; });   // (the background photo is drawn into bg.png, it is not an input)
     var fontsReady = Promise.all([].concat.apply([], P.texts).map(function (t) { return VE.loadFont(t.font); }));
-    window.VBV.engine().then(function (x) { ff = x; return dead ? reload(ff) : ff; }).then(function () {
+    window.VBV.engine().then(function (x) { ff = x; if (ff.loaded) { dead = false; return ff; } return reload(ff); }).then(function () {
       if (job.cancelled) throw new Error('cancelled'); ff.on('log', onLog); prog(1, 'Mixing audio...');
       return Object.keys(medias).reduce(function (p, id) {
         var m = medias[id], n = 'm' + id + '.' + ext(m.name, m.kind === 'photo' ? 'jpg' : m.kind === 'audio' ? 'm4a' : 'mp4'); names[id] = n;

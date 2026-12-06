@@ -166,7 +166,8 @@
   ops.replace = function () { pick('replace'); };
   ops.reverse = function () {
     var s = sel(); if (!s || s.type !== 'audio') return; var it = s.it, m = VE.media[it.mid]; VE.toast('Reversing…');
-    VE.reversed(m).then(function (r) { VE.act('Reverse', function () { var a = r.dur - it.b, b = r.dur - it.a; it.mid = r.id; it.a = Math.max(0, a); it.b = Math.min(r.dur, b); it.reversed = !it.reversed; }); VE.toast(it.reversed ? 'Reversed' : 'Back to normal'); }, function () { VE.toast('This sound could not be reversed'); });
+    VE.reversed(m).then(function (r) { return (it.afx ? VE.afxRender(r.id, VE.afxOf(it)) : Promise.resolve('')).then(function (key) {
+      VE.act('Reverse', function () { var a = r.dur - Math.min(it.b, r.dur), b = r.dur - Math.min(it.a, r.dur); it.mid = r.id; delete it.apk; it.a = Math.max(0, a); it.b = Math.max(it.a + 50, Math.min(r.dur, b)); it.reversed = !it.reversed; if (key) VE.afxSet(it, null, key); else delete it.beats; }); VE.toast(it.reversed ? 'Reversed' : 'Back to normal'); }); }).catch(function () { VE.toast('This sound could not be reversed'); });
   };
   ops.tf = function (k) {
     var s = sel(); if (!s) return; var tf = s.it.tf;
@@ -195,6 +196,7 @@
     if (P.bg.type === 'image' && P.bg.img) out.push('Background image');
     if ([].concat.apply([], P.texts).some(function (t) { return t.animIn || t.animOut; })) out.push('Text animation');
     if ([].concat.apply([], P.audio).some(function (a) { return a.reversed; })) out.push('Reverse audio');
+    [].concat.apply([], P.audio).forEach(function (a) { VE.afxPro(a).forEach(function (n) { if (out.indexOf(n) < 0) out.push(n); }); });
     return out;
   };
 
@@ -206,13 +208,14 @@
     mask: ['vignette', 'Mask', function () { VE.panels.mask(); }], opacity: ['opacity', 'Opacity', function () { VE.panels.opacity(); }], background: ['wallpaper', 'Background', function () { st.mode = 'background'; bar(); VE.tl.draw(); }], fade: ['gradient', 'Fade', function () { VE.panels.fade(); }],
     replace: ['find_replace', 'Replace', ops.replace], dup: ['content_copy', 'Duplicate', ops.dup], freeze: ['ac_unit', 'Freeze', ops.freeze], overlay: ['shuffle', 'Overlay', ops.toOverlay], maintrack: ['shuffle', 'Maintrack', ops.toMain],
     afade: ['blur_linear', 'Fade', function () { VE.panels.fade(); }], reverse: ['swap_horiz', 'Reverse', ops.reverse, 1], adel: ['delete', 'Delete', ops.del],
+    effects: ['tune', 'Effects', function () { VE.panels.effects(); }, 1], pan: ['hearing', 'Pan', function () { VE.panels.pan(); }, 1], equalizer: ['equalizer', 'Equalizer', function () { VE.panels.equalizer(); }, 1], voicefx: ['record_voice_over', 'Voice Effects', function () { VE.panels.voice(); }, 1], beats: ['graphic_eq', 'Beats', function () { VE.panels.beats(); }],
     edit: ['edit', 'Edit', function () { VE.panels.text(); }], shapeedit: ['edit', 'Edit', function () { VE.panels.shapeEdit(); }], layers: ['stacks', 'Layers', function () { VE.panels.layers(); }]
   };
   var CLIP = ['split', 'speed', 'volume', 'del', 'filters', 'slip', 'adjust', 'extract', 'crop', 'transform', 'animation', 'mask', 'opacity', 'background', 'fade', 'replace', 'dup', 'freeze', 'overlay'];
   var CLIPGROUPS = [['Cut and timing', ['split', 'speed', 'slip', 'freeze']], ['Look', ['filters', 'adjust', 'mask', 'opacity', 'background']], ['Frame and motion', ['crop', 'transform', 'animation']], ['Sound', ['volume', 'fade', 'extract']], ['Clip', ['dup', 'replace', 'overlay', 'del']]];
   var OVER = ['split', 'volume', 'filters', 'adjust', 'del', 'crop', 'transform', 'animation', 'mask', 'opacity', 'afade', 'replace', 'dup', 'maintrack'];
-  var AUDIO = ['adel', 'split', 'volume', 'afade', 'speed', 'reverse', 'dup'];
-  var AUDIOGROUPS = [['Edit', ['adel', 'split', 'volume', 'afade', 'speed', 'dup']], ['Effects', ['reverse']]];
+  var AUDIO = ['adel', 'split', 'volume', 'afade', 'speed', 'effects', 'pan', 'equalizer', 'reverse', 'voicefx', 'beats', 'dup'];   // the app's VideoAudioToolId order
+  var AUDIOGROUPS = [['Edit', ['adel', 'split', 'volume', 'afade', 'speed', 'dup']], ['Effects', ['effects', 'pan', 'equalizer', 'reverse', 'voicefx', 'beats']]];
   var TEXT = ['edit', 'animation', 'split', 'dup', 'layers', 'del'];
   var SHAPE = ['layers', 'shapeedit', 'del', 'split', 'dup', 'transform', 'opacity'];
   VE.QUICK = { clip: ['split', 'dup', 'del', 'speed', 'filters'], audio: ['split', 'dup', 'adel', 'volume', 'afade'], text: ['edit', 'dup', 'del', 'animation', 'split'], overlay: ['split', 'dup', 'del', 'crop', 'filters'], shape: ['shapeedit', 'dup', 'del', 'opacity', 'transform'] };

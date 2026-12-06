@@ -310,12 +310,15 @@
   }
   cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
   cv.addEventListener('wheel', function (e) {
-    e.preventDefault(); stopMotion();
-    var q = G(), canY = q.contentH > H;
-    if (e.ctrlKey || e.metaKey) { MX.zoomTo(S.zoom * Math.exp(-e.deltaY / 180), q.desk ? Math.max(0, pt(e).x - q.off) : null); return; }
-    userScroll();
-    if (e.shiftKey || !canY) S.scrollX += e.deltaX + e.deltaY; else { S.scrollX += e.deltaX; S.scrollY += e.deltaY; }
-    clampScroll(); MX.changed('scroll');
+    var q = G(), maxY = Math.max(0, q.contentH - H);
+    if (e.ctrlKey || e.metaKey) { e.preventDefault(); stopMotion(); MX.zoomTo(S.zoom * Math.exp(-e.deltaY / 180), q.desk ? Math.max(0, pt(e).x - q.off) : null); return; }
+    // Trackpad and wheel, as in other editors: a sideways swipe (or Shift+wheel) moves along the timeline;
+    // an up/down swipe scrolls the tracks when there are more than fit, and otherwise scrolls the page.
+    var dx = e.shiftKey ? e.deltaX + e.deltaY : e.deltaX, dy = e.shiftKey ? 0 : e.deltaY, side = Math.abs(dx) > Math.abs(dy);
+    if (side) { e.preventDefault(); stopMotion(); userScroll(); S.scrollX += dx; clampScroll(); MX.changed('scroll'); return; }
+    var ny = Math.max(0, Math.min(maxY, S.scrollY + dy));
+    if (ny === S.scrollY) return;                       // nothing to scroll here: let the page move
+    e.preventDefault(); stopMotion(); userScroll(); S.scrollY = ny; clampScroll(); MX.changed('scroll');
   }, { passive: false });
   cv.addEventListener('contextmenu', function (e) {   // desktop: right-click selects the clip and opens the quick actions at the pointer
     e.preventDefault(); var q = G(); if (!q.desk || S.playing || S.recording || S.floating) return; var p = pt(e), hits = clipsAt(p, q), c = hits[hits.length - 1]; if (!c || MX.find(c.id).t.lock) return;

@@ -103,7 +103,13 @@
   var TYPE_NAME = { file: 'Audio file', record: 'Recording', merge: 'Merged', videoExtract: 'Sound of a video', beat: 'Beat', audioSeparator: 'Separated part', aiGen: 'AI sound', soundsLibrary: 'Sound' };
   function renderIdle() {
     if (sheet || !root.classList.contains('desk')) return; var cs = MX.selClips(), c = cs[0];
-    if (!c) { sheetEl.innerHTML = '<div class="mx-idle">' + mi('tune') + '<b>Select a clip, then pick a tool</b><span>Click a clip on the timeline. Its tools open here.</span></div>'; return; }
+    if (!c) {
+      var any = S.tracks.some(function (t) { return (t.samples || t.clips || []).length; });
+      sheetEl.innerHTML = any
+        ? '<div class="mx-idle">' + mi('tune') + '<b>Select a clip, then pick a tool</b><span>Click a clip on the timeline. Its tools open here.</span></div>'
+        : '<div class="mx-idle">' + mi('library_music') + '<b>Start your mix</b><span>Click + Audio to add a song or a sound, or the microphone to record your voice.</span></div>';
+      return;
+    }
     var col = (MX.TYPE[c.type] || MX.TYPE.file)[2];
     sheetEl.innerHTML = '<div class="sh"><h3>' + (cs.length > 1 ? cs.length + ' clips selected' : 'Clip') + '</h3></div><div class="sb">' + (cs.length > 1 ? '' : '<div class="mx-card"><div class="mx-row"><i class="mx-dot" style="background:' + col + '"></i><div class="t"><b>' + esc(c.name) + '</b><span>' + (c.failed ? 'Could not load' : MX.fmtDur(MX.dur(c)) + ' · ' + (TYPE_NAME[c.type] || 'Audio')) + '</span></div></div></div>') +
       '<div class="mx-sub">Quick actions</div><div class="mx-qlist">' + S.quick.map(function (id) { return '<button data-qt="' + id + '"' + (id === 'split' && !MX.canSplit() ? ' class="off"' : '') + '><span class="ic">' + tic(TI[id]) + '</span>' + (id === 'reverse' && c.isReverse ? 'Reversed' : TI[id][1]) + '</button>'; }).join('') + '<button data-qt="customize"><span class="ic">' + mi('tune') + '</span>Customize</button></div></div>';

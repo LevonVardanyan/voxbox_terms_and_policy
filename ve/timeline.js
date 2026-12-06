@@ -167,7 +167,7 @@
     }
   }
   function drawItem(type, it, x, y, w, h, selected, inDefault) {
-    var m = VE.media[it.mid];
+    var m = type === 'audio' ? VE.amedia(it) : VE.media[it.mid];
     if (type === 'audio') {
       g.fillStyle = selected ? 'rgba(109,83,148,.7)' : 'rgba(109,83,148,.56)'; g.fillRect(x, y + 2, w, h - 4);
       g.save(); g.beginPath(); g.rect(x, y + 2, w, h - 4); g.clip();
@@ -178,7 +178,12 @@
         for (var i = 0; i <= w; i += 3) { var yy = ly(it.vol * VE.fadeGain(it, i / px, len)); if (i) g.lineTo(x + i, yy); else g.moveTo(x, yy); } g.stroke();
       }
       if (w > 40 && it.name) { g.font = '9px Roboto'; txt(ellip(it.name, Math.min(120, w - 8)), x + 4, y + 4 + 8, '9px Roboto', 'rgba(255,255,255,.7)'); }
-      durLabel(VE.idur(it), x, y, h, w); g.restore();
+      durLabel(VE.idur(it), x, y, h, w);
+      if (it.beats && it.beats.length) {   // beat dots (audio_sample_drawer.dart): r 2.5, growing to 4.5 within 150 ms of the playhead
+        var sub = VE.clamp(it.beatSub || 1, 1, 16), sp = it.speed || 1, here = it.a + (st.pos - it.start) * sp, lastX = -1e9, dy = y + h - 5; g.fillStyle = it.beatColor || '#4DD0E1';
+        it.beats.forEach(function (bm, bi) { if (bi % sub) return; if (bm < it.a || bm > it.b) return; var bx = x + (bm - it.a) / sp * ppm(); if (bx - lastX < 7.5) return; lastX = bx; if (bx < -5 || bx > W + 5) return; var dd = Math.abs(bm - here), r = dd < 150 ? 2.5 + 2 * (1 - dd / 150) : 2.5; g.beginPath(); g.arc(bx, dy, r, 0, 7); g.fill(); });
+      }
+      g.restore();
     } else if (type === 'shape') {   // #E0793B, the shape's name
       g.fillStyle = selected ? 'rgba(224,121,59,.85)' : 'rgba(224,121,59,.6)'; g.fillRect(x, y + 2, w - 1.5, h - 4);
       g.save(); g.beginPath(); g.rect(x, y + 2, w - 1.5, h - 4); g.clip();
@@ -408,10 +413,18 @@
   VE.tl.desk = function () { return desk; };
   VE.tl.zoomTo = zoomTo;
   cv.addEventListener('wheel', function (e) {
-    e.preventDefault(); stopFling();
-    if (e.ctrlKey || e.metaKey) return zoomTo(st.zoom * Math.exp(-e.deltaY / 300), desk ? pt(e).x : null);
+    if (e.ctrlKey || e.metaKey) { e.preventDefault(); stopFling(); return zoomTo(st.zoom * Math.exp(-e.deltaY / 300), desk ? pt(e).x : null); }
     var unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? W - HDR : 1, wdx = e.deltaX * unit, wdy = e.deltaY * unit;   // the view moves exactly as far as the wheel says
-    if (desk && !reo) { if (e.shiftKey || Math.abs(wdx) >= Math.abs(wdy) || layout().bottom + 8 <= H) { setScroll(scrollX + (Math.abs(wdx) > Math.abs(wdy) ? wdx : wdy)); return draw(); } scrollY = VE.clamp(scrollY + wdy, 0, Math.max(0, layout().bottom + 8 - H)); return draw(); }
+    if (desk && !reo) {
+      // Trackpad and wheel, as in other editors: a sideways swipe (or Shift+wheel) moves along the timeline;
+      // an up/down swipe scrolls the track rows when there are more than fit, and otherwise scrolls the page.
+      var hx = e.shiftKey ? wdx + wdy : wdx, vy = e.shiftKey ? 0 : wdy;
+      if (Math.abs(hx) > Math.abs(vy)) { e.preventDefault(); stopFling(); setScroll(scrollX + hx); return draw(); }
+      var ny = VE.clamp(scrollY + vy, 0, Math.max(0, layout().bottom + 8 - H));
+      if (ny === scrollY) return;                      // nothing to scroll here: let the page move
+      e.preventDefault(); stopFling(); scrollY = ny; return draw();
+    }
+    e.preventDefault(); stopFling();
     if (reo) { reo.scroll = VE.clamp(reo.scroll + e.deltaX + e.deltaY, 0, Math.max(0, VE.P.clips.length * (VH + 8) + 24 - W)); return req(); }
     if (e.shiftKey || Math.abs(e.deltaX) >= Math.abs(e.deltaY) || layout().bottom + 8 <= H) { if (st.playing) VE.emit('pause'); setPos(st.pos + (Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY) / ppm()); VE.seek(st.pos); }
     else { scrollY = VE.clamp(scrollY + e.deltaY, 0, Math.max(0, layout().bottom + 8 - H)); req(); }
@@ -470,7 +483,7 @@
     trimMove();
   }
   function trimMove() {
-    var d = drag, it = d.it, m = VE.media[it.mid], sp = it.speed || 1, px = ppm(); d.limit = false; snapLine = null;
+    var d = drag, it = d.it, m = d.type === 'audio' ? VE.amedia(it) : VE.media[it.mid], sp = it.speed || 1, px = ppm(); d.limit = false; snapLine = null;
     if (d.main) {
       var mn = minLen(d.index) * sp, photo = it.kind === 'photo';
       if (d.handle === 'r') {

@@ -655,4 +655,5 @@
       b.appendChild(grid);
     } });
   };
+  VE.pk = { open: open, page: page, close: close, slider: slider, seg: seg, sw: sw, row: row, label: label, tile: tile, colors: colors, upd: upd, panels: P };
 })();

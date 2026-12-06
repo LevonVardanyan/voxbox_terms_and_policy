@@ -264,3 +264,26 @@
 .ve-huedot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; }
 .ve-presets { display: flex; flex-direction: column; gap: 6px; } .ve-preset { display: flex; align-items: center; gap: 8px; } .ve-preset .nm { flex: 1; height: 44px; padding: 0 14px !important; border-radius: 12px; background: var(--control) !important; display: flex !important; align-items: center; gap: 10px; text-align: left; } .ve-preset .nm .ms { font-size: 18px; } .ve-preset .nm em { font-style: normal; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ve-ci[data-a="kf"].on { color: var(--acc) !important; } .ve-ci[data-a="kf"].on .d { fill: currentColor; }
+/* audio item tools: effect grid, sheet footer (Reset · play · Apply), equalizer bands, beats, busy state */
+.ve-fxgrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.ve-fxtile { position: relative; height: 72px; border-radius: 14px; background: var(--control) !important; border: 2px solid transparent !important; display: flex !important; flex-direction: column; align-items: center; justify-content: center; gap: 6px; box-sizing: border-box; }
+.ve-fxtile .ms { font-size: 24px; font-variation-settings: 'FILL' 0; } .ve-fxtile em { font-style: normal; font-size: 12.5px; font-weight: 600; }
+.ve-fxtile.on { border-color: var(--acc) !important; } .ve-fxtile .ck { position: absolute; right: 6px; top: 6px; font-size: 16px; color: var(--acc); font-variation-settings: 'FILL' 1; }
+.ve-fxgrid.rooms { max-height: 168px; overflow-y: auto; } .ve-fxgrid.rooms .ve-fxtile { height: 60px; gap: 3px; } .ve-fxgrid.rooms .ve-fxtile .ms { font-size: 20px; }
+.ve-afoot { display: flex; align-items: center; gap: 8px; margin-top: 4px; } .ve-afoot .ve-btn { flex: 1; height: 44px; padding: 0 12px !important; } .ve-afoot .ve-btn.off { opacity: .4; }
+.ve-aplay { flex: none; width: 44px; height: 44px; border-radius: 50%; background: #fff !important; color: #0C0C0E !important; display: grid !important; place-items: center; } .ve-aplay .ms { font-variation-settings: 'FILL' 1; }
+.ve-lr { margin-top: -6px; padding: 0 54px 0 calc(min(30%, 220px) + 10px); font-size: 11px; }
+.ve-eq { display: grid; grid-template-columns: repeat(9, 1fr); gap: 2px; } .ve-eq label { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.ve-eq b { font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums; } .ve-eq span { font-size: 10.5px; color: var(--tm); }
+.ve-eq input { writing-mode: vertical-lr; direction: rtl; width: 22px; height: 128px; margin: 0; accent-color: var(--acc); }
+.ve-grid4.voices { max-height: 250px; overflow-y: auto; } .ve-grid4.voices .ve-opt span { width: 52px; height: 52px; aspect-ratio: auto; } .ve-grid4.voices .ve-opt em { font-size: 11px; }
+.ve-bcard { background: var(--control); border-radius: 14px; padding: 10px 12px; flex-wrap: nowrap; } .ve-bcard span { flex: 1; display: flex; flex-direction: column; } .ve-bcard em, .ve-bpm em { font-style: normal; font-size: 12px; color: var(--tm); }
+.ve-bpm span { flex: 1; display: flex; flex-direction: column; align-items: center; } .ve-bpm b { font-size: 20px; }
+.ve-colors.beat button { width: 26px; height: 26px; }
+.ve-busy { position: absolute; inset: 0; z-index: 30; background: rgba(0,0,0,.55); display: grid; place-items: center; }
+.ve-busy > div { background: var(--mode); border-radius: 16px; padding: 18px 22px; display: flex; align-items: center; gap: 14px; max-width: 80%; } .ve-busy b { font-size: 14px; font-weight: 600; }
+.ve-spin { width: 24px; height: 24px; border-radius: 50%; border: 3px solid rgba(255,255,255,.2); border-top-color: var(--acc); animation: vespin .8s linear infinite; flex: none; } @keyframes vespin { to { transform: rotate(360deg); } }
+/* Empty project: only the "Add videos or photos" card, centred; the editor itself appears once something is added */
+.vex[data-state="picker"] .ve-ed { display: none !important; }
+.vex[data-state="picker"] { min-height: min(560px, calc(100dvh - 140px)); }
+.vex[data-state="picker"] .ve-picker { position: relative; inset: auto; min-height: inherit; }

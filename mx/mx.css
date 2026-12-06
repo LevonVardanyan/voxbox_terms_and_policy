@@ -174,3 +174,5 @@
 .mx.desk .mx-export { inset: auto; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(560px, 94%); max-height: 92%; border-radius: 28px; background: #0C0C0E; box-shadow: 0 0 0 200vmax rgba(0,0,0,.6), 0 12px 50px rgba(0,0,0,.6); }
 .mx.desk .mx-rb:hover { background: #2B2B30 !important; } .mx.desk .mx-rb.on:hover { background: #5DB3E3 !important; }
 .mx .mx-sheet { margin: 0; padding: 0; }   /* the site's old .mx-sheet rule (simple mixer) must not reach this one */
+.mx.desk .mx-sheet .sb { overscroll-behavior: auto; }   /* at the end of the docked panel, the scroll carries on to the page */
+.mx .mx-demo, .mx.empty.fresh .mx-demo { display: none !important; }   /* owner: no example-project popup */

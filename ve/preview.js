@@ -300,7 +300,7 @@
       list.push({ key: 'o' + it.id, m: m, video: true, s: (it.a + local * it.speed) / 1000, rate: it.speed, pitch: true, gain: m.hasAudio && !it.detached && !st.hidden.overlay[ti] ? it.vol / 100 * VE.fadeGain(it, local, len) : 0 });
     });
     eachItem('audio', t, function (it, ti, local, len) {
-      var m = VE.media[it.mid]; if (!m) return;
+      var m = VE.amedia(it); if (!m) return;   // the item's processed sound when it has effects
       list.push({ key: 'a' + it.id, m: m, video: false, s: (it.a + local * it.speed) / 1000, rate: it.speed, pitch: false, gain: st.amuted[ti] ? 0 : it.vol / 100 * VE.fadeGain(it, local, len) });
     });
     return list;
