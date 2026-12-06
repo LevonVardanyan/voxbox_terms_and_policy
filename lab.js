@@ -180,9 +180,15 @@
     decode(file).then(function (b) { loaded(b, file.name); })
       .catch(function () { show('empty'); $('[data-err]').textContent = 'This file could not be opened. Try an MP3, WAV, M4A or MP4 file.'; });
   }
+  var proAsked = false;
   function save() {
     if (!buf) return; stop();
-    if (root.hasAttribute('data-pro') && !(window.vbPro && window.vbPro())) return show('locked');   // Pro tool: listening is open, saving needs Pro
+    if (root.hasAttribute('data-pro') && !(window.vbPro && window.vbPro())) {   // Pro tool: listening is open, saving needs Pro
+      if (!window.vbPay || proAsked) return show('locked');
+      // The remembered answer may be old (Pro bought a minute ago): ask the server once.
+      proAsked = true; show('loading'); $('[data-msg]').textContent = 'Checking your account…';
+      return void window.vbPay.checkPro().then(function (ok) { if (ok) save(); else show('locked'); });
+    }
     show('saving');
     var pr = $('[data-prog]'); pr.textContent = '0%';
     result().then(function (r) { return st.format === 'wav' ? wav(r) : mp3(r, function (p) { pr.textContent = Math.round(p * 100) + '%'; }); }).then(function (blob) {

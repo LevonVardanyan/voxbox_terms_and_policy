@@ -94,8 +94,10 @@ def lab(key, accept):
                  f'<span class="small">or drop {"them" if key == "join" else "it"} here. {"They stay" if key == "join" else "It stays"} on your device.</span></label><p class="err" data-err></p>')
     fmts = '<div class="chips fmt"><button class="chip on" data-fmt="mp3">MP3</button><button class="chip" data-fmt="wav">WAV</button></div>'
     locked = ('<div class="s-locked"><img class="lockstar" src="/icons/star.svg" alt=""><b>Saving needs VoxBox Pro</b>'
-              '<p>You can listen to the result here. To save it, get Pro in the VoxBox app.</p>'
-              '<div class="lab-actions"><button class="btn btn-white" data-back>Back</button><a class="btn btn-grad" data-get href="/#download">Get the app</a></div></div>') if key in PRO else ""
+              '<p data-pay-off>You can listen to the result here. To save it, get Pro in the VoxBox app.</p>'
+              '<p data-pay-on hidden>You can listen to the result here. To save it, get Pro for your account.</p>'
+              '<div class="lab-actions"><button class="btn btn-white" data-back>Back</button><a class="btn btn-grad" data-pay-off data-get href="/#download">Get the app</a>'
+              '<a class="btn btn-grad" data-pay-on hidden href="/account/#buy">Get Pro</a></div></div>') if key in PRO else ""
     return (f'<div id="lab" class="lab" data-tool="{key}" data-state="empty"{" data-pro" if key in PRO else ""}>'
             f'<div class="s-empty">{empty}</div>'
             '<div class="s-loading"><span class="spin"></span><p data-msg>Opening…</p></div>'
@@ -135,6 +137,6 @@ def pages(head, FOOT, stores, tool_row, icon, ver, top_rows=""):
                f'<div class="group-head" style="margin-top:32px">Do more in the VoxBox app</div><div class="rows cols">{"".join(tool_row(r) for r in rel)}</div>{tl}'
                f'<div class="cta rv" style="margin-top:28px"><img class="app-icon" src="/media/icon-256.png" alt=""><h2 class="sec-title">Get VoxBox</h2><p class="lead">Free on the App Store and Google Play.</p>{stores()}</div>'
                f'<div class="group-head" style="margin-top:28px">More free tools</div><div class="ask-chips toc">{others}</div></div></section>'
-               f'<script src="{ver("lab.js")}" defer></script>')
+               f'<script src="{ver("lab.js")}" defer></script>' + (f'<script src="{ver("pay.js")}" defer></script>' if key in PRO else ""))
         out[f"online/{slug}/index.html"] = pg + FOOT
     return out

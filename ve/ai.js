@@ -160,7 +160,7 @@
     A.sessErr = ''; A.credits = null; A.wallet = null; changed();
     return A.ask('/api/account/session', { method: 'POST', json: {} }).then(function (r) {
       if (!r.ok || !r.j.walletId) throw r;
-      A.wallet = r.j.walletId; setCredits(r.j); return flushRefunds();
+      A.wallet = r.j.walletId; setCredits(r.j); if (window.vbSetPro) window.vbSetPro(r.j.pro); return flushRefunds();
     }).catch(function (e) {
       A.sessErr = e && e.net ? 'Check your internet connection.' : e && e.status === 401 ? 'Your sign-in has expired. Sign in again on the Account page.' : 'The server did not answer. Try again in a minute.'; changed();
     });
@@ -188,9 +188,15 @@
     var el = $('.ve-cred'); if (!el) return; el.hidden = !(A.user && A.credits != null); if (!el.hidden) el.querySelector('b').textContent = A.credits;
   }
   A.words = function (n) { return n + (n === 1 ? ' credit' : ' credits'); };
-  // "You need N more credits": on the web credits are not sold yet — they are bought in the app with the same account.
+  // Is buying open on the website (server routes/web_pay.js)? Until the catalog says so, credits are bought in the app.
+  A.payOn = false;
+  fetch(API + '/api/web-pay/catalog').then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { A.payOn = !!(j && j.enabled === true); }, function () {});
+  // "You need N more credits": a Buy button to the account page when buying is open; otherwise they are bought in the app with the same account.
   A.needCredits = function (cost) {
     var have = A.credits || 0, n = Math.max(1, cost - have);
+    if (A.payOn) return VE.dialog({ title: n === 1 ? 'You need 1 more credit' : 'You need ' + n + ' more credits', column: true,
+      html: '<p class="ve-need" data-need>This costs ' + cost + '. You have ' + have + '.</p><p class="ve-need">Buy credits on your account page. Your project is kept in this browser: come back to this page after you pay.</p>',
+      buttons: [{ t: 'Buy credits', grad: 1, href: '/account/#buy' }, { t: 'OK' }] });
     VE.dialog({ title: n === 1 ? 'You need 1 more credit' : 'You need ' + n + ' more credits', column: true,
       html: '<p class="ve-need" data-need>This costs ' + cost + '. You have ' + have + '.</p><p class="ve-need">Credits are bought in the VoxBox app. Sign in there with this same account, buy a pack, and the credits are here too.</p>',
       buttons: [{ t: 'Get the app', grad: 1, href: '/#download' }, { t: 'OK' }] });

@@ -9,6 +9,77 @@
   // signed-in mark in the top bar (set by the account page; no sign-in code loads elsewhere)
   window.vbUser = function () { var b = $('.acct-btn'), u = null; try { u = JSON.parse(localStorage.getItem('vb_user')); } catch (e) {} if (b) { b.classList.toggle('in', !!u); b.querySelector('b').textContent = u ? u.n : ''; } };
   window.vbUser();
+  // Pro of the signed-in account. The answer comes from the server's account session
+  // (`pro`), is kept for a day at most and never past the paid period; pages that hold
+  // a session store it with vbSetPro (pay.js, ai.js, account.js, the editor's ve/ai.js).
+  window.vbSetPro = function (pro) {
+    try {
+      if (pro && pro.active === true) localStorage.setItem('vb_pro', JSON.stringify({ a: 1, e: +pro.expiresAtMs || 0, t: Date.now() }));
+      else localStorage.removeItem('vb_pro');
+    } catch (e) {}
+  };
+  window.vbPro = function () {
+    try {
+      var p = JSON.parse(localStorage.getItem('vb_pro')), now = Date.now();
+      return !!(p && p.a === 1 && localStorage.getItem('vb_user') && now - p.t < 86400000 && now >= p.t - 60000 && (!p.e || p.e > now));
+    } catch (e) { return false; }
+  };
+  // Credit balance in the top bar, next to the account button: shown only after the server
+  // answered for the signed-in account; hidden while signed out or when the server cannot be
+  // reached. Pages that already hold a session (account.js, ai.js) report it through vbCredits;
+  // the video editor through its own session (VE.ai); every other page asks here:
+  // POST /api/account/session (once per tab: it opens the wallet) → POST /api/credits/status.
+  window.vbCredits = function (n) {
+    var c = $('.hdr-cred'); if (!c) return;
+    var ok = typeof n === 'number' && isFinite(n) && n >= 0;
+    c.hidden = !ok; if (c.parentNode) c.parentNode.classList.toggle('has-cred', ok);
+    if (ok) { c.querySelector('b').textContent = n.toLocaleString('en'); c.setAttribute('aria-label', n.toLocaleString('en') + (n === 1 ? ' credit' : ' credits')); }
+  };
+  var API = String(window.VB_API || 'https://multitrack.bolola.org').replace(/\/+$/, '');
+  var FB = 'https://www.gstatic.com/firebasejs/10.14.1/';
+  // The public web config of /account/ (account.js).
+  var CFG = { apiKey: 'AIzaSyCTxIC36K2DGT_II4pD4eVOsMAUXghMxRg', authDomain: 'zazabeatbox-209612.firebaseapp.com', projectId: 'zazabeatbox-209612', appId: '1:541942196400:web:c2c784f91a91aa1c46f375' };
+  function script(src) { return new Promise(function (ok, no) { var s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = no; document.head.appendChild(s); }); }
+  var userP = null;
+  // → Promise<{ uid, token() } | null>: the signed-in visitor. Firebase loads once per page;
+  // pay.js asks through here too. Tests: window.__aiAuth = { uid, token } or null.
+  window.vbAuthUser = function () {
+    if (window.__aiAuth !== undefined) return Promise.resolve(window.__aiAuth ? { uid: window.__aiAuth.uid, token: window.__aiAuth.token } : null);
+    if (!userP) userP = (window.firebase && window.firebase.auth ? Promise.resolve() : script(FB + 'firebase-app-compat.js').then(function () { return script(FB + 'firebase-auth-compat.js'); })).then(function () {
+      if (!window.firebase.apps.length) window.firebase.initializeApp(CFG);
+      return new Promise(function (ok) { var off = window.firebase.auth().onAuthStateChanged(function (u) { off(); ok(u ? { uid: u.uid, token: function () { return u.getIdToken(); } } : null); }); });
+    });
+    return userP;
+  };
+  function post(tok, path, body) {
+    return fetch(API + path, { method: 'POST', headers: { Authorization: 'Bearer ' + tok, 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) })
+      .then(function (r) { return r.ok ? r.json() : null; });
+  }
+  function headerCredits() {
+    var signed = false; try { signed = !!localStorage.getItem('vb_user'); } catch (e) {}
+    if (!signed || !$('.hdr-cred') || window.vbSessionPage) return;
+    var ve = window.VE && window.VE.ai;
+    if (ve && ve.on && ve.start) {   // the video editor: its own sign-in and balance
+      var show = function () { window.vbCredits(ve.user && !ve.sessErr && !ve.error ? ve.credits : null); };
+      ve.on(show); ve.start(); return;
+    }
+    window.vbAuthUser().then(function (u) {
+      if (!u) return null;
+      return u.token().then(function (tok) {
+        var k = 'vb_wallet_' + u.uid, w = null; try { w = sessionStorage.getItem(k); } catch (e) {}
+        var wallet = w ? Promise.resolve(w) : post(tok, '/api/account/session').then(function (j) {
+          if (!j || !j.walletId) return null;
+          if (window.vbSetPro) window.vbSetPro(j.pro);
+          try { sessionStorage.setItem(k, j.walletId); } catch (e) {}
+          return j.walletId;
+        });
+        return wallet.then(function (id) { return id ? post(tok, '/api/credits/status', { deviceId: id }) : null; });
+      });
+    }).then(function (j) {
+      window.vbCredits(j && j.balance != null ? (+j.balance || 0) + (+j.bonusBalance || 0) : null);
+    }, function () { window.vbCredits(null); });
+  }
+  headerCredits();
   var top = $('.top'), nav = $('.nav'), menu = $('.menu');
   if (menu && nav) {
     menu.addEventListener('click', function () { var o = nav.classList.toggle('open'); menu.setAttribute('aria-expanded', o); });

@@ -177,6 +177,7 @@ def head(title, desc, path, current=None):
     {WORD}
     <nav class="nav" aria-label="Main">{links}</nav>
     <a class="pill get" data-get href="/#download"><span class="ms" style="font-size:20px">download</span>Get the app</a>
+    <a class="hdr-cred" href="/account/" hidden><img src="/icons/credit.svg" alt=""><b></b></a>
     <a class="acct-btn" href="/account/" aria-label="Account" title="Account"><span class="ms">person</span><b></b></a>
     <button class="menu" aria-label="Menu" aria-expanded="false"><span class="ms">menu</span></button>
   </div>
@@ -191,7 +192,7 @@ FOOT = f'''</main>
       <div>{WORD}<p>AI video and audio editor for iPhone, iPad and Android, by Zaza Media Apps.</p></div>
       <div><h4>App</h4><a href="/tools/">All tools</a><a href="/online/">Free online tools</a><a href="/tutorials/">Tutorials</a><a href="/models/">AI video models</a><a href="/app/">About the app</a><a href="/app/#pricing">Pro and credits</a><a href="/get">Download</a></div>
       <div><h4>Help</h4><a href="/faq/">FAQ</a><a href="/support/">Support</a><a href="/press/">Press</a></div>
-      <div><h4>Legal</h4><a href="/privacy-policy">Privacy policy</a><a href="/terms-of-use">Terms of use</a><a href="/app-ads.txt">app-ads.txt</a></div>
+      <div><h4>Legal</h4><a href="/privacy-policy">Privacy policy</a><a href="/terms-of-use">Terms of use</a><a href="/refund-policy/">Refund policy</a><a href="/acceptable-use/">Acceptable use</a><a href="/app-ads.txt">app-ads.txt</a></div>
     </div>
     <div class="foot-bottom"><span>© <span id="year">2026</span> Zaza Media Apps</span><span>{MAIL}</span></div>
   </div>
@@ -660,6 +661,8 @@ import account as _account
 PAGES.update(_account.pages(head, FOOT, ver))
 import ai as _ai
 PAGES.update(_ai.pages(head, FOOT, stores, tool_row, icon, ver))
+import legal as _legal
+PAGES.update(_legal.pages(head, FOOT))
 # stale tutorial pages (a tutorial was renamed or dropped): remove their folders
 import shutil
 for _d, _sub, _f in os.walk(os.path.join(ROOT, "tutorials"), topdown=False):
@@ -676,7 +679,7 @@ for p, s in PAGES.items():
 import re as _re
 _sm = os.path.join(ROOT, "sitemap.xml")
 _old = _re.findall(r"<loc>https://zazavoxbox\.com(/[^<]*)</loc>", open(_sm).read()) if os.path.exists(_sm) else []
-_gen = ["/" + p[:-len("index.html")] for p in PAGES if p.endswith("index.html")]
+_gen = ["/" + p[:-len("index.html")] for p in PAGES if p.endswith("index.html") and (_legal.WEB_PAY_LIVE or p != "pricing/index.html")]
 _keep = [u for u in _old if u in _gen or not u.startswith(("/tutorials/", "/online/"))]
 _urls = _keep + [u for u in _gen if u not in _keep]
 open(_sm, "w").write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + "".join(f"  <url><loc>https://zazavoxbox.com{u}</loc></url>\n" for u in _urls) + "</urlset>\n")

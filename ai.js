@@ -5,6 +5,7 @@
   'use strict';
   var root = document.getElementById('ai'), strip = document.querySelector('[data-ai-index]');
   if (!root && !strip) return;
+  window.vbSessionPage = true;   // site.js: this page reports the balance in the top bar itself (vbCredits)
   var box = root ? root.closest('.aibox') : null, key = root ? root.getAttribute('data-tool') : '';
   var isFile = root ? root.getAttribute('data-kind') === 'file' : false;
   function $(s) { return root.querySelector(s); }
@@ -137,7 +138,7 @@
     root.setAttribute('data-state', s);
     box.setAttribute('data-step', s === 'empty' || s === 'loading' ? 1 : s === 'ready' ? (isFile || text('text') ? 2 : 1) : 3);
   }
-  function setCredits(j) { if (j && j.balance != null) { S.credits = (+j.balance || 0) + (+j.bonusBalance || 0); paint(); } }
+  function setCredits(j) { if (j && j.balance != null) { S.credits = (+j.balance || 0) + (+j.bonusBalance || 0); paint(); if (window.vbCredits) window.vbCredits(S.credits); } }
   function price() { if (!root) return null; var p = PRICE[key](S); return p == null ? null : (S.over != null ? S.over : p); }
   function valid() {
     if (isFile && !S.file) return false;
@@ -659,7 +660,7 @@
     S.sessErr = false; S.credits = null; S.off = false; paint();
     return ask('/api/account/session', { method: 'POST', json: {} }).then(function (r) {
       if (!r.ok || !r.j.walletId) throw r;
-      S.wallet = r.j.walletId; setCredits(r.j);
+      S.wallet = r.j.walletId; setCredits(r.j); if (window.vbSetPro) window.vbSetPro(r.j.pro);
       if (!root) return;
       var more = [flushRefunds()];
       if (key === 'tts' || key === 'voice') more.push(loadVoices());
@@ -681,7 +682,7 @@
         if (j && j.uid === A.user.uid && Date.now() - j.t < 47 * 3600 * 1000 && !S.busy) { say(''); (JOB[key] ? pollJob : pollSplit)(j.id); }
       });
     }).catch(function (e) {
-      S.sessErr = true;
+      S.sessErr = true; if (window.vbCredits) window.vbCredits(null);
       var w = root && $('[data-offwhy]');
       if (w) w.textContent = e && e.net ? 'Check your internet connection.' : e && e.status === 401 ? 'Your sign-in has expired. Sign in again on the Account page.' : 'The server did not answer. Try again in a minute.';
       paint();
@@ -689,6 +690,7 @@
   }
   function setUser(u) {
     A.ready = true; A.error = false; A.user = u; S.wallet = null; S.credits = null; S.sessErr = false;
+    if (!u && window.vbCredits) window.vbCredits(null);
     paint();
     if (u) openSession();
   }

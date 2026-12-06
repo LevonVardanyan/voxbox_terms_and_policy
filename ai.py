@@ -102,8 +102,9 @@ def pay(button):
             '</div>'
             '<div class="ai-gate g-checking"><span class="spin sm"></span><span>Checking your account…</span></div>'
             '<div class="ai-gate g-signin"><b>Sign in to use this tool</b><p>It uses credits from your VoxBox account.</p><a class="btn btn-white wide" href="/account/">Sign in</a></div>'
-            '<div class="ai-gate g-need"><b>You need <span data-need></span>.</b><p>Credits are bought in the VoxBox app: sign in there with the same account.</p>'
-            '<a class="btn btn-white wide" data-get href="/#download">Get the app</a></div>'
+            '<div class="ai-gate g-need"><b>You need <span data-need></span>.</b><p data-pay-off>Credits are bought in the VoxBox app: sign in there with the same account.</p>'
+            '<a class="btn btn-white wide" data-pay-off data-get href="/#download">Get the app</a>'
+            '<a class="btn btn-white wide" data-pay-on hidden href="/account/#buy">Buy credits</a></div>'
             '<div class="ai-gate g-offline"><b>We could not reach the server</b><p data-offwhy>Check your internet connection.</p><button type="button" class="btn btn-white wide" data-retry>Try again</button></div>'
             '<div class="ai-gate g-off"><b>This tool is not available right now</b><p>Try again later, or use it in the VoxBox app.</p></div>'
             '<p class="ai-msg" data-msg role="alert"></p>'
@@ -148,7 +149,7 @@ def cards(icon, only=None):
 def pages(head, FOOT, stores, tool_row, icon, ver):
     out = {}
     css = f'<link rel="stylesheet" href="{ver("ai.css")}">'
-    js = f'<script src="{ver("ai.js")}" defer></script>'
+    js = f'<script src="{ver("ai.js")}" defer></script><script src="{ver("pay.js")}" defer></script>'
     idx = head("AI tools online — VoxBox", "Remove vocals, remove noise, text to speech, speech to text, AI music and songs, in your browser with your VoxBox credits.", "/ai/", "/ai/")
     idx += (f'{css}<style>:root{{--max:1640px}}</style><div class="page-head tool-head"><div class="wrap"><h1 class="page-title">AI tools</h1>'
             '<p class="lead">The AI tools of the VoxBox app, here in your browser. They run on our server and use credits from your VoxBox account.</p></div></div>'
@@ -161,7 +162,8 @@ def pages(head, FOOT, stores, tool_row, icon, ver):
             '</div>'
             f'<div class="tcards tiles">{cards(icon)}</div>'
             '<p class="small" style="margin-top:14px">Every run uses credits. If a run fails, the credits come back. '
-            'Credits are bought in the VoxBox app: sign in there with the same account.</p>'
+            '<span data-pay-off>Credits are bought in the VoxBox app: sign in there with the same account.</span>'
+            '<span data-pay-on hidden><a href="/account/#buy">Buy credits</a> on your account page.</span></p>'
             f'<div class="cta rv" style="margin-top:28px"><img class="app-icon" src="/media/icon-256.png" alt=""><h2 class="sec-title">Get VoxBox</h2>'
             f'<p class="lead">Buy credits and use every tool on your phone.</p>{stores()}</div></div></section>{js}')
     out["ai/index.html"] = idx + FOOT
