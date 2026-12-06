@@ -139,7 +139,7 @@ def phone(src, alt):
 
 import tutorials as _tut0
 TUT_INDEX = [[t['title'], f"/tutorials/{a['slug']}/{t['slug']}/", a['name']] for a in _tut0.load() for t in a['tutorials']]
-NAV = [("/online/", "Online tools"), ("/tools/", "All tools"), ("/tutorials/", "Tutorials"), ("/models/", "AI models"), ("/#pricing", "Pricing"), ("/faq/", "FAQ"), ("/support/", "Support")]
+NAV = [("/online/", "Online tools"), ("/tutorials/", "Tutorials"), ("/app/", "The app"), ("/tools/", "App tools"), ("/models/", "AI models"), ("/app/#pricing", "Pricing"), ("/faq/", "FAQ"), ("/support/", "Support")]
 WORD = '<a class="word" href="/"><b>VoxBox</b><small>AI Media Editor</small></a>'
 
 def head(title, desc, path, current=None):
@@ -187,7 +187,7 @@ FOOT = f'''</main>
   <div class="wrap">
     <div class="foot-grid">
       <div>{WORD}<p>AI video and audio editor for iPhone, iPad and Android, by Zaza Media Apps.</p></div>
-      <div><h4>App</h4><a href="/tools/">All tools</a><a href="/online/">Free online tools</a><a href="/tutorials/">Tutorials</a><a href="/models/">AI video models</a><a href="/#pricing">Pro and credits</a><a href="/get">Download</a></div>
+      <div><h4>App</h4><a href="/tools/">All tools</a><a href="/online/">Free online tools</a><a href="/tutorials/">Tutorials</a><a href="/models/">AI video models</a><a href="/app/">About the app</a><a href="/app/#pricing">Pro and credits</a><a href="/get">Download</a></div>
       <div><h4>Help</h4><a href="/faq/">FAQ</a><a href="/support/">Support</a><a href="/press/">Press</a></div>
       <div><h4>Legal</h4><a href="/privacy-policy">Privacy policy</a><a href="/terms-of-use">Terms of use</a><a href="/app-ads.txt">app-ads.txt</a></div>
     </div>
@@ -227,39 +227,34 @@ ONLINE_COUNT = len(_on_early.TOOLS) + len(_st_early.APPS) + len(_st_early.VIDEO)
 _all_online = {a[0]: (a[2], a[3], a[4]) for a in _st_early.APPS + _st_early.VIDEO}
 _all_online.update({t[0]: (t[3], t[4], t[5]) for t in _on_early.TOOLS})
 ONLINE_PICKS = [(s,) + _all_online[s] for s in ["video-editor", "mixer", "drum-pad", "add-music-to-video", "video-collage", "audio-trimmer", "voice-recorder", "ringtone-maker"]]
-home += f'''
-<section class="hero">
-  <div class="wrap hero-grid">
-    <div>
-      <h1 class="page-title">Make videos, songs and voices with AI.</h1>
-      <p class="lead">VoxBox is one app for everything you hear and see: create with AI, fix your recordings, and finish your clip in a real audio and video editor.</p>
-      <div class="hero-web"><a class="btn btn-grad" href="#online"><span class="ms">play_arrow</span>Use the tools online</a><span>{ONLINE_COUNT} tools work right here in your browser. No install.</span></div>
-      <p class="small hero-or">Or get the app for everything:</p>
-      {stores()}
-      <div class="ask" id="ask">
-        <label class="ask-field"><span class="ms">auto_awesome</span><input type="search" placeholder="What do you want to do?" aria-label="What do you want to do?" autocomplete="off"></label>
-        <div class="ask-chips">{"".join(f'<button class="chip">{c}</button>' for c in ASK_CHIPS)}</div>
-        <div class="ask-results" aria-live="polite"></div>
-      </div>
-      <div class="facts">
-        <span class="fact"><span class="ms" style="font-size:18px">download</span><b>1M+</b> downloads on Google Play</span>
-        <span class="fact"><span class="ms" style="font-size:18px">devices</span>iPhone, iPad, Android</span>
-        <span class="fact"><span class="ms" style="font-size:18px">language</span><b>21</b> languages</span>
-      </div>
-    </div>
-    <div class="hero-phone rv">{phone("home", "VoxBox Home screen")}</div>
-  </div>
-</section>
-
-<section id="online" style="padding-top:20px">
+# Home is the hub of the online tools; everything that describes the phone app lives on /app/.
+def _oc(slug, h1, lead, ic, pro=False):
+    return ui.card(f"/online/{slug}/", h1.replace(" online", ""), lead, ui.icon_media(icon(ic)), '<span class="need"><img src="/icons/star.svg" alt="">Pro</span>' if pro else "")
+HOME_TOP = f'''
+<section class="hero home-hero">
   <div class="wrap">
-    <div class="sec-head"><h2 class="sec-title">Use VoxBox right here</h2><p class="lead">These tools open in your browser. Pick one and start: no install and no sign-up.</p></div>
-    {ui.cards([ui.card(f"/online/{sl}/", h, l, ui.icon_media(icon(ic)), '<span class="need web">Open</span>') for sl, h, l, ic in ONLINE_PICKS], "tiles")}
-    <p style="margin-top:16px"><a class="btn btn-white" href="/online/">See all {ONLINE_COUNT} online tools</a></p>
+    <h1 class="page-title">Edit video and audio right here.</h1>
+    <p class="lead">Free online tools from VoxBox. They open in your browser, with no install, and your files stay on your device.</p>
   </div>
 </section>
-
-<section style="padding-top:20px">
+<section id="online" style="padding-top:6px">
+  <div class="wrap">
+    <div class="group-head big">Editors</div>
+    {ui.cards([_oc(a[0], a[2], a[3], a[4]) for a in _st_early.APPS], "tiles three")}
+    <div class="group-head big" style="margin-top:34px">Video tools</div>
+    {ui.cards([_oc(a[0], a[2], a[3], a[4]) for a in _st_early.VIDEO], "tiles five")}
+    <div class="group-head big" style="margin-top:34px">Audio tools</div>
+    {ui.cards([_oc(t[0], t[3], t[4], t[5], t[1] in _on_early.PRO) for t in _on_early.TOOLS], "tiles")}
+  </div>
+</section>
+<section>
+  <div class="wrap">
+    <div class="sec-head"><h2 class="sec-title">More in the VoxBox app</h2><p class="lead">AI video, songs and voices, vocal remover, captions and more are in the app for iPhone and Android. <a href="/app/">About the app →</a></p></div>
+    <div class="pics">{"".join(pic_card(t) for t in ["aiVideo", "talkingPhoto", "aiSong", "splitParts", "captions", "textToSpeech", "aiMusic", "cleanNoise"])}</div>
+  </div>
+</section>
+'''
+PROMO = f'''<section style="padding-top:20px">
   <div class="wrap">
     <div class="banner rv">
       <div class="slides">
@@ -404,14 +399,37 @@ home += f'''
   </div>
 </section>
 
-<section id="download">
+'''
+DOWNLOAD = f'''<section id="download">
   <div class="wrap">
     <div class="cta rv"><img class="app-icon" src="/media/icon-256.png" alt="VoxBox app icon"><h2 class="sec-title">Get VoxBox</h2><p class="lead">Free on the App Store and Google Play.</p>{stores()}<div class="qr"><img src="/media/qr-get.svg" alt="QR code to download VoxBox" width="132" height="132" loading="lazy"><span>On a computer? Point your phone camera at this code to get the app.</span></div></div>
   </div>
 </section>
-<script>window.CAP_WORDS = {json.dumps(CAP_WORDS)};</script>
+'''
+DEMO_SCRIPTS = f'''<script>window.CAP_WORDS = {json.dumps(CAP_WORDS)};</script>
 <script src="{ver("demo.js")}" defer></script>
 '''
+home += HOME_TOP + DOWNLOAD
+app_page = head("The VoxBox app — AI video and audio editor for iPhone and Android",
+                "VoxBox is one app to make videos, songs and voiceovers with AI, remove vocals and noise, add captions, and edit audio and video. Free for iPhone, iPad and Android.",
+                "/app/", "/app/")
+app_page += f'''
+<section class="hero">
+  <div class="wrap hero-grid">
+    <div>
+      <h1 class="page-title">Make videos, songs and voices with AI.</h1>
+      <p class="lead">VoxBox is one app for everything you hear and see: create with AI, fix your recordings, and finish your clip in a real audio and video editor.</p>
+      {stores()}
+      <div class="facts">
+        <span class="fact"><span class="ms" style="font-size:18px">download</span><b>1M+</b> downloads on Google Play</span>
+        <span class="fact"><span class="ms" style="font-size:18px">devices</span>iPhone, iPad, Android</span>
+        <span class="fact"><span class="ms" style="font-size:18px">language</span><b>21</b> languages</span>
+      </div>
+    </div>
+    <div class="hero-phone rv">{phone("home", "VoxBox Home screen")}</div>
+  </div>
+</section>
+''' + PROMO + DOWNLOAD + DEMO_SCRIPTS + FOOT
 home += FOOT
 
 # ─────────────────────────────── Tools ───────────────────────────────
@@ -621,7 +639,7 @@ for slug, tid, title, h1, lead, demo, steps, qa, related in TOOL_PAGES:
 '''
     TOOL_HTML[f"{slug}/index.html"] = pg + FOOT
 
-PAGES = {"index.html": home, "tools/index.html": tools, "models/index.html": models, "faq/index.html": faq, "support/index.html": support, "press/index.html": press, **TOOL_HTML}
+PAGES = {"index.html": home, "app/index.html": app_page, "tools/index.html": tools, "models/index.html": models, "faq/index.html": faq, "support/index.html": support, "press/index.html": press, **TOOL_HTML}
 import tutorials as _tut
 PAGES.update(_tut.pages(head, FOOT, stores, icon))
 import online as _online, studio as _studio

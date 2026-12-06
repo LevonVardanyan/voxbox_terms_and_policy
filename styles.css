@@ -781,3 +781,10 @@ a.card { color: var(--white); display: block; } a.card:hover { background: var(-
 .port-head .page-title { font-size: 20px; letter-spacing: 0; }
 .port-head .lead { font-size: 14px; flex-basis: 100%; }
 @media (min-width: 1000px) { .port-head .lead { display: none; } }
+
+/* Home = hub of the online tools */
+.home-hero { padding: 34px 0 10px; }
+.home-hero .page-title { font-size: clamp(32px, 4.6vw, 52px); }
+.home-hero .lead { max-width: 760px; }
+@media (min-width: 900px) { .tcards.three { grid-template-columns: repeat(3, minmax(0, 1fr)); } .tcards.three .tc .im { aspect-ratio: 16 / 7; } .tcards.three .tc .bd b { font-size: 19px; } .tcards.three .tc .im .ic img, .tcards.three .tc .im .ic .ms { width: 60px; height: 60px; font-size: 60px; } }
+@media (min-width: 1100px) { .tcards.five { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
