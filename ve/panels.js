@@ -107,7 +107,7 @@
       b.innerHTML = ''; var info = h('<p class="ve-info"></p>'); function paint() { info.textContent = 'Length: ' + VE.fmtDur((it.b - it.a)) + ' → ' + VE.fmtDur(VE.idur(it)); }
       b.appendChild(slider({ label: 'Speed', min: 0.25, max: 3, step: 0.01, val: it.speed, snap: 1, fmt: function (v) { return v.toFixed(2) + 'x'; }, on: function (v) { setSp(v); paint(); } })); b.appendChild(info); paint();
     } });
-    function setSp(v) { it.speed = v; var hf = VE.idur(it) / 2; it.fadeIn = Math.min(it.fadeIn, hf); it.fadeOut = Math.min(it.fadeOut, hf); upd(true); }
+    function setSp(v) { if (VE.capSpeed) VE.capSpeed(s.type, it, it.speed, v); it.speed = v; var hf = VE.idur(it) / 2; it.fadeIn = Math.min(it.fadeIn, hf); it.fadeOut = Math.min(it.fadeOut, hf); upd(true); }
     var src = it.b - it.a, lo = Math.log(0.25), hi = Math.log(100);
     open({ title: 'Video Speed', name: 'Speed', hint: 'Drag to make the clip faster or slower.', reset: function () { setSp(1); }, body: function (b) {
       b.innerHTML = '';

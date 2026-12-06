@@ -280,6 +280,38 @@
     K.open({ title: 'Edit Captions', name: 'Edit captions', onClose: function () { onPlayPaint = null; stopAt = null; bEl = null; }, body: body });
   };
 
+  // ── a clip's captions when the clip itself changes afterwards (video_editor_bloc.dart) ──
+  VE.capClamp = function (clipId) {   // _onClampAutoCaptionsToClip, at the end of a trim drag on a main clip: its captions are cut down to the clip's
+    var i = VE.P.clips.indexOf(VE.clipById(clipId)); if (i < 0) return false;   // new span — none left over the clip (or under 50 ms): removed
+    var cs = VE.starts()[i], ce = cs + VE.dur(VE.P.clips[i]), changed = false;
+    VE.P.texts.forEach(function (tr) {
+      for (var k = tr.length - 1; k >= 0; k--) {
+        var o = tr[k]; if (!o.cap || o.cap.src !== clipId) continue;
+        var s0 = o.start, e0 = s0 + o.dur; if (e0 <= cs || s0 >= ce) { tr.splice(k, 1); changed = true; continue; }
+        var ns = Math.max(s0, cs), nd = Math.min(e0, ce) - ns; if (nd < 50) { tr.splice(k, 1); changed = true; continue; }
+        if (ns !== s0 || nd !== o.dur) { if (ns !== s0 && o.kws) o.ko = (o.ko || 0) + (ns - s0); /* the word times stay where they were spoken */ o.start = ns; o.dur = nd; changed = true; }
+      }
+    });
+    if (changed) { VE.prune(); var sl = st.sel; if (sl && sl.type === 'text' && !VE.find('text', sl.id)) st.sel = null; }
+    return changed;
+  };
+  function retarget(opt) {   // _retargetCaptionSources: after a clip is cut up (Split, Freeze, Remove Gaps / Silence) each of its captions names the clip under its start
+    var from = {}, to = null, any = false;
+    Object.keys(opt.splits || {}).forEach(function (id) { from[id] = 1; any = true; to = to || {}; to[id] = 1; to[opt.splits[id].right] = 1; });   // never the freeze frame between the halves
+    Object.keys(opt.relink || {}).forEach(function (id) { from[id] = 1; any = true; to = null; });
+    if (!any) return;
+    allTexts().forEach(function (o) { if (!o.cap || !from[o.cap.src]) return; var u = VE.clipUnder(o.start); if (!u || u.id === o.cap.src || (to && !to[u.id])) return; o.cap.src = u.id; });
+  }
+  var follow0 = VE.linkFollow;
+  VE.linkFollow = function (old) { var opt = VE.linkOpt, r = follow0(old); if (opt) retarget(opt); return r; };   // after the linked items have moved, so the places are the new ones
+  VE.capSpeed = function (type, it, oldSp, newSp) {   // _onChangeClipSpeed / audio speed: the captions made from it keep their place in the speech
+    if (!(oldSp > 0) || !(newSp > 0) || oldSp === newSp) return; var ratio = oldSp / newSp, anchor = type === 'clip' ? VE.starts()[VE.P.clips.indexOf(it)] : it.start;
+    allTexts().forEach(function (o) {
+      if (!o.cap || o.cap.src !== it.id) return;
+      o.start = anchor + (o.start - anchor) * ratio; o.dur = o.dur * ratio; if (o.kws) o.kws = o.kws.map(function (k) { return k * ratio; }); if (o.ko) o.ko = o.ko * ratio;
+    });
+  };
+
   // ── the set's own tools on a selected caption ──
   VE.capOps = {
     dup: function () {   // _onDuplicateCaptionSet
@@ -313,7 +345,7 @@
         b.appendChild(K.slider({ label: 'Keep padding', min: 0, max: 500, step: 25, val: P0.pad, fmt: fmt, on: function (v) { P0.pad = v; paint(); } })); b.appendChild(h('<p class="ve-info dim">Leaves a little silence next to each word so cuts don\'t sound abrupt.</p>'));
         info = h('<p class="ve-info center" data-gaps></p>'); b.appendChild(info);
         var f = h('<div class="ve-afoot"></div>'); btn = h('<button class="ve-btn grad off" data-gaps-apply>Remove Gaps</button>'); f.appendChild(btn); b.appendChild(f);
-        btn.addEventListener('click', function () { var g = regions(); if (!g.length) return VE.toast('No silence to remove'); K.close(); var was = VE.P.usedSilence; if (VE.rippleRemove(g) !== false) { var w2 = wordsOf(sid); if (w2) w2.gaps = true; if (!was) delete VE.P.usedSilence; /* not the Pro tool Remove Silence */ VE.changed(); } });
+        btn.addEventListener('click', function () { var g = regions(); if (!g.length) return VE.toast('No silence to remove'); K.close(); var was = VE.P.usedSilence; if (VE.rippleRemove(g, 'Remove Silence') !== false) { var w2 = wordsOf(sid); if (w2) w2.gaps = true; if (!was) delete VE.P.usedSilence; /* not the Pro tool Remove Silence */ VE.changed(); } });
         paint();
       } });
     }

@@ -46,7 +46,8 @@
     clearTimeout(timer); timer = 0; dirty = false; var pid = cur.id, P = VE.P, ids = usedMedia(), mm = {}, puts = [];
     ids.forEach(function (id) { var m = VE.media[id]; if (!m.pk || m.pid !== pid) { m.pk = cur.nk++; m.pid = pid; m.stored = false; } mm[id] = m.pk; if (!m.stored) puts.push(m); });
     var proc = []; if (VE.aproc) Object.keys(VE.aproc).forEach(function (k) { var id = VE.aproc[k], src = +k.split('#')[0]; if (mm[id] && mm[src]) proc.push({ sig: k.slice(k.indexOf('#') + 1), src: mm[src], pk: mm[id] }); });
-    var rec = { id: pid, name: cur.name, created: cur.created, edited: Date.now(), dur: VE.total(), thumb: (!st.playing && thumb()) || cur.thumb || null, P: VE.snap(), mm: mm, proc: proc, nk: cur.nk, ui: { hidden: st.hidden, amuted: st.amuted, pos: Math.round(st.pos), zoom: st.zoom }, n: P.clips.length };
+    var rec = { id: pid, name: cur.name, created: cur.created, edited: Date.now(), dur: VE.total(), thumb: (!st.playing && thumb()) || cur.thumb || null, P: VE.snap(), mm: mm, proc: proc, nk: cur.nk, ui: { hidden: st.hidden, amuted: st.amuted, pos: Math.round(st.pos), zoom: st.zoom }, n: P.clips.length,
+      aiw: JSON.parse(JSON.stringify(VE.aiw || {})) };   // paid AI runs that are not settled yet (aitools.js): beside P, because P is what Undo puts back
     cur.thumb = rec.thumb; mark('Saving…');
     saving = puts.reduce(function (p, m) {   // one file per transaction: a big file does not hold the others back
       return p.then(function () { return tx(['media'], 'readwrite', function (s) { s.put({ key: pid + ':' + m.pk, blob: m.file, name: m.name, type: m.file.type, kind: m.kind, isRev: !!m.isRev }); }).then(function () { m.stored = true; }); });
@@ -76,7 +77,7 @@
     VE.pause(); if (st.panelOpen) VE.closePanel(); if (st.slip) VE.panels.slipEnd(true); if (st.reorder) VE.tl.reorder(false); VE.closeSheet();
     var was = cur, p = discard || !cur ? Promise.resolve() : saveNow();
     return p.then(function () {
-      cur = null; clearTimeout(timer); timer = 0; VE.reset(); st.hidden = { text: {}, overlay: {}, shape: {} }; st.amuted = {}; if (VE.pv.fitView) VE.pv.fitView(); VE.setState('picker'); dropMedia(); mark('');
+      cur = null; clearTimeout(timer); timer = 0; VE.reset(); VE.aiw = {}; st.hidden = { text: {}, overlay: {}, shape: {} }; st.amuted = {}; if (VE.pv.fitView) VE.pv.fitView(); VE.setState('picker'); dropMedia(); mark('');
       return discard && was ? S.remove(was.id) : null;
     }).then(render);
   };
@@ -87,7 +88,7 @@
     return tx(['projects'], 'readonly', function (p) { return p.get(id); })
       .then(function (rec) { if (!rec) return; return tx(['media'], 'readonly', function (m) { return m.getAll(range(id)); }).then(function (ms) {
         var names = {}; list.forEach(function (x) { names[x.name] = 1; }); var nm = rec.name + ' copy', i = 2; while (names[nm]) nm = rec.name + ' copy ' + i++;
-        rec = Object.assign({}, rec, { id: nid, name: nm, created: Date.now(), edited: Date.now() });
+        rec = Object.assign({}, rec, { id: nid, name: nm, created: Date.now(), edited: Date.now(), aiw: {} });   // a waiting run belongs to the project it was started in
         return (ms || []).reduce(function (p, x) { return p.then(function () { return tx(['media'], 'readwrite', function (m) { m.put(Object.assign({}, x, { key: nid + x.key.slice(x.key.indexOf(':')) })); }); }); }, Promise.resolve()).then(function () { return tx(['projects'], 'readwrite', function (p) { p.put(rec); }); });
       }); });
   };
@@ -110,15 +111,20 @@
             return true; }); });
           if (P.bg.img && P.bg.img.mid) { if (map[P.bg.img.mid]) P.bg.img.mid = map[P.bg.img.mid]; else { P.bg.img = null; if (P.bg.type === 'image') P.bg.type = 'none'; } }
           if (!P.clips.length) throw new Error('media');
-          VE.reset(); VE.P = P; VE.prune(); cur = { id: id, name: rec.name, created: rec.created, nk: rec.nk || 1, thumb: rec.thumb };
+          VE.reset(); VE.P = P; VE.aiw = rec.aiw || {}; VE.prune(); cur = { id: id, name: rec.name, created: rec.created, nk: rec.nk || 1, thumb: rec.thumb };
           st.hidden = (rec.ui && rec.ui.hidden) || { text: {}, overlay: {}, shape: {} }; st.amuted = (rec.ui && rec.ui.amuted) || {};
           note.textContent = ''; VE.setState('editor'); loading = false; if (rec.ui && rec.ui.zoom) VE.tl.zoomTo(rec.ui.zoom); VE.changed(); VE.seek((rec.ui && rec.ui.pos) || 0, true); mark('Saved', 'ok'); clearTimeout(timer); timer = 0;
           if (lost) VE.toast(lost + ' item' + (lost > 1 ? 's' : '') + ' could not be opened');
+          if (VE.aiResume) setTimeout(function () { VE.aiResume(true); }, 0);   // runs that were paid for and not settled when the project was closed
         });
       });
     }).catch(function (e) { loading = false; dropMedia(); note.textContent = e && e.message === 'media' ? 'The files of this project could not be read from this browser.' : 'This project could not be opened.'; });
   };
   S.cur = function () { return cur; };
+  // A run of a project that is not the open one ended: its note goes straight into that project's record (rec = null removes it).
+  S.patchAiw = function (pid, key, rec) {
+    return tx(['projects'], 'readwrite', function (p) { var r = p.get(pid); r.onsuccess = function () { var x = r.result; if (!x) return; x.aiw = x.aiw || {}; if (rec) x.aiw[key] = rec; else delete x.aiw[key]; p.put(x); }; }).catch(function () {});
+  };
 
   // ── start screen: Your projects above the New project card ──
   var pk = $('.ve-picker'), box = h('<div class="ve-projects" hidden><b class="ve-pt">Your projects</b><div class="ve-plist"></div><b class="ve-pt">New project</b></div>');

@@ -100,12 +100,21 @@
 
   // ── credits that must come back: a charge is remembered until its run is settled, so a closed tab still ends in a refund
   //    request the next time a page of the site opens (the list is shared with /ai/) ──
-  function owed(id, add) { var q = store('vb_ai_refunds') || []; q = q.filter(function (x) { return x.id !== id; }); if (add && A.user) q.push({ id: id, uid: A.user.uid, t: Date.now() }); store('vb_ai_refunds', q.length ? q : null); }
+  //    hold: a run whose request is remembered with the project (aitools.js) and asked again when the project is opened next — its charge waits in the
+  //    editor's own list for as long as the server keeps the answer (30 minutes), then it joins the refund list.
+  var HOLD = 30 * 60 * 1000;
+  function owed(id, add, hold) {
+    var q = (store('vb_ai_refunds') || []).filter(function (x) { return x.id !== id; }), hq = (store('ve_ai_held') || []).filter(function (x) { return x.id !== id; });
+    if (add && A.user) (hold ? hq : q).push({ id: id, uid: A.user.uid, t: Date.now() });
+    store('vb_ai_refunds', q.length ? q : null); store('ve_ai_held', hq.length ? hq : null);
+  }
+  function unhold(id) { if ((store('ve_ai_held') || []).some(function (x) { return x.id === id; })) owed(id, true); }
+  A.settled = function (id) { owed(id, false); };   // the remembered run ended with its result
   function refund(id) {   // → 'yes' | 'pending' | 'no' | 'later'
     return A.ask('/api/credits/refund', { json: { deviceId: A.wallet, chargeId: id } }).then(function (r) {
-      if (!r.ok || typeof r.j.refunded !== 'boolean') return 'later';
+      if (!r.ok || typeof r.j.refunded !== 'boolean') { unhold(id); return 'later'; }
       owed(id, false); setCredits(r.j); return r.j.refunded ? 'yes' : r.j.pending ? 'pending' : 'no';
-    }, function () { return 'later'; });
+    }, function () { unhold(id); return 'later'; });
   }
   A.refund = refund;
   var REFUND = A.REFUND = {
@@ -115,18 +124,21 @@
     later: 'We could not reach the server to return your credits yet. We try again when this page opens next.'
   };
   function flushRefunds() {
+    var held = store('ve_ai_held') || [], old = held.filter(function (x) { return Date.now() - x.t >= HOLD; });   // held runs nobody came back for
+    if (old.length) { store('vb_ai_refunds', (store('vb_ai_refunds') || []).concat(old)); held = held.filter(function (x) { return old.indexOf(x) < 0; }); store('ve_ai_held', held.length ? held : null); }
     var all = (store('vb_ai_refunds') || []).filter(function (x) { return Date.now() - x.t < 6 * 3600 * 1000; }), mine = all.filter(function (x) { return x.uid === A.user.uid; });
     store('vb_ai_refunds', all.length ? all : null);
     return mine.reduce(function (p, x) { return p.then(function () { return refund(x.id); }); }, Promise.resolve());
   }
   // The charge → run → refund-on-failure flow for the tools of routes/ai_tools.js (captions, text to speech, sound effect, music).
-  // o: { tool, cost, detail, ctl, send(chargeId) → { ok, status, j, blob } } → the answer; rejects { kind: 'need' | 'cancel' | 'fail', msg, cost }
+  // o: { tool, cost, detail, ctl, hold (the request is remembered with the project and asked again there, see owed()), send(chargeId) → { ok, status, j, blob } }
+  // → the answer; rejects { kind: 'need' | 'cancel' | 'fail', msg, cost }
   A.ticket = function (o) {
     var ctl = o.ctl || {};
     return A.ask('/api/credits/charge', { json: { deviceId: A.wallet, platform: 'web', tool: o.tool, cost: o.cost, detail: o.detail } }).then(function (ch) {
       if (ch.status === 402) { setCredits(ch.j); throw { kind: 'need', cost: o.cost }; }
       if (!ch.ok || !ch.j.chargeId) throw { kind: 'fail', msg: A.why(ch) + ' No credits were taken.' };
-      setCredits(ch.j); var id = ch.j.chargeId; owed(id, true);
+      setCredits(ch.j); var id = ch.j.chargeId; owed(id, true, o.hold);
       if (ctl.cancelled) return refund(id).then(function (rf) { throw { kind: 'cancel', msg: REFUND[rf] }; });
       return o.send(id).then(function (res) {
         if (ctl.cancelled) return refund(id).then(function (rf) { throw { kind: 'cancel', msg: REFUND[rf] }; });

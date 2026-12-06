@@ -350,13 +350,13 @@
     var m = []; t.forEach(function (c) { var l = m[m.length - 1]; if (l && c[0] <= l[1]) l[1] = Math.max(l[1], c[1]); else m.push(c); }); return m;
   }
   function fmtSil(ms) { var sec = ms / 1000; if (sec >= 60) { var mm = Math.floor(sec / 60), ss = Math.round(sec % 60); return ('0' + mm).slice(-2) + ':' + ('0' + ss).slice(-2); } return sec.toFixed(1) + 's'; }
-  VE.rippleRemove = function (regions) {   // regions: [[start, end]] in timeline ms, sorted, not overlapping; one undo step
+  VE.rippleRemove = function (regions, name) {   // regions: [[start, end]] in timeline ms, sorted, not overlapping; one undo step
     var P = VE.P, tol = 4;
     function removedBefore(t) { var r = 0; for (var i = 0; i < regions.length; i++) { var g = regions[i]; if (g[1] <= t) r += g[1] - g[0]; else { if (g[0] < t) r += t - g[0]; break; } } return r; }
     function remap(t) { return t - removedBefore(t); }
     var only = P.clips.length === 1 && regions.some(function (g) { return g[0] <= tol && g[1] >= VE.dur(P.clips[0]) - tol; }); if (only) { VE.toast('Cannot remove the entire video'); return false; }
     var selId = st.sel && st.sel.type === 'clip' ? st.sel.id : null, pos = st.pos;
-    VE.act('Remove silence', function () {
+    VE.act(name || 'Remove silence', function () {
       var before = {}; P.clips.forEach(function (c) { before[c.id] = VE.dur(c); });
       function splitAt(t) {   // as Split: the left part keeps the In animation, the right part the transition and the Out animation
         var ss = VE.starts(); for (var i = 0; i < P.clips.length; i++) { var c = P.clips[i], off = t - ss[i], len = VE.dur(c); if (off > tol && off < len - tol) {

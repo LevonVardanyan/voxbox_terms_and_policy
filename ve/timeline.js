@@ -552,6 +552,7 @@
     if (d.main) { var it = d.it, half = VE.dur(it) / 2; it.fadeIn = Math.min(it.fadeIn, half); it.fadeOut = Math.min(it.fadeOut, half); }
     if (d.it.kf) { var cutK = d.main ? (d.handle === 'l' ? (d.cut || 0) : 0) : d.it.start - d.start0; VE.kfTrim(d.it, cutK, Math.round(VE.idur(d.it))); }   // keyframes beyond the new ends are removed
     if (d.main && d.handle === 'l') { shiftPx = 0; mshift = null; if (st.pos > d.cstart) st.pos = Math.max(d.cstart, st.pos - (d.cut || 0)); }   // one trim event at the end; the playhead keeps its frame when it can
+    if (d.main && VE.capClamp) VE.capClamp(d.it.id);   // the clip's captions are cut down to its new span, once, when the drag ends (ClampAutoCaptionsToClipEvent)
     VE.dragEnd(name);
     if (d.main && d.handle === 'r') { var e = VE.spans()[d.index]; if (e && st.pos > e.e) st.pos = Math.max(0, e.e - 1); }   // playhead past the new end jumps to it
     VE.seek(st.pos, true);

@@ -164,9 +164,45 @@
         fl.push('[' + acc + '][' + lab + "]overlay=0:0:eof_action=pass:enable='between(t," + f3(s) + ',' + f3(s + dur) + ")'[" + lab + 'm]'); acc = lab + 'm';
       });
     }
-    // text: one transparent picture per text, drawn by the preview's own painter
+    // text: transparent pictures drawn by the preview's own painter. A track with many pictures (a long set of captions, one picture per spoken
+    // word when the highlight is on) is ONE input: its pictures, cut down to the part of the frame the track draws on, are listed with their
+    // lengths in frames (ffconcat) and laid over the video once. A looped picture and an overlay for every word stops FFmpeg at a few hundred.
+    function textSeq(items) {
+      var segs = [], NF = Math.ceil(T * F - 1e-6), i;
+      items.forEach(function (t) {   // frame n shows a picture when its time n/F lies inside the picture's stretch (as the preview decides it)
+        var ks = VE.karSegs(t); (ks.length ? ks : [[null, 0, t.dur]]).forEach(function (g) { var f0 = Math.max(0, Math.ceil((t.start + g[1]) * F / 1000 - 1e-6)), f1 = Math.min(NF, Math.ceil((t.start + g[2]) * F / 1000 - 1e-6)); if (f1 > f0) segs.push({ t: t, hw: g[0], f0: f0, f1: f1 }); });
+      });
+      if (segs.length <= 4) return false;
+      segs.sort(function (x, y) { return x.f0 - y.f0; });
+      for (i = 1; i < segs.length; i++) if (segs[i].f0 < segs[i - 1].f1) return false;   // two texts of one track at the same time: each keeps a picture of its own
+      var sc = document.createElement('canvas'); sc.width = W; sc.height = H; var g = sc.getContext('2d', { willReadFrequently: true }), x0 = W, y0 = H, x1 = -1, y1 = -1;
+      segs.forEach(function (s) {   // the part of the frame these pictures touch
+        g.clearRect(0, 0, W, H); VE.drawText(g, W, H, s.t, 1, s.hw); var d = new Uint32Array(g.getImageData(0, 0, W, H).data.buffer), x, y, o, hit;
+        for (y = 0; y < H; y++) {
+          o = y * W; hit = false;
+          for (x = 0; x < x0; x++) if (d[o + x]) { x0 = x; hit = true; break; }
+          for (x = W - 1; x > x1; x--) if (d[o + x]) { x1 = x; hit = true; break; }
+          if (!hit && (y < y0 || y > y1)) for (x = x0; x <= x1; x++) if (d[o + x]) { hit = true; break; }
+          if (hit) { if (y < y0) y0 = y; if (y > y1) y1 = y; }
+        }
+      });
+      sc.width = sc.height = 1; if (x1 < x0 || y1 < y0) return false;
+      var bx = Math.max(0, Math.floor((x0 - 2) / 2) * 2), by = Math.max(0, Math.floor((y0 - 2) / 2) * 2), bw = Math.min(W - bx, Math.ceil((x1 + 3 - bx) / 2) * 2), bh = Math.min(H - by, Math.ceil((y1 + 3 - by) / 2) * 2);
+      var bc = document.createElement('canvas'), bg = null, id = 'q' + (seq++), list = 'ffconcat version 1.0\n', at = 0, gap = id + '_gap.png';
+      function band(s) { return function () { if (!bg) { bc.width = bw; bc.height = bh; bg = bc.getContext('2d'); } bg.setTransform(1, 0, 0, 1, 0, 0); bg.clearRect(0, 0, bw, bh); if (s) { bg.translate(-bx, -by); VE.drawText(bg, W, H, s.t, 1, s.hw); } return bc; }; }   // painted when the file is written: one small canvas for the whole track
+      function entry(n, frames) { list += 'file ' + n + '\noption framerate ' + F + '\nduration ' + (frames / F).toFixed(6) + '\n'; }   // read at the export's frame rate, so every length is a whole number of frames
+      files.push([gap, band(null)]);
+      segs.forEach(function (s, k) { if (s.f0 > at) entry(gap, s.f0 - at); var n = id + '_' + k + '.png'; files.push([n, band(s)]); entry(n, s.f1 - s.f0); at = s.f1; });
+      list += 'file ' + gap + '\noption framerate ' + F + '\n';   // the list ends on an empty picture
+      files.push([id + '.txt', list]);
+      var i2 = input(['-f', 'concat', '-safe', '0', '-i', id + '.txt']), lab = 'o' + (seq++);
+      fl.push('[' + i2 + ':v]fps=' + F + ',format=rgba[' + lab + ']');
+      fl.push('[' + acc + '][' + lab + ']overlay=' + bx + ':' + by + ':eof_action=pass[' + lab + 'm]'); acc = lab + 'm';
+      return true;
+    }
     for (ti = P.texts.length - 1; ti >= 0; ti--) {
       if (st.hidden.text[ti]) continue;
+      if (textSeq(P.texts[ti].filter(function (t) { return t.start < T * 1000 && t.text.trim(); }))) continue;
       P.texts[ti].forEach(function (t) {
         if (t.start >= T * 1000 || !t.text.trim()) return;
         var ks = VE.karSegs(t); if (ks.length) { ks.forEach(function (g) {   // a karaoke caption: one picture per word, each shown while that word is spoken (as the app exports it)
@@ -275,7 +311,7 @@
     }).then(function () { return fontsReady; }).then(function () {
       if (job.cancelled) throw new Error('cancelled'); prog(3);
       var wins = VE.exportWindows(F), b = build(W, H, F, hasAudio, names, is709, wins), base = wins.length ? 35 : 5; job.graph = b.graph; VE.lastGraph = b.args; job.base = base;
-      return paintWindows(ff, wins, W, H, F, job, written, function (q) { prog(5 + q * 30, 'Rendering video...'); }).then(function () { return b.files.reduce(function (p, f) { return p.then(function () { return typeof f[1] === 'string' ? new TextEncoder().encode(f[1]) : pngBytes(f[1]); }).then(function (d) { written.push(f[0]); return ff.writeFile(f[0], d); }); }, Promise.resolve()).then(function () { prog(base); job.render = true; logs.length = 0; return ff.exec(b.args); }); });
+      return paintWindows(ff, wins, W, H, F, job, written, function (q) { prog(5 + q * 30, 'Rendering video...'); }).then(function () { return b.files.reduce(function (p, f) { return p.then(function () { return typeof f[1] === 'string' ? new TextEncoder().encode(f[1]) : pngBytes(typeof f[1] === 'function' ? f[1]() : f[1]); }).then(function (d) { written.push(f[0]); return ff.writeFile(f[0], d); }); }, Promise.resolve()).then(function () { prog(base); job.render = true; logs.length = 0; return ff.exec(b.args); }); });
     }).then(function (code) { if (job.cancelled) throw new Error('cancelled'); if (code !== 0) throw new Error('ffmpeg ' + code + '\n' + logs.slice(-12).join('\n')); return ff.readFile('out.mp4'); })
       .then(function (data) {
         var blob = new Blob([data.buffer], { type: 'video/mp4' }); if (blob.size < 1000) throw new Error('empty'); running = null; putBack(); doneScreen(blob, !!clipJob);

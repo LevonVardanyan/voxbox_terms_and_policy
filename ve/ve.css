@@ -385,3 +385,6 @@
 .ve-vchip span { display: flex; flex-direction: column; min-width: 0; } .ve-vchip b { font-size: 13px; font-weight: 600; color: #fff; } .ve-vchip em { font-style: normal; font-size: 11px; color: rgba(255,255,255,.55); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ve-vrow { cursor: pointer; box-sizing: border-box; }
 .ve-aiopt i.cost { display: inline-flex; align-items: center; white-space: nowrap; }
+.ve-lchip { display: inline-flex !important; align-items: center; gap: 6px; padding: 0 8px 0 12px !important; max-width: 100%; } .ve-lchip .ms { font-size: 16px; flex: none; } .ve-lchip .ms:last-child { font-size: 18px; color: rgba(255,255,255,.6); } .ve-lchip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ve-langh.gold { color: #FFD166; } .ve-sw.ve-aicard { padding: 10px 14px; cursor: pointer; } .ve-sw.ve-aicard span { color: #fff; font-size: 15px; }
+.ve-run .ve-info .ve-gem { display: inline-block; }
