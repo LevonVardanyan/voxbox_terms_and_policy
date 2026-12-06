@@ -18,15 +18,16 @@
   VE.FX0 = { filter: 0, intensity: 1, exposure: 0, contrast: 0, saturation: 0, warmth: 0, tint: 0, sharpness: 0, vignette: 0, highlights: 0, shadows: 0, fade: 0, vibrance: 0, whites: 0, blacks: 0 };
   VE.TF0 = { flipH: false, flipV: false, rot: 0, fill: false, x: 0.5, y: 0.5, scale: 1 };
   function blank() {
-    return { nid: 1, ratio: 'original', lockedRatio: null, bg: { type: 'none', color: '#000000', grad: { kind: 'linear', angle: 90, c1: '#3F51B5', c2: '#E91E63' } },
-      clips: [], audio: [], texts: [], overlays: [], mainMuted: false, exp: { res: '720P', fps: 30, mbps: 10, mute: false } };
+    return { nid: 1, ratio: 'original', lockedRatio: null, bg: { type: 'none', color: '#000000', grad: { kind: 'linear', angle: 90, c1: '#3F51B5', c2: '#E91E63' }, img: null },
+      clips: [], audio: [], texts: [], overlays: [], shapes: [], mainMuted: false, exp: { res: '720P', fps: 30, mbps: 10, mute: false } };
   }
   VE.P = blank();
-  VE.st = { pos: 0, playing: false, zoom: 0.5, sel: null, mode: 'default', split: 0.353, reorder: false, slip: null, guides: false, peek: null, hidden: { text: {}, overlay: {} }, amuted: {}, full: false, transform: false };
+  VE.st = { pos: 0, playing: false, zoom: 0.5, sel: null, mode: 'default', split: 0.353, reorder: false, slip: null, guides: false, peek: null, hidden: { text: {}, overlay: {}, shape: {} }, amuted: {}, full: false, transform: false };
+  VE.LANES = ['audio', 'texts', 'overlays', 'shapes'];
   VE.id = function () { return VE.P.nid++; };
   VE.newClip = function (m) {
     return { id: VE.id(), mid: m.id, kind: m.kind, a: 0, b: m.kind === 'photo' ? 3000 : m.dur, speed: 1, pitch: true, vol: 100, fadeIn: 0, fadeOut: 0, fic: 0, foc: 0,
-      fx: Object.assign({}, VE.FX0), opacity: 1, tf: Object.assign({}, VE.TF0), crop: { l: 0, t: 0, r: 1, b: 1 }, bgBlur: 0, bgFx: false, trans: null, animIn: null, animOut: null, detached: false };
+      fx: Object.assign({}, VE.FX0), opacity: 1, tf: Object.assign({}, VE.TF0), crop: { l: 0, t: 0, r: 1, b: 1, rot: 0 }, mask: null, bgBlur: 0, bgFx: false, trans: null, animIn: null, animOut: null, detached: false };
   };
   VE.reset = function () { VE.P = blank(); VE.hist.undo = []; VE.hist.redo = []; VE.st.pos = 0; VE.st.sel = null; VE.st.mode = 'default'; VE.st.reorder = false; VE.st.slip = null; };
 
@@ -50,7 +51,7 @@
   VE.total = function () { return Math.round(VE.contentEnd()); };   // the project lasts as long as its longest content
   VE.contentEnd = function () {   // the end of the longest content (lane background)
     var t = VE.mainTotal();
-    ['audio', 'texts', 'overlays'].forEach(function (k) { VE.P[k].forEach(function (tr) { tr.forEach(function (it) { t = Math.max(t, it.start + VE.idur(it)); }); }); });
+    VE.LANES.forEach(function (k) { VE.P[k].forEach(function (tr) { tr.forEach(function (it) { t = Math.max(t, it.start + VE.idur(it)); }); }); });
     return t;
   };
   // visual spans: with a transition each side is shortened by half of it
@@ -62,7 +63,7 @@
   VE.clipById = function (id) { for (var i = 0; i < VE.P.clips.length; i++) if (VE.P.clips[i].id === id) return VE.P.clips[i]; return null; };
   // secondary items: {start, a, b, speed} (audio / overlay) or {start, dur} (text)
   VE.idur = function (it) { return it.dur != null && it.a == null ? it.dur : (it.b - it.a) / (it.speed || 1); };
-  VE.KEY = { audio: 'audio', text: 'texts', overlay: 'overlays' };
+  VE.KEY = { audio: 'audio', text: 'texts', overlay: 'overlays', shape: 'shapes' };
   VE.find = function (type, id) {
     if (type === 'clip') { var i = VE.P.clips.indexOf(VE.clipById(id)); return i < 0 ? null : { it: VE.P.clips[i], index: i }; }
     var trs = VE.P[VE.KEY[type]];
@@ -76,7 +77,7 @@
     if (!forceNew) for (var t = 0; t < trs.length; t++) if (VE.fits(trs[t], it)) { trs[t].push(it); return t; }
     trs.push([it]); return trs.length - 1;
   };
-  VE.prune = function () { ['audio', 'texts', 'overlays'].forEach(function (k) { var t = VE.P[k]; while (t.length && !t[t.length - 1].length) t.pop(); }); };
+  VE.prune = function () { VE.LANES.forEach(function (k) { var t = VE.P[k]; while (t.length && !t[t.length - 1].length) t.pop(); }); };
 
   // ── ratio ──
   VE.RATIOS = ['original', '9:16', '1:1', '16:9', '4:3', '3:4', '4:5', '5:4', '21:9'];
@@ -134,7 +135,7 @@
   VE.snapPoints = function (skipId) {
     var pts = [VE.st.pos, 0];
     VE.spans().forEach(function (sp, i) { if (VE.P.clips[i].id !== skipId) pts.push(sp.s, sp.e); });
-    ['audio', 'texts', 'overlays'].forEach(function (k) { VE.P[k].forEach(function (tr) { tr.forEach(function (it) { if (it.id !== skipId) pts.push(it.start, it.start + VE.idur(it)); }); }); });
+    VE.LANES.forEach(function (k) { VE.P[k].forEach(function (tr) { tr.forEach(function (it) { if (it.id !== skipId) pts.push(it.start, it.start + VE.idur(it)); }); }); });
     return pts;
   };
   VE.snapTo = function (t, pts) { var th = 50 / VE.st.zoom, best = null, bd = th; pts.forEach(function (p) { var d = Math.abs(p - t); if (d <= bd) { bd = d; best = p; } }); return best; };
@@ -151,5 +152,59 @@
     if (it.fadeIn > 0 && off < it.fadeIn) g *= VE.curve(it.fic || 0, off / it.fadeIn);
     if (it.fadeOut > 0 && off > len - it.fadeOut) g *= VE.curve(it.foc || 0, (len - off) / it.fadeOut);
     return g;
+  };
+  // ── keyframes (clip_keyframe.dart, KeyframeInterpolator.kt): position, scale, rotation and opacity at a time of the item;
+  //    the curve of a keyframe shapes the way to the next one ──
+  VE.INTERP = ['Linear', 'Step', 'Ease In', 'Ease Out', 'Ease', 'Cubic In', 'Cubic Out', 'Expo Out', 'Back In', 'Back Out', 'Elastic Out', 'Bounce Out'];
+  VE.KFTOL = 50;
+  VE.applyCurve = function (t, k) {
+    var u, c3 = 2.70158, c1 = 1.70158;
+    switch (k) {
+      case 1: return t < 1 ? 0 : 1;
+      case 2: return t * t;
+      case 3: return 1 - (1 - t) * (1 - t);
+      case 4: return t < 0.5 ? 2 * t * t : -1 + (4 - 2 * t) * t;
+      case 5: return t * t * t;
+      case 6: u = 1 - t; return 1 - u * u * u;
+      case 7: return t === 1 ? 1 : 1 - Math.pow(2, -10 * t);
+      case 8: return c3 * t * t * t - c1 * t * t;
+      case 9: u = t - 1; return 1 + c3 * u * u * u + c1 * u * u;
+      case 10: return t === 0 || t === 1 ? t : Math.pow(2, -10 * t) * Math.sin((t * 10 - 0.75) * (2 * Math.PI) / 3) + 1;
+      case 11: if (t < 1 / 2.75) return 7.5625 * t * t; if (t < 2 / 2.75) { u = t - 1.5 / 2.75; return 7.5625 * u * u + 0.75; } if (t < 2.5 / 2.75) { u = t - 2.25 / 2.75; return 7.5625 * u * u + 0.9375; } u = t - 2.625 / 2.75; return 7.5625 * u * u + 0.984375;
+    }
+    return t;
+  };
+  var KP = ['x', 'y', 'scale', 'rot', 'opacity'];
+  function kfRead(it) { var tf = it.a != null; return { x: tf ? it.tf.x : it.x, y: tf ? it.tf.y : it.y, scale: tf ? it.tf.scale : it.scale, rot: it.rot || 0, opacity: it.opacity == null ? 1 : it.opacity }; }
+  function kfWrite(it, v) { if (it.a != null) { it.tf.x = v.x; it.tf.y = v.y; it.tf.scale = v.scale; } else { it.x = v.x; it.y = v.y; it.scale = v.scale; } it.rot = v.rot; it.opacity = v.opacity; }
+  VE.kfState = function (it, local) {   // the animated values at a time of the item (resolveAtTime), null without keyframes
+    var k = it.kf; if (!k || !k.length) return null;
+    if (local <= k[0].t) return k[0]; if (local >= k[k.length - 1].t) return k[k.length - 1];
+    for (var i = 0; i < k.length - 1; i++) {
+      var a = k[i], b = k[i + 1]; if (local < a.t || local > b.t) continue; if (local === a.t) return a; if (local === b.t) return b;
+      var d = b.t - a.t, t = VE.applyCurve(d > 0 ? VE.clamp(local - a.t, 0, d) / d : 1, a.ip || 0), o = {}; KP.forEach(function (p) { o[p] = a[p] + (b[p] - a[p]) * t; }); return o;
+    }
+    return k[k.length - 1];
+  };
+  VE.kfApply = function (it, local) {   // the item as it is drawn at that time
+    var v = VE.kfState(it, local); if (!v) return it;
+    var o = Object.assign({}, it); if (it.a != null) o.tf = Object.assign({}, it.tf, { x: v.x, y: v.y, scale: v.scale }); else { o.x = v.x; o.y = v.y; o.scale = v.scale; } o.rot = v.rot; o.opacity = v.opacity; return o;
+  };
+  VE.kfLocal = function (type, it) { var start = type === 'clip' ? VE.starts()[VE.P.clips.indexOf(it)] : it.start; return VE.clamp(Math.round(VE.st.pos - start), 0, Math.round(VE.idur(it))); };
+  VE.kfAt = function (it, local) { var k = it.kf || []; for (var i = 0; i < k.length; i++) if (Math.abs(k[i].t - local) <= VE.KFTOL) return k[i]; return null; };
+  VE.kfLeft = function (it, local) { var k = it.kf || []; for (var i = 0; i < k.length - 1; i++) if (local > k[i].t + VE.KFTOL && local < k[i + 1].t - VE.KFTOL) return k[i]; return null; };   // strictly between two keyframes
+  VE.kfLoad = function (type, it) { var v = VE.kfState(it, VE.kfLocal(type, it)); if (v) kfWrite(it, v); };   // before an edit: the item takes the values shown now
+  VE.kfSync = function (type, it) {   // after an edit of an item that has keyframes: the keyframe at the playhead takes the new values (made if missing)
+    if (!it.kf || !it.kf.length) return; var local = VE.kfLocal(type, it), k = VE.kfAt(it, local), v = kfRead(it);
+    if (!k) { k = { t: local, ip: 0 }; it.kf.push(k); it.kf.sort(function (a, b) { return a.t - b.t; }); }
+    KP.forEach(function (p) { k[p] = v[p]; });
+  };
+  VE.kfToggle = function () {   // the diamond button: add or remove a keyframe at the playhead
+    var s = VE.st.sel, f = s && VE.find(s.type, s.id); if (!f || s.type === 'audio') return; var it = f.it, local = VE.kfLocal(s.type, it), k = VE.kfAt(it, local);
+    if (k) VE.act('Remove keyframe', function () { it.kf.splice(it.kf.indexOf(k), 1); if (!it.kf.length) delete it.kf; });
+    else VE.act('Add keyframe', function () { var v = VE.kfState(it, local) || kfRead(it), n = { t: local, ip: 0 }; KP.forEach(function (p) { n[p] = v[p]; }); it.kf = (it.kf || []).concat([n]).sort(function (a, b) { return a.t - b.t; }); kfWrite(it, n); });
+  };
+  VE.kfTrim = function (it, cutStart, len) {   // after a trim or split: keyframes move with the cut start, those outside are removed
+    if (!it.kf) return; it.kf = it.kf.map(function (k) { return Object.assign({}, k, { t: Math.round(k.t - cutStart) }); }).filter(function (k) { return k.t >= 0 && k.t <= len; }); if (!it.kf.length) delete it.kf;
   };
 })();

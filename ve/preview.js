@@ -4,14 +4,15 @@
 (function () {
   var VE = window.VE; if (!VE) return;
   var st = VE.st, cv = VE.$('.ve-prev canvas'), g = cv.getContext('2d'), wrap = VE.$('.ve-prev'), giz = VE.$('.ve-giz');
-  var players = {}, scratch = [document.createElement('canvas'), document.createElement('canvas')], small = document.createElement('canvas');
+  var players = {}, scratch = [document.createElement('canvas'), document.createElement('canvas')], small = document.createElement('canvas'), layer = document.createElement('canvas'), bgc = document.createElement('canvas');
   var hasFilter = (function () { try { var c = document.createElement('canvas').getContext('2d'); c.filter = 'blur(2px)'; return c.filter === 'blur(2px)'; } catch (e) { return false; } })();
-  var boxes = [], need = false, clock = null;
+  var boxes = [], need = false, clock = null, curFrame = 0;
   VE.BLUR = [0, 0.012, 0.025, 0.045, 0.08];   // None, Light, Medium, Heavy, Max: sigma as a fraction of the canvas short side
 
   // ── transitions the web can do (name -> ffmpeg xfade) ──
   VE.TRANS = [['', 'None'], ['fade', 'Fade'], ['dissolve', 'Dissolve'], ['fadeblack', 'Black'], ['fadewhite', 'Flash'], ['hblur', 'Blur'], ['slideleft', 'Slide Left'], ['slideright', 'Slide Right'], ['slideup', 'Slide Up'], ['slidedown', 'Slide Down'],
-    ['wipeleft', 'Wipe Left'], ['wiperight', 'Wipe Right'], ['wipeup', 'Wipe Up'], ['wipedown', 'Wipe Down'], ['circleopen', 'Circle'], ['circleclose', 'Circle 2'], ['vertopen', 'Open Hor'], ['horzopen', 'Open Vert'], ['vertclose', 'Close Hor'], ['horzclose', 'Close Vert']];
+    ['wipeleft', 'Wipe Left'], ['wiperight', 'Wipe Right'], ['wipeup', 'Wipe Up'], ['wipedown', 'Wipe Down'], ['circleopen', 'Circle'], ['circleclose', 'Circle 2'], ['heart', 'Heart'], ['vertopen', 'Open Hor'], ['openhor2', 'Open Hor 2'], ['horzopen', 'Open Vert'], ['openvert2', 'Open Vert 2'],
+    ['vertclose', 'Close Hor'], ['closehor2', 'Close Hor 2'], ['horzclose', 'Close Vert'], ['closevert2', 'Close Vert 2'], ['flip', 'Flip'], ['spincw', 'Spin Right'], ['spinccw', 'Spin Left']];
 
   // ── text ──
   VE.FONTS = [['Roboto', 'Sans Serif'], ['Montserrat', 'Sans Serif'], ['Poppins', 'Sans Serif'], ['Oswald', 'Sans Serif'], ['Raleway', 'Sans Serif'], ['Nunito', 'Sans Serif'], ['Inter', 'Sans Serif'], ['Barlow', 'Sans Serif'],
@@ -59,6 +60,60 @@
     return { cx: t.x * W, cy: t.y * H, w: (L.w + padH * 2 + 8) * k, h: (L.h + padV * 2 + 4) * k, rot: t.rot };
   };
 
+  // ── shapes (shape_overlay.dart, shape_overlay_renderer.dart) ──
+  VE.SHAPES = [['rectangle', 'Rectangle', 'rectangle'], ['ellipse', 'Ellipse', 'circle'], ['triangle', 'Triangle', 'change_history'], ['diamond', 'Diamond', 'diamond'], ['pentagon', 'Pentagon', 'pentagon'], ['hexagon', 'Hexagon', 'hexagon'], ['star', 'Star', 'star'],
+    ['polygon', 'Polygon', 'shapes'], ['heart', 'Heart', 'favorite'], ['speechBubble', 'Bubble', 'chat_bubble'], ['chevron', 'Chevron', 'chevron_right'], ['cross', 'Cross', 'add'], ['line', 'Line', 'horizontal_rule'], ['arrow', 'Arrow', 'arrow_forward']];
+  VE.shapeName = function (t) { for (var i = 0; i < VE.SHAPES.length; i++) if (VE.SHAPES[i][0] === t) return VE.SHAPES[i][1]; return 'Shape'; };
+  VE.newShape = function (type, start) {   // a square at half of the preview, centred, 3 s
+    var r = VE.ratio(), w = 1 > r ? 0.5 : 0.5 / r, hh = 1 > r ? 0.5 * r : 0.5;
+    return { id: VE.id(), start: start, dur: 3000, shape: type, x: 0.5, y: 0.5, w: w, h: hh, scale: 1, rot: 0, opacity: 1, tf: { flipH: false, flipV: false, rot: 0 }, radius: 0, sides: 6, points: 5, inner: 0.45, thick: 0.2,
+      fill: '#4F8DF7', fillOp: 1, grad: { on: false, c2: '#9C5BF7', kind: 'linear', angle: 90 }, border: { color: null, width: 0 }, shadow: { color: null, opacity: 1, blur: 0, dist: 0, angle: 45 }, animIn: null, animOut: null };
+  };
+  VE.shapeDeco = function (s) { var f = 0; if (s.border.color && s.border.width > 0) f += s.border.width / 2; if (s.shadow.color && s.shadow.opacity > 0) f += s.shadow.blur * 2 + s.shadow.dist; return f; };
+  function shapePath(c, s, x, y, w, h) {   // the outline inside the content rect; false = nothing to fill here
+    var ty = s.shape, m = Math.min(w, h), cx = x + w / 2, cy = y + h / 2, i, a, n;
+    function poly(n, inner) { var k = inner ? n * 2 : n; for (i = 0; i < k; i++) { a = -Math.PI / 2 + i * (inner ? Math.PI / n : 2 * Math.PI / n); var q = inner && i % 2 ? inner : 1, px = cx + w / 2 * q * Math.cos(a), py = cy + h / 2 * q * Math.sin(a); if (i) c.lineTo(px, py); else c.moveTo(px, py); } c.closePath(); }
+    function P(ux, uy) { return [x + ux * w, y + uy * h]; }
+    function cub(p1, p2, p3) { c.bezierCurveTo(p1[0], p1[1], p2[0], p2[1], p3[0], p3[1]); }
+    c.beginPath();
+    if (ty === 'rectangle') { var r = VE.clamp(s.radius * m, 0, m / 2); if (c.roundRect) c.roundRect(x, y, w, h, r); else c.rect(x, y, w, h); }
+    else if (ty === 'ellipse') c.ellipse(cx, cy, w / 2, h / 2, 0, 0, Math.PI * 2);
+    else if (ty === 'triangle') { c.moveTo(cx, y); c.lineTo(x + w, y + h); c.lineTo(x, y + h); c.closePath(); }
+    else if (ty === 'diamond') { c.moveTo(cx, y); c.lineTo(x + w, cy); c.lineTo(cx, y + h); c.lineTo(x, cy); c.closePath(); }
+    else if (ty === 'pentagon') poly(5); else if (ty === 'hexagon') poly(6); else if (ty === 'polygon') poly(VE.clamp(s.sides, 3, 12));
+    else if (ty === 'star') poly(VE.clamp(s.points, 3, 12), VE.clamp(s.inner, 0.1, 0.9));
+    else if (ty === 'heart') { var p0 = P(0.5, 0.86); c.moveTo(p0[0], p0[1]); cub(P(0.06, 0.54), P(0.04, 0.22), P(0.30, 0.16)); cub(P(0.42, 0.13), P(0.48, 0.20), P(0.5, 0.30)); cub(P(0.52, 0.20), P(0.58, 0.13), P(0.70, 0.16)); cub(P(0.96, 0.22), P(0.94, 0.54), P(0.5, 0.86)); c.closePath(); }
+    else if (ty === 'speechBubble') {   // rounded box (78% of the height) joined with the tail
+      var bh = h * 0.78, rr = VE.clamp(s.radius * m, 4, m / 2), x1 = x + w * 0.22, x2 = x + w * 0.42; rr = Math.min(rr, bh / 2, w / 2);
+      c.moveTo(x + rr, y); c.lineTo(x + w - rr, y); c.arcTo(x + w, y, x + w, y + rr, rr); c.lineTo(x + w, y + bh - rr); c.arcTo(x + w, y + bh, x + w - rr, y + bh, rr); c.lineTo(x2, y + bh); c.lineTo(x + w * 0.14, y + h); c.lineTo(Math.max(x1, x + rr), y + bh); c.lineTo(x + rr, y + bh); c.arcTo(x, y + bh, x, y + bh - rr, rr); c.lineTo(x, y + rr); c.arcTo(x, y, x + rr, y, rr); c.closePath();
+    }
+    else if (ty === 'cross') { var ar = s.thick * m / 2; c.moveTo(cx - ar, y); c.lineTo(cx + ar, y); c.lineTo(cx + ar, cy - ar); c.lineTo(x + w, cy - ar); c.lineTo(x + w, cy + ar); c.lineTo(cx + ar, cy + ar); c.lineTo(cx + ar, y + h); c.lineTo(cx - ar, y + h); c.lineTo(cx - ar, cy + ar); c.lineTo(x, cy + ar); c.lineTo(x, cy - ar); c.lineTo(cx - ar, cy - ar); c.closePath(); }
+    else if (ty === 'line') { var hf = s.thick * m / 2; c.rect(x, cy - hf, w, hf * 2); }
+    else if (ty === 'chevron') { c.moveTo(x, y); c.lineTo(x + w, cy); c.lineTo(x, y + h); }
+    else if (ty === 'arrow') { var head = Math.min(w * 0.35, h), se = x + w - head, hh = s.thick * m / 2; c.moveTo(x, cy - hh); c.lineTo(se, cy - hh); c.lineTo(se, y); c.lineTo(x + w, cy); c.lineTo(se, y + h); c.lineTo(se, cy + hh); c.lineTo(x, cy + hh); c.closePath(); }
+  }
+  VE.drawShape = function (c, W, H, s, alpha) {
+    var bw = s.w * s.scale * W, bh = s.h * s.scale * H, an = alpha && alpha.masks ? alpha : REST, out = { cx: s.x * W, cy: s.y * H, w: bw, h: bh, rot: s.rot || 0 }; if (bw <= 0 || bh <= 0) return out;
+    var minFull = Math.min(bw, bh), f = VE.shapeDeco(s), cm = (minFull - 2) / (1 + 2 * f), mg = f * cm + 1, cw = bw - mg * 2, ch = bh - mg * 2; if (cw <= 0 || ch <= 0) return out;
+    var x = -bw / 2 + mg, y = -bh / 2 + mg, ms = Math.min(cw, ch), stroked = s.shape === 'chevron', sw = s.thick * ms, hasSh = s.shadow.color && s.shadow.opacity > 0;
+    function geo(style) { shapePath(c, s, x, y, cw, ch); if (stroked) { c.strokeStyle = style; c.lineWidth = sw; c.lineCap = 'round'; c.lineJoin = 'round'; c.stroke(); } else { c.fillStyle = style; c.fill(); } }
+    c.save(); c.translate(out.cx, out.cy); animApply(c, an, W, H); c.scale(s.tf.flipH ? -1 : 1, s.tf.flipV ? -1 : 1); c.rotate(((s.tf.rot || 0) + (s.rot || 0)) * Math.PI / 180); c.globalAlpha = an.a * s.opacity;
+    if (hasSh) {
+      var ra = s.shadow.angle * Math.PI / 180, dist = s.shadow.dist * cm, blur = s.shadow.blur * cm;
+      c.save(); if (blur > 0 && hasFilter) c.filter = 'blur(' + (blur * 0.57735 + 0.5).toFixed(2) + 'px)'; c.translate(Math.cos(ra) * dist, Math.sin(ra) * dist); geo(rgba(s.shadow.color, s.shadow.opacity)); c.restore();
+    }
+    var fill = rgba(s.fill, s.fillOp);
+    if (s.grad.on) {
+      var gcx = x + cw / 2, gcy = y + ch / 2, gr;
+      if (s.grad.kind === 'radial') gr = c.createRadialGradient(gcx, gcy, 0, gcx, gcy, Math.max(cw, ch) / 2 || 1);
+      else { var ga = s.grad.angle * Math.PI / 180, dx = Math.cos(ga), dy = Math.sin(ga); gr = c.createLinearGradient(gcx - dx * cw / 2, gcy - dy * ch / 2, gcx + dx * cw / 2, gcy + dy * ch / 2); }
+      gr.addColorStop(0, rgba(s.fill, s.fillOp)); gr.addColorStop(1, rgba(s.grad.c2, s.fillOp)); fill = gr;
+    }
+    geo(fill);
+    if (!stroked && s.border.color && s.border.width > 0) { shapePath(c, s, x, y, cw, ch); c.strokeStyle = s.border.color; c.lineWidth = s.border.width * cm; c.lineJoin = 'round'; c.stroke(); }
+    c.restore(); return out;
+  };
+
   // ── one visual (clip / overlay) ──
   function blurDraw(c, W, H, src, sw, sh, sx, sy, scw, sch, sigma) {   // the source scaled to fill the canvas, blurred
     var k = Math.max(W / scw, H / sch), dw = scw * k, dh = sch * k;
@@ -73,12 +128,22 @@
   };
   function drawVisual(c, W, H, it, src, sw, sh, main, alpha, maxSide) {
     var cr = it.crop, tf = it.tf, B = VE.visualBox(W, H, it, sw, sh, main);
-    var fr = VE.fxFrame(src, sw, sh, it.fx, maxSide), fk = fr === src ? 1 : fr.width / sw, fh = fr === src ? 1 : fr.height / sh;
+    var fr = VE.fxFrame(src, sw, sh, it.fx, maxSide, curFrame), fk = fr === src ? 1 : fr.width / sw, fh = fr === src ? 1 : fr.height / sh;
     if (main && it.bgBlur > 0) { var bs = it.bgFx ? fr : src, bk = it.bgFx ? fk : 1, bh = it.bgFx ? fh : 1; blurDraw(c, W, H, bs, sw, sh, cr.l * sw * bk, cr.t * sh * bh, B.cw * bk, B.ch * bh, VE.BLUR[it.bgBlur] * Math.min(W, H)); }
     var an = alpha && alpha.masks ? alpha : REST, dw = B.cw * B.k, dh = B.ch * B.k;
     c.save(); c.translate(B.cx, B.cy); animApply(c, an, W, H); c.scale(tf.flipH ? -1 : 1, tf.flipV ? -1 : 1); c.rotate((tf.rot + (it.rot || 0)) * Math.PI / 180); c.globalAlpha = an.a * it.opacity; animMask(c, an, dw, dh);
-    c.drawImage(fr, cr.l * sw * fk, cr.t * sh * fh, B.cw * fk, B.ch * fh, -dw / 2, -dh / 2, dw, dh);
-    if (it.fx.vignette > 0) c.drawImage(VE.vignette(it.fx.vignette, B.cw / B.ch), -dw / 2, -dh / 2, dw, dh);
+    var mk = VE.maskOn(it) ? VE.maskCanvas(it.mask, dw, dh) : null, t = c, ox = -dw / 2, oy = -dh / 2, lw = dw, lh = dh;
+    if (mk) {   // the picture goes to a layer of its own, the mask cuts it, the layer is drawn in place
+      var lk = Math.min(1, 2048 / Math.max(dw, dh)); lw = Math.max(2, Math.round(dw * lk)); lh = Math.max(2, Math.round(dh * lk));
+      if (layer.width !== lw || layer.height !== lh) { layer.width = lw; layer.height = lh; } t = layer.getContext('2d'); t.globalCompositeOperation = 'source-over'; t.clearRect(0, 0, lw, lh); ox = 0; oy = 0;
+    }
+    if (cr.rot) {   // fine straighten (applyCrop): the picture turns about the crop's centre and grows just enough to fill it
+      var th = cr.rot * Math.PI / 180, dar = B.cw / B.ch, fs = Math.cos(th) + Math.max(dar, 1 / dar) * Math.abs(Math.sin(th)), kx = lw / B.cw, ky = lh / B.ch;
+      t.save(); t.beginPath(); t.rect(ox, oy, lw, lh); t.clip(); t.translate(ox + lw / 2, oy + lh / 2); t.rotate(-th); t.scale(fs, fs);
+      t.drawImage(fr, 0, 0, sw * fk, sh * fh, -(cr.l + cr.r) / 2 * sw * kx, -(cr.t + cr.b) / 2 * sh * ky, sw * kx, sh * ky); t.restore();
+    } else t.drawImage(fr, cr.l * sw * fk, cr.t * sh * fh, B.cw * fk, B.ch * fh, ox, oy, lw, lh);
+    if (it.fx.vignette > 0) t.drawImage(VE.vignette(it.fx.vignette, B.cw / B.ch, it.fx), ox, oy, lw, lh);
+    if (mk) { t.globalCompositeOperation = 'destination-in'; t.drawImage(mk, 0, 0, lw, lh); t.globalCompositeOperation = 'source-over'; c.drawImage(layer, -dw / 2, -dh / 2, dw, dh); }
     c.restore();
     return { cx: B.cx, cy: B.cy, w: B.w, h: B.h, rot: it.rot || 0 };
   }
@@ -126,6 +191,13 @@
       else { var a = G.angle * Math.PI / 180, r = (Math.abs(Math.cos(a)) * W + Math.abs(Math.sin(a)) * H) / 2; gr = c.createLinearGradient(W / 2 - Math.cos(a) * r, H / 2 - Math.sin(a) * r, W / 2 + Math.cos(a) * r, H / 2 + Math.sin(a) * r); }
       gr.addColorStop(0, G.c1); gr.addColorStop(1, G.c2); c.fillStyle = gr; c.fillRect(0, 0, W, H);
     }
+    else if (bg.type === 'image' && bg.img) {   // a photo behind the clips: Fit / Fill, quarter turns, flips, blur level
+      var I = bg.img, m = VE.media[I.mid]; if (!m || !m.img) return;
+      var turned = I.rot % 180 !== 0, iw = turned ? m.h : m.w, ih = turned ? m.w : m.h, k = I.fit === 'contain' ? Math.min(W / iw, H / ih) : Math.max(W / iw, H / ih), sig = VE.BLUR[I.blur || 0] * Math.min(W, H);
+      var t = c; if (sig > 0) { if (bgc.width !== W || bgc.height !== H) { bgc.width = W; bgc.height = H; } t = bgc.getContext('2d'); t.setTransform(1, 0, 0, 1, 0, 0); t.fillStyle = '#000'; t.fillRect(0, 0, W, H); }
+      t.save(); t.translate(W / 2, H / 2); t.rotate(I.rot * Math.PI / 180); t.scale(I.flipH ? -1 : 1, I.flipV ? -1 : 1); t.drawImage(m.img, -m.w * k / 2, -m.h * k / 2, m.w * k, m.h * k); t.restore();
+      if (sig > 0) blurDraw(c, W, H, bgc, W, H, 0, 0, W, H, sig);
+    }
   }
   VE.paintBg = paintBg;
 
@@ -148,7 +220,7 @@
   }
   function layerMain(c, W, H, e, maxSide, raw) {
     paintBg(c, W, H); var f = frameOf('m' + (e.i % 2), e.c, e.local); if (!f) return null;
-    var it = raw ? Object.assign({}, e.c, { fx: VE.FX0 }) : e.c;
+    var kc = VE.kfApply(e.c, e.local), it = raw ? Object.assign({}, kc, { fx: VE.FX0 }) : kc;
     return drawVisual(c, W, H, it, f.src, f.w, f.h, true, animAlpha(e.c, e.local, e.len), maxSide);
   }
   function transition(c, W, H, A, B, type, p) {
@@ -165,17 +237,17 @@
     else if (/^wipe/.test(type)) { c.drawImage(A, 0, 0, W, H); clipDraw(B, function () { if (type === 'wipeleft') c.rect(W * q, 0, W * p, H); else if (type === 'wiperight') c.rect(0, 0, W * p, H); else if (type === 'wipeup') c.rect(0, H * q, W, H * p); else c.rect(0, 0, W, H * p); }); }
     else if (type === 'circleopen') { c.drawImage(A, 0, 0, W, H); clipDraw(B, function () { c.arc(W / 2, H / 2, D * p, 0, 7); }); }
     else if (type === 'circleclose') { c.drawImage(B, 0, 0, W, H); clipDraw(A, function () { c.arc(W / 2, H / 2, D * q, 0, 7); }); }
-    else if (type === 'vertopen') { c.drawImage(A, 0, 0, W, H); clipDraw(B, function () { c.rect(W / 2 * q, 0, W * p, H); }); }
-    else if (type === 'horzopen') { c.drawImage(A, 0, 0, W, H); clipDraw(B, function () { c.rect(0, H / 2 * q, W, H * p); }); }
-    else if (type === 'vertclose') { c.drawImage(B, 0, 0, W, H); clipDraw(A, function () { c.rect(W / 2 * p, 0, W * q, H); }); }
-    else if (type === 'horzclose') { c.drawImage(B, 0, 0, W, H); clipDraw(A, function () { c.rect(0, H / 2 * p, W, H * q); }); }
+    else if (VE.GLTRANS[type]) {   // the app's own shaders (heart, open / close with and without zoom, flip, spin)
+      var gt = VE.glTransition(A, B, W, H, type, p);
+      if (gt) c.drawImage(gt, 0, 0, W, H); else { c.drawImage(A, 0, 0, W, H); c.globalAlpha = p; c.drawImage(B, 0, 0, W, H); c.globalAlpha = 1; }
+    }
     else { c.drawImage(A, 0, 0, W, H); c.globalAlpha = p; c.drawImage(B, 0, 0, W, H); c.globalAlpha = 1; }
   }
   VE.drawTransition = transition;
   function eachItem(key, t, fn) { VE.P[key].forEach(function (tr, ti) { tr.forEach(function (it) { var len = VE.idur(it); if (t >= it.start && t < it.start + len) fn(it, ti, t - it.start, len); }); }); }
   // paints the whole frame; returns the boxes of text / overlays for the gizmo
   VE.render = function (c, W, H, t, opt) {
-    opt = opt || {}; var out = [], ms = opt.maxSide || 1280, M = mainAt(t);
+    opt = opt || {}; var out = [], ms = opt.maxSide || 1280, M = mainAt(t); curFrame = Math.floor(t * 30 / 1000);
     c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1;
     if (M.length === 2 && M[0].c.trans && M[0].c.trans.type) {
       scratch.forEach(function (s, i) { if (s.width !== W || s.height !== H) { s.width = W; s.height = H; } layerMain(s.getContext('2d'), W, H, M[i], ms, opt.raw); });
@@ -186,12 +258,16 @@
       VE.P.overlays[ti].forEach(function (it) {
         var len = VE.idur(it), local = t - it.start; if (local < 0 || local >= len) return;
         var f = frameOf('o' + it.id, it, local); if (!f) return;
-        out.push({ type: 'overlay', id: it.id, b: drawVisual(c, W, H, it, f.src, f.w, f.h, false, animAlpha(it, local, len), ms) });
+        out.push({ type: 'overlay', id: it.id, b: drawVisual(c, W, H, VE.kfApply(it, local), f.src, f.w, f.h, false, animAlpha(it, local, len), ms) });
       });
+    }
+    for (ti = VE.P.shapes.length - 1; ti >= 0; ti--) {   // shapes sit between overlays and text
+      if (st.hidden.shape[ti]) continue;
+      VE.P.shapes[ti].forEach(function (it) { var local = t - it.start; if (local < 0 || local >= it.dur) return; out.push({ type: 'shape', id: it.id, b: VE.drawShape(c, W, H, VE.kfApply(it, local), animAlpha(it, local, it.dur)) }); });
     }
     for (ti = VE.P.texts.length - 1; ti >= 0; ti--) {
       if (st.hidden.text[ti]) continue;
-      VE.P.texts[ti].forEach(function (it) { var local = t - it.start; if (local < 0 || local >= it.dur) return; out.push({ type: 'text', id: it.id, b: VE.drawText(c, W, H, it, animAlpha(it, local, it.dur)) }); });
+      VE.P.texts[ti].forEach(function (it) { var local = t - it.start; if (local < 0 || local >= it.dur) return; out.push({ type: 'text', id: it.id, b: VE.drawText(c, W, H, VE.kfApply(it, local), animAlpha(it, local, it.dur)) }); });
     }
     return out;
   };
@@ -202,12 +278,12 @@
     if (!p) {
       var el = document.createElement(video ? 'video' : 'audio'); el.playsInline = true; el.preload = 'auto'; p = players[key] = { el: el, mid: null, gain: null };
       try { var ac = window.VB.ac(); var s = ac.createMediaElementSource(el); p.gain = ac.createGain(); s.connect(p.gain); p.gain.connect(ac.destination); } catch (e) {}
-      el.addEventListener('seeked', function () { if (p.want != null) { var w = p.want; p.want = null; seekEl(p, w); } req(); }); el.addEventListener('loadeddata', req); el.addEventListener('canplay', req);
+      el.addEventListener('seeked', function () { p.landed = el.currentTime; if (p.want != null) { var w = p.want; p.want = null; seekEl(p, w); } req(); }); el.addEventListener('loadeddata', req); el.addEventListener('canplay', req);
     }
-    if (p.mid !== m.id) { p.el.src = m.url; p.mid = m.id; p.want = null; }
+    if (p.mid !== m.id) { p.el.src = m.url; p.mid = m.id; p.want = null; p.landed = null; }
     return p;
   }
-  function seekEl(p, s) { if (p.el.seeking) { p.want = s; return; } if (Math.abs(p.el.currentTime - s) > 0.015) { try { p.el.currentTime = s; } catch (e) {} } }
+  function seekEl(p, s) { if (p.el.seeking) { p.want = s; return; } if (Math.abs(p.el.currentTime - s) > 0.015) { p.landed = null; try { p.el.currentTime = s; } catch (e) {} } }
   function setGain(p, v) { if (p.gain) { p.gain.gain.value = v; p.el.muted = false; } else { p.el.volume = Math.min(1, v); p.el.muted = v === 0; } }
   function wanted(t) {
     var list = [], P = VE.P, M = mainAt(t), stt = null;
@@ -292,20 +368,30 @@
   VE.on('seek', function () { if (st.playing && clock && Math.abs(clock.t0 + (performance.now() - clock.w0) - st.pos) > 40) clock = { t0: st.pos, w0: performance.now() }; });
 
   // one exact frame for the export: the players are moved to t and the painter runs when they have arrived
-  VE.frameAt = function (c, W, H, t) {
+  VE.frameAt = function (c, W, H, t, F) {
+    // A frame is drawn only when every video it needs has finished a seek ('seeked' seen: p.landed) to within half a
+    // frame of the wanted time and still stands there; otherwise the seek is sent again.
+    var tol = 0.5 / (F || 30);
     return new Promise(function (ok) {
-      var t0 = performance.now(), kicked = false, fin = false, timer = 0;
-      function busyList() { return wanted(t).filter(function (w) { if (!w.video || w.hold) return false; var p = players[w.key]; return !p || p.want != null || p.el.seeking || p.el.readyState < 2 || Math.abs(p.el.currentTime - w.s) > 0.03; }); }
+      var t0 = performance.now(), fin = false, timer = 0, tries = 0, lastKick = t0;
+      function vids() { return wanted(t).filter(function (w) { return w.video && !w.hold; }); }
+      function good(w) { var p = players[w.key]; return !!p && p.want == null && !p.el.seeking && p.el.readyState >= 2 && p.landed != null && Math.abs(p.landed - w.s) <= tol && Math.abs(p.el.currentTime - w.s) <= tol; }
       function wait() {   // driven by the players' own events (timers are slowed down in a background tab)
         if (fin) return; clearTimeout(timer); sync(t, false);
-        var busy = busyList(), el = performance.now() - t0;
-        if (busy.length && el > 1200 && !kicked) { kicked = true; busy.forEach(function (w) { var p = players[w.key]; if (p) { p.want = null; try { p.el.currentTime = w.s + 0.001; } catch (e) {} } }); }   // a seek that never landed is sent again
-        if (busy.length && el < 4000) {
+        var now = performance.now(), el = now - t0, busy = vids().filter(function (w) { return !good(w); });
+        busy.forEach(function (w) {
+          var p = players[w.key]; if (!p || p.el.readyState < 1) return;
+          if (!p.el.seeking && (p.landed == null || Math.abs(p.landed - w.s) > tol || Math.abs(p.el.currentTime - w.s) > tol)) { p.want = null; p.landed = null; tries++; try { p.el.currentTime = w.s; } catch (e) {} }   // not there: seek (again)
+          else if (p.el.seeking && now - lastKick > 1200) { lastKick = now; p.want = null; p.landed = null; tries++; try { p.el.currentTime = w.s + 0.0005; } catch (e) {} }   // a seek that never lands is sent again
+        });
+        if (busy.length && el < 6000) {
           busy.forEach(function (w) { var p = players[w.key]; if (p) ['seeked', 'canplay', 'loadeddata'].forEach(function (n) { p.el.addEventListener(n, wait, { once: true }); }); });
-          timer = setTimeout(wait, 300); return;
+          timer = setTimeout(wait, 250); return;
         }
         if (busy.length) (VE.frameStalls = VE.frameStalls || []).push(Math.round(t));
-        fin = true; VE.render(c, W, H, t, { maxSide: 1920 }); ok();
+        fin = true; VE.frameTries = (VE.frameTries || 0) + tries; VE.render(c, W, H, t, { maxSide: 1920, final: true });
+        if (vids().some(function (w) { return !good(w) && busy.indexOf(w) < 0; })) { fin = false; t0 = performance.now(); return wait(); }   // a player moved while drawing: do it again
+        ok();
       }
       wait();
     });
@@ -321,7 +407,7 @@
   };
 
   // ── gizmo: move / scale / rotate the selected text or overlay on the preview ──
-  function selBox() { var s = st.sel; if (!s || (s.type !== 'text' && s.type !== 'overlay')) return null; for (var i = 0; i < boxes.length; i++) if (boxes[i].type === s.type && boxes[i].id === s.id) return boxes[i].b; return null; }
+  function selBox() { var s = st.sel; if (!s || (s.type !== 'text' && s.type !== 'overlay' && s.type !== 'shape')) return null; for (var i = 0; i < boxes.length; i++) if (boxes[i].type === s.type && boxes[i].id === s.id) return boxes[i].b; return null; }
   function gizmo() {
     var b = selBox(), box = giz.firstElementChild, k = cv.clientWidth / cv.width, s = st.sel;
     giz.classList.toggle('guides', !!st.guides && Math.abs(VE.ratio() - 9 / 16) < 0.01);
@@ -340,7 +426,7 @@
   giz.addEventListener('pointerdown', function (e) {
     if (e.button > 0) return; var btn = e.target.closest('[data-g]'), r = cv.getBoundingClientRect(), k = cv.width / r.width, x = (e.clientX - r.left) * k, y = (e.clientY - r.top) * k;
     gp[e.pointerId] = { x: x, y: y }; giz.setPointerCapture(e.pointerId);
-    var it = VE.selItem(), n = Object.keys(gp).length;
+    var it = VE.selItem(), n = Object.keys(gp).length; if (it && it.kf && n === 1 && st.sel) VE.kfLoad(st.sel.type, it);
     if (n === 2 && it && selBox()) { var a = Object.keys(gp).map(function (q) { return gp[q]; }); if (!gd || gd.kind === 'tap') VE.dragBegin(); gd = { kind: 'pinch', d0: Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y), s0: it.a == null ? it.scale : it.tf.scale, it: it }; return; }
     if (btn) {
       var act = btn.getAttribute('data-g');
@@ -354,21 +440,21 @@
   giz.addEventListener('pointermove', function (e) {
     if (!gd || !gp[e.pointerId]) return; var r = cv.getBoundingClientRect(), k = cv.width / r.width, x = (e.clientX - r.left) * k, y = (e.clientY - r.top) * k; gp[e.pointerId] = { x: x, y: y };
     var it = gd.it;
-    if (gd.kind === 'pinch') { var a = Object.keys(gp).map(function (q) { return gp[q]; }); if (a.length < 2) return; var s = VE.clamp(gd.s0 * Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y) / Math.max(1, gd.d0), 0.1, 8); if (it.a == null) it.scale = s; else it.tf.scale = s; return req(); }
-    if (gd.kind === 'scale') { var sc = VE.clamp(gd.s0 * Math.hypot(x - gd.cx, y - gd.cy) / Math.max(1, gd.d0), 0.1, 8), ro = gd.r0 + (Math.atan2(y - gd.cy, x - gd.cx) - gd.a0) * 180 / Math.PI; ro = Math.abs(ro % 90) < 3 ? Math.round(ro / 90) * 90 : ro; if (it.a == null) it.scale = sc; else it.tf.scale = sc; it.rot = ro; return req(); }
+    if (gd.kind === 'pinch') { var a = Object.keys(gp).map(function (q) { return gp[q]; }); if (a.length < 2) return; var s = VE.clamp(gd.s0 * Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y) / Math.max(1, gd.d0), 0.1, 8); if (it.a == null) it.scale = s; else it.tf.scale = s; VE.kfSync(st.sel.type, it); return req(); }
+    if (gd.kind === 'scale') { var sc = VE.clamp(gd.s0 * Math.hypot(x - gd.cx, y - gd.cy) / Math.max(1, gd.d0), 0.1, 8), ro = gd.r0 + (Math.atan2(y - gd.cy, x - gd.cx) - gd.a0) * 180 / Math.PI; ro = Math.abs(ro % 90) < 3 ? Math.round(ro / 90) * 90 : ro; if (it.a == null) it.scale = sc; else it.tf.scale = sc; it.rot = ro; VE.kfSync(st.sel.type, it); return req(); }
     if (gd.kind === 'tap' && Math.hypot(x - gd.x0, y - gd.y0) > 6) { if (!gd.it) { gd.kind = 'none'; return; } gd.kind = 'move'; VE.dragBegin(); }
     if (gd.kind === 'move') {
       var nx = gd.ix + (x - gd.x0) / cv.width, ny = gd.iy + (y - gd.y0) / cv.height; if (Math.abs(nx - 0.5) < 0.012) nx = 0.5; if (Math.abs(ny - 0.5) < 0.012) ny = 0.5;   // snap to the centre
-      if (it.a == null) { it.x = nx; it.y = ny; } else { it.tf.x = nx; it.tf.y = ny; } req();
+      if (it.a == null) { it.x = nx; it.y = ny; } else { it.tf.x = nx; it.tf.y = ny; } VE.kfSync(st.sel.type, it); req();
     }
   });
   function gend(e) {
     delete gp[e.pointerId]; var d = gd; if (!d) return; if (Object.keys(gp).length) return; gd = null;
-    var word = st.sel && st.sel.type === 'text' ? 'text' : 'overlay';
+    var word = st.sel && st.sel.type === 'text' ? 'text' : st.sel && st.sel.type === 'shape' ? 'shape' : 'overlay';
     if (d.kind === 'move') VE.dragEnd('Move ' + word); else if (d.kind === 'scale' || d.kind === 'pinch') VE.dragEnd('Resize ' + word);
     else if (d.kind === 'btn') VE.emit('gizmo', d.act);
     else if (d.kind === 'tap') { if (st.playing) return VE.pause(); if (d.hit) { if (st.sel && st.sel.id === d.hit.id && st.sel.type === d.hit.type) { if (d.hit.type === 'text') VE.emit('edittext'); } else VE.select(d.hit.type, d.hit.id); } else if (st.sel) VE.select(null); else VE.toggle(); }
   }
   giz.addEventListener('pointerup', gend); giz.addEventListener('pointercancel', gend);
-  giz.addEventListener('wheel', function (e) { var it = VE.selItem(); if (!it || !selBox()) return; e.preventDefault(); VE.emit('wheelscale'); var f = Math.exp(-e.deltaY / 400); if (it.a == null) it.scale = VE.clamp(it.scale * f, 0.1, 8); else it.tf.scale = VE.clamp(it.tf.scale * f, 0.1, 8); req(); }, { passive: false });
+  giz.addEventListener('wheel', function (e) { var it = VE.selItem(); if (!it || !selBox()) return; e.preventDefault(); VE.emit('wheelscale'); if (it.kf) VE.kfLoad(st.sel.type, it); var f = Math.exp(-e.deltaY / 400); if (it.a == null) it.scale = VE.clamp(it.scale * f, 0.1, 8); else it.tf.scale = VE.clamp(it.tf.scale * f, 0.1, 8); VE.kfSync(st.sel.type, it); req(); }, { passive: false });
 })();

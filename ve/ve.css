@@ -247,3 +247,20 @@
 .vex.desk .ve-picker .ve-drop { width: min(520px, 100%); padding: 48px 24px; }
 
 .vex.desk .ve-strip { flex-wrap: wrap; } .vex.desk .ve-seg.scroll { flex-wrap: wrap; }
+
+/* mask tiles, crop rotate ruler */
+.ve-opt .ve-setmark { position: absolute; right: 2px; top: 2px; font-size: 14px !important; color: var(--acc); }
+.ve-ruler.rot { height: 50px; } .ve-ruler.rot .tk { top: 6px; } .ve-ruler.rot .tk i { top: 4px; height: 12px; width: 1.5px; border-radius: 1px; background: rgba(255,255,255,.25); } .ve-ruler.rot .tk i.d5 { background: rgba(255,255,255,.45); } .ve-ruler.rot .tk i.d10 { background: rgba(255,255,255,.6); }
+.ve-ruler.rot .lb { top: 30px; } .ve-ruler.rot .lb span { color: rgba(255,255,255,.5); }
+.ve-cropwrap { position: relative; } .ve-cropdeg { position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); padding: 2px 8px; border-radius: 4px; background: rgba(0,0,0,.54); font-size: 12px; font-weight: 500; }
+.ve-cropimg { overflow: hidden; }
+.ve-colors button.none { background: var(--item); display: grid; place-items: center; } .ve-colors button.none .ms { font-size: 16px; color: rgba(255,255,255,.7); }
+.ve-opt[data-shape] span .ms { font-size: 26px; font-variation-settings: 'FILL' 1; }
+.ve-bgthumb { flex: none; width: 44px; height: 44px; border-radius: 10px; background: var(--control) center/cover no-repeat; }
+.ve-all .r90 { transform: rotate(90deg); }
+.ve-opt.dim span, .ve-sl.dim, .dim > .ve-sl { opacity: .4; }
+.ve-colors.hsl button { position: relative; } .ve-colors.hsl button.dim { opacity: .35; } .ve-colors.hsl button.set::after { content: ""; position: absolute; left: 50%; bottom: -7px; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: var(--acc); }
+.ve-colors.hsl { padding-bottom: 10px; gap: 10px; }
+.ve-huedot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; }
+.ve-presets { display: flex; flex-direction: column; gap: 6px; } .ve-preset { display: flex; align-items: center; gap: 8px; } .ve-preset .nm { flex: 1; height: 44px; padding: 0 14px !important; border-radius: 12px; background: var(--control) !important; display: flex !important; align-items: center; gap: 10px; text-align: left; } .ve-preset .nm .ms { font-size: 18px; } .ve-preset .nm em { font-style: normal; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ve-ci[data-a="kf"].on { color: var(--acc) !important; } .ve-ci[data-a="kf"].on .d { fill: currentColor; }

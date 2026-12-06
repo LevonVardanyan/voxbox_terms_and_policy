@@ -85,7 +85,7 @@
         bg = '[' + id + 'bg]'; src = '[' + id + 'a]'; chain = [];
       }
       if (it.fx.vignette > 0) {   // the same vignette picture as the preview, at the clip's size
-        var vc = document.createElement('canvas'); vc.width = dw; vc.height = dh; vc.getContext('2d').drawImage(VE.vignette(it.fx.vignette, B.cw / B.ch), 0, 0, dw, dh);
+        var vc = document.createElement('canvas'); vc.width = dw; vc.height = dh; vc.getContext('2d').drawImage(VE.vignette(it.fx.vignette, B.cw / B.ch, it.fx), 0, 0, dw, dh);
         var vn = 'vig' + (seq++) + '.png'; files.push([vn, vc]); var vi = still(vn, dur);
         fl.push(src + J(chain) + '[' + id + 'v]'); fl.push('[' + id + 'v][' + vi + ':v]overlay=0:0:shortest=1[' + id + 'w]'); src = '[' + id + 'w]'; chain = [];
       }
@@ -105,7 +105,7 @@
     }
     // main clips -> segments
     var acc = null, accDur = 0, bgPng = null;
-    if (P.bg.type === 'gradient' || (P.bg.type === 'color' && P.bg.color !== '#000000')) { /* as a picture, so its colours take the same path as the clips */ var gc = document.createElement('canvas'); gc.width = W; gc.height = H; VE.paintBg(gc.getContext('2d'), W, H); bgPng = 'bg.png'; files.push([bgPng, gc]); }
+    if (P.bg.type === 'gradient' || (P.bg.type === 'image' && P.bg.img) || (P.bg.type === 'color' && P.bg.color !== '#000000')) { /* as a picture, so its colours take the same path as the clips */ var gc = document.createElement('canvas'); gc.width = W; gc.height = H; VE.paintBg(gc.getContext('2d'), W, H); bgPng = 'bg.png'; files.push([bgPng, gc]); }
     P.clips.forEach(function (c, k) {
       var m = VE.media[c.mid], dur = VE.dur(c) / 1000, i = mediaIn(c, VE.dur(c)), V = visual(c, i, true, dur), B = V.B, fd = fades(c, dur), seg = 'v' + k;
       var simple = !V.bg && c.opacity >= 0.999 && !fd.length && Math.abs(c.tf.x - 0.5) < 1e-4 && Math.abs(c.tf.y - 0.5) < 1e-4 && V.w >= W && V.h >= H;
@@ -142,6 +142,16 @@
         fl.push(V.src + J(ch) + '[' + lab + ']');
         fl.push('[' + acc + '][' + lab + "]overlay=" + Math.round(B.cx - w / 2) + ':' + Math.round(B.cy - hh / 2) + ":eof_action=pass:enable='between(t," + f3(s) + ',' + f3(s + dur) + ")'[" + lab + 'm]'); acc = lab + 'm';
         if (m.kind === 'video' && hasAudio[m.id] && !o.detached && o.vol > 0) sound('[' + i + ':a]', o, dur, s, true);
+      });
+    }
+    // shapes: one transparent picture per shape (between overlays and text)
+    for (ti = P.shapes.length - 1; ti >= 0; ti--) {
+      if (st.hidden.shape[ti]) continue;
+      P.shapes[ti].forEach(function (t) {
+        if (t.start >= T * 1000) return; var tc = document.createElement('canvas'); tc.width = W; tc.height = H; VE.drawShape(tc.getContext('2d'), W, H, t, 1);
+        var n = 's' + (seq++) + '.png', dur = t.dur / 1000, s = t.start / 1000; files.push([n, tc]); var i = still(n, dur), lab = 'o' + (seq++);
+        fl.push('[' + i + ':v]' + ['format=rgba', 'trim=duration=' + f3(dur), 'setpts=PTS-STARTPTS+' + f3(s) + '/TB'].join(',') + '[' + lab + ']');
+        fl.push('[' + acc + '][' + lab + "]overlay=0:0:eof_action=pass:enable='between(t," + f3(s) + ',' + f3(s + dur) + ")'[" + lab + 'm]'); acc = lab + 'm';
       });
     }
     // text: one transparent picture per text, drawn by the preview's own painter
@@ -186,7 +196,7 @@
   }
   VE.buildExport = build;
   VE.XFADE = { fade: 1, slideleft: 1, slideright: 1, slideup: 1, slidedown: 1, wipeleft: 1, wiperight: 1, wipeup: 1, wipedown: 1 };   // transitions ffmpeg draws exactly like the preview
-  function needsPainter(it) { return !!(it.mask && it.mask.type) || !!(it.kf && it.kf.length) || !!it.painter; }
+  function needsPainter(it) { return !!(it.mask && it.mask.type) || !!(it.kf && it.kf.length) || !!it.painter || !!(it.crop && it.crop.rot) || !!(it.fx && it.fx.grain > 0); }   // grain is noise drawn per frame
   VE.exportWindows = function (F) {   // [{s (seconds, on the frame grid), n frames}]
     var P = VE.P, r = [], stt = VE.starts(), ov = VE.overlaps(), T = VE.total();
     function add(a, b) { if (b > a) r.push([Math.max(0, a), Math.min(T, b)]); }
@@ -194,7 +204,7 @@
     P.clips.forEach(function (c, i) { item(c, stt[i], VE.dur(c)); if (ov[i] > 0 && c.trans && !VE.XFADE[c.trans.type]) add(stt[i + 1], stt[i + 1] + ov[i]); });
     P.overlays.forEach(function (tr, ti) { if (!st.hidden.overlay[ti]) tr.forEach(function (o) { item(o, o.start, VE.idur(o)); }); });
     P.texts.forEach(function (tr, ti) { if (!st.hidden.text[ti]) tr.forEach(function (o) { item(o, o.start, o.dur); }); });
-    (P.shapes || []).forEach(function (tr, ti) { tr.forEach(function (o) { item(o, o.start, o.dur); }); });
+    P.shapes.forEach(function (tr, ti) { if (!st.hidden.shape[ti]) tr.forEach(function (o) { item(o, o.start, o.dur); }); });
     r.sort(function (a, b) { return a[0] - b[0]; }); var m = [];
     r.forEach(function (x) { var l = m[m.length - 1]; if (l && x[0] <= l[1] + 250) l[1] = Math.max(l[1], x[1]); else m.push(x.slice()); });
     return m.map(function (x) { var f0 = Math.floor(x[0] / 1000 * F), f1 = Math.ceil(x[1] / 1000 * F); return { s: f0 / F, n: Math.max(1, f1 - f0) }; });
@@ -204,7 +214,7 @@
     st.exporting = true;
     wins.forEach(function (w, k) {
       for (var i = 0; i < w.n; i++) (function (i) {
-        seq = seq.then(function () { if (job.cancelled) throw new Error('cancelled'); return VE.frameAt(g, W, H, (w.s + (i + 0.5) / F) * 1000); })
+        seq = seq.then(function () { if (job.cancelled) throw new Error('cancelled'); return VE.frameAt(g, W, H, (w.s + (i + 0.5) / F) * 1000, F); })
           .then(function () { return new Promise(function (ok) { c.toBlob(function (b) { b.arrayBuffer().then(function (ab) { ok(new Uint8Array(ab)); }); }, 'image/jpeg', 0.93); }); })
           .then(function (d) { var n = 'w' + k + '_' + ('0000' + i).slice(-5) + '.jpg'; written.push(n); onP(++done / total); return ff.writeFile(n, d); });
       })(i);
@@ -233,7 +243,7 @@
     };
     window.VBV.hooks.msg = function (t) { if (running === job) stt.textContent = t; }; window.VBV.hooks.prog = function () {};
     var medias = {}, P = VE.P;
-    P.clips.concat([].concat.apply([], P.overlays), [].concat.apply([], P.audio)).forEach(function (it) { var m = VE.media[it.mid]; if (m) medias[m.id] = m; });
+    P.clips.concat([].concat.apply([], P.overlays), [].concat.apply([], P.audio)).forEach(function (it) { var m = VE.media[it.mid]; if (m) medias[m.id] = m; });   // (the background photo is drawn into bg.png, it is not an input)
     var fontsReady = Promise.all([].concat.apply([], P.texts).map(function (t) { return VE.loadFont(t.font); }));
     window.VBV.engine().then(function (x) { ff = x; return dead ? reload(ff) : ff; }).then(function () {
       if (job.cancelled) throw new Error('cancelled'); ff.on('log', onLog); prog(1, 'Mixing audio...');
@@ -268,7 +278,7 @@
   // ── test API ──
   window.__ve = {
     VE: VE,
-    state: function () { var P = VE.P; return { state: VE.root.getAttribute('data-state'), pos: st.pos, total: VE.total(), playing: st.playing, zoom: st.zoom, sel: st.sel, mode: st.mode, ratio: P.ratio, clips: P.clips.map(function (c) { return { id: c.id, kind: c.kind, a: Math.round(c.a), b: Math.round(c.b), dur: Math.round(VE.dur(c)), speed: c.speed, trans: c.trans && c.trans.type }; }), audio: P.audio.map(function (t) { return t.map(function (i) { return { id: i.id, start: Math.round(i.start), dur: Math.round(VE.idur(i)) }; }); }), texts: P.texts.map(function (t) { return t.map(function (i) { return { id: i.id, start: Math.round(i.start), dur: i.dur, text: i.text }; }); }), overlays: P.overlays.map(function (t) { return t.map(function (i) { return { id: i.id, start: Math.round(i.start), dur: Math.round(VE.idur(i)) }; }); }), undo: VE.hist.undo.length, redo: VE.hist.redo.length, screen: scr.hidden ? null : scr.className, exportP: running && running.p }; },
+    state: function () { var P = VE.P; return { state: VE.root.getAttribute('data-state'), pos: st.pos, total: VE.total(), playing: st.playing, zoom: st.zoom, sel: st.sel, mode: st.mode, ratio: P.ratio, clips: P.clips.map(function (c) { return { id: c.id, kind: c.kind, a: Math.round(c.a), b: Math.round(c.b), dur: Math.round(VE.dur(c)), speed: c.speed, trans: c.trans && c.trans.type }; }), audio: P.audio.map(function (t) { return t.map(function (i) { return { id: i.id, start: Math.round(i.start), dur: Math.round(VE.idur(i)) }; }); }), texts: P.texts.map(function (t) { return t.map(function (i) { return { id: i.id, start: Math.round(i.start), dur: i.dur, text: i.text }; }); }), overlays: P.overlays.map(function (t) { return t.map(function (i) { return { id: i.id, start: Math.round(i.start), dur: Math.round(VE.idur(i)) }; }); }), shapes: P.shapes.map(function (t) { return t.map(function (i) { return { id: i.id, start: Math.round(i.start), dur: i.dur, shape: i.shape }; }); }), undo: VE.hist.undo.length, redo: VE.hist.redo.length, screen: scr.hidden ? null : scr.className, exportP: running && running.p }; },
     demo: function () { return VE.demo(); }, select: VE.select, seek: VE.seek, act: VE.action, tool: VE.runTool, ops: VE.ops, exportNow: function () { VE.exportStart(); }, last: function () { return VE.lastExport; }
   };
 })();

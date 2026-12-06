@@ -7,11 +7,18 @@
   VE.on('change0', function () { VE.tl.draw(); VE.pv.fit(); VE.pv.req(); });
 
   // ── frame ──
-  function open(o) {   // {title, hint, name, body(el), reset(), onClose(), back()}
-    close(true); VE.pause(); VE.dragBegin(); cur = o; st.panelOpen = true;
-    el.innerHTML = '<i class="ve-grab"></i><div class="ve-ph">' + (o.back ? '<button class="ve-rb" data-x="back" aria-label="Back">' + ic('arrow_back') + '</button>' : '') + '<b>' + esc(o.title) + '</b><span class="grow"></span>' +
+  function head(o) {
+    return '<i class="ve-grab"></i><div class="ve-ph">' + (o.back ? '<button class="ve-rb" data-x="back" aria-label="Back">' + ic('arrow_back') + '</button>' : '') + '<b>' + esc(o.title) + '</b><span class="grow"></span>' +
+      (o.actions || []).map(function (a, i) { return '<button class="ve-rb' + (a.off ? ' off' : '') + '" data-x="act' + i + '" aria-label="' + esc(a.label) + '" title="' + esc(a.label) + '">' + ic(a.icon) + '</button>'; }).join('') +
       (o.reset ? '<button class="ve-rb" data-x="reset" aria-label="Reset" title="Reset">' + ic('restart_alt') + '</button>' : '') + '<button class="ve-done" data-x="done">Done</button></div>' + (o.hint ? '<p class="ve-hint">' + esc(o.hint) + '</p>' : '') + '<div class="ve-pb"></div>';
+  }
+  function open(o) {   // {title, hint, name, body(el), reset(), onClose(), back(), actions:[{icon,label,fn}], done()}
+    close(true); VE.pause(); VE.dragBegin(); cur = o; st.panelOpen = true;
+    el.innerHTML = head(o);
     o.body(el.querySelector('.ve-pb')); el.hidden = false; el.scrollTop = 0; requestAnimationFrame(function () { el.classList.add('on'); });
+  }
+  function page(ch) {   // another page of the open panel (same undo step): new title / hint / back / actions / body
+    if (!cur) return; Object.keys(ch).forEach(function (k) { cur[k] = ch[k]; }); el.innerHTML = head(cur); cur.body(el.querySelector('.ve-pb')); el.scrollTop = 0;
   }
   function close(quiet) {
     if (!cur) return; var o = cur; cur = null; st.panelOpen = false; if (o.onClose) o.onClose(); VE.dragEnd(o.name || o.title);
@@ -19,7 +26,7 @@
   }
   VE.closePanel = function () { close(); };
   P.reopen = function () { if (cur) { var o = cur; o.body(el.querySelector('.ve-pb')); } };
-  el.addEventListener('click', function (e) { var b = e.target.closest('[data-x]'); if (!b || !cur) return; var x = b.getAttribute('data-x'); if (x === 'done') close(); else if (x === 'reset') { cur.reset(); P.reopen(); } else if (x === 'back') cur.back(); });
+  el.addEventListener('click', function (e) { var b = e.target.closest('[data-x]'); if (!b || !cur) return; var x = b.getAttribute('data-x'); if (x === 'done') { if (cur.done) cur.done(); else close(); } else if (x === 'reset') { cur.reset(); P.reopen(); } else if (x === 'back') cur.back(); else if (/^act/.test(x)) { var a = cur.actions[+x.slice(3)]; if (a && !a.off) a.fn(b); } });
 
   // ── controls ──
   function slider(o) {   // {label, min, max, step, val, fmt, center, snap, on, map, unmap}
@@ -27,7 +34,12 @@
     function paint() { var p = (+inp.value - o.min) / (o.max - o.min) * 100, c = o.center ? (0 - o.min) / (o.max - o.min) * 100 : 0; e.style.setProperty('--a', Math.min(p, c) + '%'); e.style.setProperty('--b', Math.max(p, c) + '%'); out.textContent = o.fmt ? o.fmt(v) : v; }
     e.set = function (x) { v = x; inp.value = o.unmap ? o.unmap(x) : x; paint(); };
     inp.addEventListener('input', function () { var raw = +inp.value; v = o.map ? o.map(raw) : raw; if (o.snap != null) { var sv = o.unmap ? o.unmap(o.snap) : o.snap; if (Math.abs(raw - sv) <= (o.max - o.min) * 0.025) { v = o.snap; inp.value = sv; } } paint(); o.on(v); });
-    if (o.dbl != null) inp.addEventListener('dblclick', function () { e.set(o.dbl); o.on(o.dbl); });
+    if (o.dbl != null) {   // double tap / double click puts the default back
+      var lastDown = null, lock = false;
+      inp.addEventListener('pointerdown', function (ev) { var now = performance.now(); if (lastDown && now - lastDown.t < 320 && Math.abs(ev.clientX - lastDown.x) < 28) { lock = true; lastDown = null; e.set(o.dbl); o.on(o.dbl); } else lastDown = { t: now, x: ev.clientX }; });
+      inp.addEventListener('input', function (ev) { if (lock) { ev.stopImmediatePropagation(); e.set(o.dbl); } }, true);
+      ['pointerup', 'pointercancel'].forEach(function (n) { inp.addEventListener(n, function () { if (lock) { lock = false; setTimeout(function () { e.set(o.dbl); o.on(o.dbl); }, 0); } }); });
+    }
     e.set(v); return e;
   }
   function seg(items, val, on, cls) {   // pills: [[value, label, icon?]]
@@ -104,68 +116,166 @@
   };
   // ── Opacity ──
   P.opacity = function () {
-    var s = VE.sel(); if (!s) return; var it = s.it, ps = peers(s);
-    open({ title: 'Opacity', name: 'Opacity', hint: 'How see-through this item is.', reset: function () { it.opacity = 1; upd(); }, body: function (b) {
-      b.innerHTML = ''; b.appendChild(slider({ label: 'Amount', min: 0, max: 100, val: Math.round(it.opacity * 100), dbl: 100, fmt: function (v) { return v + '%'; }, on: function (v) { it.opacity = v / 100; upd(); } }));
+    var s = VE.sel(); if (!s) return; var it = s.it, ps = peers(s); if (it.kf) VE.kfLoad(s.type, it);   // with keyframes the slider edits the keyframe at the playhead
+    open({ title: 'Opacity', name: 'Opacity', hint: 'How see-through this item is.', reset: function () { it.opacity = 1; VE.kfSync(s.type, it); upd(); }, body: function (b) {
+      b.innerHTML = ''; b.appendChild(slider({ label: 'Amount', min: 0, max: 100, val: Math.round(it.opacity * 100), dbl: 100, fmt: function (v) { return v + '%'; }, on: function (v) { it.opacity = v / 100; VE.kfSync(s.type, it); upd(); } }));
       if (ps.length > 1) b.appendChild(row(applyAll(function () { ps.forEach(function (o) { o.opacity = it.opacity; }); })));
     } });
   };
   // ── Filters: 15 looks with live previews of the current frame ──
-  function frameThumb(it, size) {   // the selected clip's current frame as a small canvas
-    var c = document.createElement('canvas'); c.width = c.height = size; var g = c.getContext('2d'), m = VE.media[it.mid], src = null, sw = 0, sh = 0;
-    if (m.kind === 'photo') { src = m.img; sw = m.w; sh = m.h; } else { var pl = VE.pv.players, k; for (k in pl) if (pl[k].mid === m.id && pl[k].el.videoWidth && pl[k].el.readyState >= 2) { src = pl[k].el; sw = src.videoWidth; sh = src.videoHeight; } }
-    if (!src) { var ks = Object.keys(m.thumbs).filter(function (k) { return m.thumbs[k]; }); if (ks.length) { src = m.thumbs[ks[0]]; sw = src.width; sh = src.height; } }   // the clip is not under the playhead: one of its timeline thumbnails
-    if (src) { var q = Math.min(sw, sh); try { g.drawImage(src, (sw - q) / 2, (sh - q) / 2, q, q, 0, 0, size, size); } catch (e) {} } else { g.fillStyle = '#3A3A41'; g.fillRect(0, 0, size, size); }
+  function frameThumb(it, size) {   // the selected item's own picture as a small canvas: its live frame when it is on screen, otherwise its thumbnail (ok=false while that is still loading)
+    var c = document.createElement('canvas'); c.width = c.height = size; var g = c.getContext('2d'), m = VE.media[it.mid], src = null, sw = 0, sh = 0, pl = VE.pv.players, key = null;
+    if (m.kind === 'photo') { src = m.img; sw = m.w; sh = m.h; }
+    else {
+      VE.mainAt(st.pos).forEach(function (e) { if (e.c === it) key = 'm' + (e.i % 2); }); if (!key && it.start != null && st.pos >= it.start && st.pos < it.start + VE.idur(it)) key = 'o' + it.id;
+      var p = key && pl[key]; if (p && p.mid === m.id && p.el.videoWidth && p.el.readyState >= 2 && !p.el.seeking) { src = p.el; sw = src.videoWidth; sh = src.videoHeight; }
+      if (!src && !key) { var th = VE.thumb(m, Math.min(Math.round(it.a / 1000) * 1000, Math.max(0, Math.floor(m.dur / 1000) * 1000))); if (th) { src = th; sw = th.width; sh = th.height; } }
+    }
+    c.ok = !!src;
+    if (src) { var q = Math.min(sw, sh); try { g.drawImage(src, (sw - q) / 2, (sh - q) / 2, q, q, 0, 0, size, size); } catch (e) { c.ok = false; } }
+    if (!c.ok) { g.fillStyle = '#3A3A41'; g.fillRect(0, 0, size, size); }
     return c;
   }
+  var liveFn = null, liveT = 0;   // the open panel's picture tiles follow the preview
+  function live() { if (!liveFn || liveT) return; liveT = setTimeout(function () { liveT = 0; if (liveFn) liveFn(); }, 120); }
+  VE.on('painted', live); VE.on('thumb', live);
   P.filters = function () {
     var s = VE.sel(); if (!s) return; var it = s.it, ps = peers(s).filter(function (o) { return o.fx; });
-    open({ title: 'Filters', name: 'Filters', hint: 'One tap color looks. Pick None to remove.', body: function (b) {
-      b.innerHTML = ''; var strip = h('<div class="ve-strip"></div>'), base = frameThumb(it, 104), holder = h('<div></div>');
+    open({ title: 'Filters', name: 'Filters', hint: 'One tap color looks. Pick None to remove.', onClose: function () { liveFn = null; }, body: function (b) {
+      b.innerHTML = ''; var strip = h('<div class="ve-strip"></div>'), holder = h('<div></div>'), cvs = [];
+      liveFn = function () { var base = frameThumb(it, 104); if (!base.ok && cvs.ok) return; cvs.ok = base.ok; cvs.forEach(function (x) { var fr = VE.fxFrame(base, 104, 104, Object.assign({}, VE.FX0, { filter: x[1] })); x[0].getContext('2d').drawImage(fr, 0, 0, 104, 104); }); };
       VE.FILTERS.forEach(function (name, i) {
         var t = tile(name, i ? '' : ic('block'), it.fx.filter === i, 'vpic');
-        if (i) { var c = document.createElement('canvas'); c.width = c.height = 104; var fr = VE.fxFrame(base, 104, 104, Object.assign({}, VE.FX0, { filter: i })); c.getContext('2d').drawImage(fr, 0, 0, 104, 104); t.firstChild.appendChild(c); }
+        if (i) { var c = document.createElement('canvas'); c.width = c.height = 104; cvs.push([c, i]); t.firstChild.appendChild(c); }
         t.addEventListener('click', function () { it.fx.filter = i; if (!i) it.fx.intensity = 1; Array.prototype.forEach.call(strip.children, function (x) { x.classList.toggle('on', x === t); }); inten(); upd(); }); strip.appendChild(t);
       });
       function inten() { holder.innerHTML = ''; if (it.fx.filter) holder.appendChild(slider({ label: 'Intensity', min: 0, max: 100, val: Math.round(it.fx.intensity * 100), on: function (v) { it.fx.intensity = v / 100; upd(); } })); }
-      b.appendChild(strip); b.appendChild(holder); inten();
+      b.appendChild(strip); b.appendChild(holder); inten(); liveFn();
       if (ps.length > 1) b.appendChild(row(applyAll(function () { ps.forEach(function (o) { o.fx.filter = it.fx.filter; o.fx.intensity = it.fx.intensity; }); })));
       var on = strip.querySelector('.on'); if (on) on.scrollIntoView({ inline: 'center', block: 'nearest' });
     } });
   };
-  // ── Adjust ──
-  var adjClip = null, adjSel = 'exposure';
+  // ── Adjust (adjustments_panel.dart) with its sub-panels HSL, Vig Shape, Split Tone and Presets ──
+  var adjClip = null, adjSel = 'exposure', hslBand = 0;
+  function presets() { try { var v = JSON.parse(localStorage.getItem('ve_adjust_presets')); return Array.isArray(v) ? v : []; } catch (e) { return []; } }
+  function savePresets(l) { try { localStorage.setItem('ve_adjust_presets', JSON.stringify(l.slice(0, 100))); } catch (e) {} }
   P.adjust = function () {
-    var s = VE.sel(); if (!s) return; var it = s.it, ps = peers(s).filter(function (o) { return o.fx; }), pv = $('.ve-giz');
+    var s = VE.sel(); if (!s) return; var it = s.it, fx = it.fx, ps = peers(s).filter(function (o) { return o.fx; }), pv = $('.ve-giz');
     function down() { st.compare = true; VE.pv.req(); } function up() { if (st.compare) { st.compare = false; VE.pv.req(); } }
     pv.addEventListener('pointerdown', down); window.addEventListener('pointerup', up);
-    open({ title: 'Adjust', name: 'Adjust', hint: 'Hold the preview to compare.', onClose: function () { pv.removeEventListener('pointerdown', down); window.removeEventListener('pointerup', up); up(); },
-      reset: function () { VE.ADJ.forEach(function (a) { it.fx[a[0]] = 0; }); upd(); }, body: function (b) {
-        b.innerHTML = ''; var strip = h('<div class="ve-strip"></div>'), holder = h('<div></div>');
-        function one() { var a = VE.ADJ.filter(function (x) { return x[0] === adjSel; })[0], two = a[2] === 2; holder.innerHTML = ''; holder.appendChild(slider({ label: a[1], min: two ? -100 : 0, max: 100, val: Math.round(it.fx[a[0]] * 100), center: two, snap: 0, fmt: function (v) { var x = Math.round(v / 2); return (two && x > 0 ? '+' : '') + x; }, on: function (v) { it.fx[a[0]] = v / 100; mark(); upd(); } })); }
-        function mark() { Array.prototype.forEach.call(strip.children, function (x, i) { x.classList.toggle('on', VE.ADJ[i][0] === adjSel); x.classList.toggle('set', !!it.fx[VE.ADJ[i][0]]); }); }
-        VE.ADJ.forEach(function (a) { var t = tile(a[1], ic(a[3]), false); t.addEventListener('click', function () { adjSel = a[0]; mark(); one(); t.scrollIntoView({ inline: 'nearest', block: 'nearest' }); }); strip.appendChild(t); });
-        var copy = h('<button class="ve-rb" aria-label="Copy" title="Copy">' + ic('content_copy') + '</button>'), paste = h('<button class="ve-rb" aria-label="Paste" title="Paste">' + ic('content_paste') + '</button>');
-        copy.addEventListener('click', function () { adjClip = JSON.stringify(it.fx); VE.toast('Copied'); paste.classList.remove('off'); }); paste.classList.toggle('off', !adjClip);
-        paste.addEventListener('click', function () { if (!adjClip) return; var f = JSON.parse(adjClip); VE.ADJ.forEach(function (a) { it.fx[a[0]] = f[a[0]]; }); mark(); one(); upd(); VE.toast('Pasted'); });
-        b.appendChild(strip); b.appendChild(holder); b.appendChild(row(ps.length > 1 ? applyAll(function () { ps.forEach(function (o) { VE.ADJ.forEach(function (a) { o.fx[a[0]] = it.fx[a[0]]; }); }); }) : null, copy, paste)); mark(); one();
-      } });
+    function get(k) { return fx.off && fx.off[k] != null ? fx.off[k] : (fx[k] || 0); }
+    function isOff(k) { return !!(fx.off && fx.off[k] != null); }
+    function setV(k, v) { if (fx.off) delete fx.off[k]; fx[k] = v; }
+    function toggle(k) { fx.off = fx.off || {}; if (fx.off[k] != null) { fx[k] = fx.off[k]; delete fx.off[k]; } else if (fx[k]) { fx.off[k] = fx[k]; fx[k] = 0; } }   // tap the selected item: that adjustment off / on again
+    function resetAll() { VE.fxCopyAdj({}, fx); upd(); }
+    function signed(v) { var x = Math.round(v / 2); return (x > 0 ? '+' : '') + x; }
+    function main(b) {
+      b.innerHTML = ''; var strip = h('<div class="ve-strip"></div>'), holder = h('<div></div>');
+      function modified(a) { return a[0] === 'hsl' ? VE.fxHasHsl(fx) : a[0] === 'split' ? VE.fxHasSplit(fx) : a[0] === 'vigshape' ? VE.fxHasVig(fx) : !!get(a[0]); }
+      function one() { var a = VE.ADJ.filter(function (x) { return x[0] === adjSel; })[0], two = a[2] === 2; holder.innerHTML = ''; var sl = slider({ label: a[1], min: two ? -100 : 0, max: 100, val: Math.round(get(a[0]) * 100), center: two, snap: 0, fmt: function (v) { var x = Math.round(v / 2); return (two && x > 0 ? '+' : '') + x; }, on: function (v) { setV(a[0], v / 100); mark(); upd(); } }); sl.classList.toggle('dim', isOff(a[0])); holder.appendChild(sl); }
+      function mark() { Array.prototype.forEach.call(strip.children, function (x, i) { var a = VE.ADJ[i]; x.classList.toggle('on', a[2] > 0 && a[0] === adjSel); x.classList.toggle('set', modified(a)); x.classList.toggle('dim', a[2] > 0 && isOff(a[0])); }); }
+      VE.ADJ.forEach(function (a) {
+        var t = tile(a[1], ic(a[3]), false); t.setAttribute('data-adj', a[0]);
+        t.addEventListener('click', function () {
+          if (a[0] === 'hsl') return toHsl(); if (a[0] === 'vigshape') return toVig(); if (a[0] === 'split') return toSplit();
+          if (adjSel === a[0]) { toggle(a[0]); upd(); } else adjSel = a[0];
+          mark(); one(); t.scrollIntoView({ inline: 'nearest', block: 'nearest' });
+        });
+        strip.appendChild(t);
+      });
+      var copy = h('<button class="ve-rb" aria-label="Copy" title="Copy">' + ic('content_copy') + '</button>'), paste = h('<button class="ve-rb" aria-label="Paste" title="Paste">' + ic('content_paste') + '</button>'), pre = h('<button class="ve-rb" aria-label="Presets" title="Presets">' + ic('bookmarks') + '</button>');
+      copy.addEventListener('click', function () { var o = {}; VE.fxCopyAdj(fx, o); adjClip = JSON.stringify(o); VE.toast('Copied'); paste.classList.remove('off'); }); paste.classList.toggle('off', !adjClip);
+      paste.addEventListener('click', function () { if (!adjClip) return; VE.fxCopyAdj(JSON.parse(adjClip), fx); mark(); one(); upd(); VE.toast('Pasted'); });
+      pre.addEventListener('click', toPresets);
+      if (!VE.ADJ.some(function (a) { return a[0] === adjSel && a[2] > 0; })) adjSel = 'exposure';
+      b.appendChild(strip); b.appendChild(holder); b.appendChild(row(ps.length > 1 ? applyAll(function () { ps.forEach(function (o) { if (o !== it) VE.fxCopyAdj(fx, o.fx); }); }) : null, copy, paste, pre)); mark(); one();
+      var on = strip.querySelector('.on'); if (on) on.scrollIntoView({ inline: 'nearest', block: 'nearest' });
+    }
+    function toMain() { page({ title: 'Adjust', hint: 'Hold the preview to compare.', back: null, done: null, reset: resetAll, body: main }); }
+    // HSL: 8 colours, each with Hue / Saturation / Lightness / Range
+    function hslPage(b) {
+      b.innerHTML = ''; fx.hsl = fx.hsl || new Array(24).fill(0); fx.hslR = fx.hslR || new Array(8).fill(0); var dots = h('<div class="ve-colors hsl"></div>'), holder = h('<div></div>');
+      function offB(i) { return !!(fx.hslOff && fx.hslOff[i]); }
+      function val(i, p) { return offB(i) ? fx.hslOff[i][p] : fx.hsl[i * 3 + p]; }
+      function paint() {
+        Array.prototype.forEach.call(dots.children, function (x, i) { x.classList.toggle('on', i === hslBand); x.classList.toggle('dim', offB(i)); x.classList.toggle('set', [0, 1, 2].some(function (p) { return val(i, p); }) || !!fx.hslR[i]); });
+        holder.innerHTML = ''; holder.classList.toggle('dim', offB(hslBand));
+        [['Hue', 0], ['Saturation', 1], ['Lightness', 2]].forEach(function (x) { holder.appendChild(slider({ label: x[0], min: -100, max: 100, val: Math.round(val(hslBand, x[1]) * 100), center: true, snap: 0, fmt: signed, on: function (v) { if (offB(hslBand)) { for (var p = 0; p < 3; p++) fx.hsl[hslBand * 3 + p] = fx.hslOff[hslBand][p]; delete fx.hslOff[hslBand]; } fx.hsl[hslBand * 3 + x[1]] = v / 100; upd(); Array.prototype.forEach.call(dots.children, function (d, i) { if (i === hslBand) { d.classList.add('set'); d.classList.remove('dim'); } }); holder.classList.remove('dim'); } })); });
+        holder.appendChild(slider({ label: 'Range', min: -100, max: 100, val: Math.round(fx.hslR[hslBand] * 100), center: true, snap: 0, fmt: signed, on: function (v) { fx.hslR[hslBand] = v / 100; upd(); } }));
+      }
+      VE.HSLBANDS.forEach(function (bd, i) {
+        var d = h('<button style="background:' + bd[1] + '" aria-label="' + bd[0] + '" title="' + bd[0] + '" data-band="' + i + '"></button>');
+        d.addEventListener('click', function () {
+          if (hslBand === i) {   // tap the selected colour: that band off / on again
+            fx.hslOff = fx.hslOff || {};
+            if (fx.hslOff[i]) { for (var p = 0; p < 3; p++) fx.hsl[i * 3 + p] = fx.hslOff[i][p]; delete fx.hslOff[i]; }
+            else if ([0, 1, 2].some(function (p) { return fx.hsl[i * 3 + p]; })) { fx.hslOff[i] = [fx.hsl[i * 3], fx.hsl[i * 3 + 1], fx.hsl[i * 3 + 2]]; for (var q = 0; q < 3; q++) fx.hsl[i * 3 + q] = 0; }
+            upd();
+          } else hslBand = i;
+          paint();
+        });
+        dots.appendChild(d);
+      });
+      b.appendChild(dots); b.appendChild(holder); paint();
+    }
+    function toHsl() { page({ title: 'HSL', hint: 'Hold the preview to compare. Tap the selected color to turn it off.', back: toMain, done: toMain, reset: function () { fx.hsl = null; fx.hslR = null; fx.hslOff = null; upd(); }, body: hslPage }); }
+    function vigPage(b) {
+      b.innerHTML = ''; var pc = function (v) { return String(Math.round(v)); };
+      b.appendChild(slider({ label: 'Feather', min: 0, max: 100, val: Math.round((fx.vigF == null ? 0.5 : fx.vigF) * 100), snap: 50, fmt: pc, on: function (v) { fx.vigF = v / 100; upd(); } }));
+      b.appendChild(slider({ label: 'Roundness', min: -100, max: 100, val: Math.round((fx.vigR || 0) * 100), center: true, snap: 0, fmt: pc, on: function (v) { fx.vigR = v / 100; upd(); } }));
+      b.appendChild(slider({ label: 'Midpoint', min: 0, max: 100, val: Math.round((fx.vigM == null ? 0.5 : fx.vigM) * 100), snap: 50, fmt: pc, on: function (v) { fx.vigM = v / 100; upd(); } }));
+    }
+    function toVig() { page({ title: 'Vignette Shape', hint: 'Shapes the dark edge. Set its strength with Vignette in Adjust.', back: toMain, done: toMain, reset: function () { fx.vigF = 0.5; fx.vigR = 0; fx.vigM = 0.5; upd(); }, body: vigPage }); }
+    function splitPage(b) {
+      b.innerHTML = '';
+      [['Shadows', 'spSH', 'spSA'], ['Highlights', 'spHH', 'spHA'], ['Midtones', 'spMH', 'spMA']].forEach(function (x) {
+        var lb = h('<b class="ve-lbl"><i class="ve-huedot"></i>' + x[0] + '</b>'), dot = lb.firstChild, hue = fx[x[1]] || 0; dot.style.background = 'hsl(' + hue + ',100%,50%)'; b.appendChild(lb);
+        b.appendChild(slider({ label: 'Hue', min: -179.5, max: 179.5, step: 0.5, val: VE.clamp(hue > 180 ? hue - 360 : hue, -179.5, 179.5), fmt: function (v) { return String(Math.round(v < 0 ? v + 360 : v)); }, on: function (v) { fx[x[1]] = v < 0 ? v + 360 : v; dot.style.background = 'hsl(' + fx[x[1]] + ',100%,50%)'; upd(); } }));
+        b.appendChild(slider({ label: 'Amount', min: 0, max: 100, val: Math.round((fx[x[2]] || 0) * 100), snap: 0, fmt: function (v) { return String(Math.round(v)); }, on: function (v) { fx[x[2]] = v / 100; upd(); } }));
+      });
+      b.appendChild(slider({ label: 'Balance', min: -100, max: 100, val: Math.round((fx.spBal || 0) * 100), center: true, snap: 0, fmt: function (v) { return String(Math.round(v / 2)); }, on: function (v) { fx.spBal = v / 100; upd(); } }));
+    }
+    function toSplit() { page({ title: 'Split Tone', hint: 'Tint the dark, bright and middle tones with different colors.', back: toMain, done: toMain, reset: function () { ['spSH', 'spSA', 'spHH', 'spHA', 'spBal', 'spMH', 'spMA'].forEach(function (k) { fx[k] = 0; }); upd(); }, body: splitPage }); }
+    // Presets: the current look saved under a name on this device
+    function presetPage(b) {
+      b.innerHTML = ''; var list = presets(), inp = h('<input class="ve-tin wide" placeholder="Preset name" aria-label="Preset name" maxlength="40">'), save = h('<button class="ve-all">' + ic('add') + 'Save current look</button>'), box = h('<div class="ve-presets"></div>');
+      save.addEventListener('click', function () {
+        if (!VE.fxAdjusted(fx)) return VE.toast('Nothing to save — adjust something first');
+        var o = {}; VE.fxCopyAdj(fx, o); list.unshift({ name: inp.value.trim() || 'Preset ' + (list.length + 1), fx: o }); savePresets(list); presetPage(b);
+      });
+      b.appendChild(row(inp, save));
+      if (!list.length) box.appendChild(h('<p class="ve-info">No saved presets yet</p>'));
+      list.forEach(function (p, i) {
+        var r = h('<div class="ve-preset"><button class="nm">' + ic('bookmarks') + '<em>' + esc(p.name) + '</em></button><button class="ve-rb" aria-label="Delete" title="Delete">' + ic('delete') + '</button></div>');
+        r.querySelector('.nm').addEventListener('click', function () { VE.fxCopyAdj(p.fx, fx); upd(); VE.toast('Applied'); });
+        r.querySelector('.ve-rb').addEventListener('click', function () { list.splice(i, 1); savePresets(list); presetPage(b); });
+        box.appendChild(r);
+      });
+      b.appendChild(box);
+    }
+    function toPresets() { page({ title: 'Presets', hint: 'Tap a preset to apply it. Save your current look to reuse it.', back: toMain, done: toMain, reset: null, body: presetPage }); }
+    open({ title: 'Adjust', name: 'Adjust', hint: 'Hold the preview to compare.', onClose: function () { pv.removeEventListener('pointerdown', down); window.removeEventListener('pointerup', up); up(); }, reset: resetAll, body: main });
   };
   // ── Transition (between clip i and i+1) ──
   P.transition = function (i) {
     var c = VE.P.clips[i], n = VE.P.clips[i + 1]; if (!c || !n) return; VE.select(null);
     var mA = VE.media[c.mid], mB = VE.media[n.mid], iv = 1000, A = VE.thumb(mA, mA.kind === 'photo' ? 0 : Math.floor(Math.max(0, c.b - 500) / iv) * iv) || VE.thumb(mA, 0), B = VE.thumb(mB, mB.kind === 'photo' ? 0 : Math.floor(n.a / iv) * iv) || VE.thumb(mB, 0);
     function play() { var stt = VE.starts()[i + 1]; VE.seek(Math.max(0, stt - 700), true); VE.play(); clearTimeout(play.t); play.t = setTimeout(VE.pause, 1900); }
-    open({ title: 'Transition', name: 'Transition', hint: 'How this clip changes into the next one.', onClose: function () { clearTimeout(play.t); }, body: function (b) {
-      b.innerHTML = ''; var grid = h('<div class="ve-grid4"></div>'), holder = h('<div></div>');
+    var anim = [], animT = 0, t0 = performance.now();
+    function tiles() {   // moving previews, as the app's animated tiles: 0.25 s on the first clip, 1 s change, 0.5 s on the second
+      A = A || VE.thumb(mA, 0); B = B || VE.thumb(mB, 0); if (!A || !B) return; var ph = ((performance.now() - t0) % 1750) / 1000, q = VE.clamp(ph - 0.25, 0, 1);
+      anim.forEach(function (x) { x[0].globalAlpha = 1; VE.drawTransition(x[0], 96, 96, A, B, x[1], q); });
+    }
+    open({ title: 'Transition', name: 'Transition', hint: 'How this clip changes into the next one.', onClose: function () { clearTimeout(play.t); clearInterval(animT); }, body: function (b) {
+      b.innerHTML = ''; anim = []; clearInterval(animT); animT = setInterval(tiles, 66); var grid = h('<div class="ve-grid4"></div>'), holder = h('<div></div>');
       function dur() { holder.innerHTML = ''; if (c.trans) holder.appendChild(slider({ label: 'Duration', min: 100, max: 1000, step: 50, val: c.trans.dur, fmt: function (v) { return (v / 1000).toFixed(1) + 's'; }, on: function (v) { c.trans.dur = v; upd(true); } })); }
       VE.TRANS.forEach(function (t) {
         var on = (c.trans ? c.trans.type : '') === t[0], e = tile(t[1], t[0] ? '' : ic('block'), on, 'vpic');
-        if (t[0]) { var cv = document.createElement('canvas'); cv.width = cv.height = 96; var g = cv.getContext('2d'); if (A && B) VE.drawTransition(g, 96, 96, A, B, t[0], 0.5); e.firstChild.appendChild(cv); }
+        if (t[0]) { var cv = document.createElement('canvas'); cv.width = cv.height = 96; anim.push([cv.getContext('2d'), t[0]]); e.firstChild.appendChild(cv); }
         e.addEventListener('click', function () { c.trans = t[0] ? { type: t[0], dur: c.trans ? c.trans.dur : 500 } : null; Array.prototype.forEach.call(grid.children, function (x) { x.classList.toggle('on', x === e); }); dur(); upd(true); if (t[0]) play(); });
         grid.appendChild(e);
       });
-      b.appendChild(grid); b.appendChild(holder); dur();
+      b.appendChild(grid); b.appendChild(holder); dur(); tiles();
     } });
   };
   // ── Animation (In / Out): the app's 24 types, "With Fade", one bar for both lengths ──
@@ -202,6 +312,47 @@
     if (s.type === 'text') return P.text(false, 'anim');
     var tab = st.pos - (s.type === 'clip' ? VE.starts()[s.index] : it.start) > len / 2 ? 'animOut' : 'animIn';
     open({ title: 'Animation', name: 'Animation', hint: 'How the clip comes in and how it leaves.', onClose: function () { if (ui) ui.stop(); }, body: function (b) { b.innerHTML = ''; ui = animUI(b, it, len, tab); } });
+  };
+  // ── Mask (mask_chooser_sheet.dart): 7 shapes; a second tap on the picked shape (or the tune button) opens Mask Settings ──
+  function maskIcon(type, on) {   // a small frame with the visible part filled (_MaskTileIconPainter)
+    var c = document.createElement('canvas'), d = 2; c.width = c.height = 30 * d; c.style.cssText = 'position:static;width:30px;height:30px'; var g = c.getContext('2d'), col = on ? '255,255,255' : '255,255,255'; g.scale(d, d); g.globalAlpha = on ? 1 : 0.7;
+    var fx = 1, fy = 1, fw = 28, fh = 28, cx = 15, cy = 15, hx = fw * 0.30, hy = fh * 0.34;
+    g.save(); g.beginPath(); g.roundRect(fx, fy, fw, fh, 4); g.clip(); g.fillStyle = 'rgba(' + col + ',.45)'; g.strokeStyle = 'rgb(' + col + ')'; g.lineWidth = 1.4; g.beginPath();
+    if (type === 'linear') { g.fillRect(fx, fy, fw, cy - fy); g.moveTo(fx, cy); g.lineTo(fx + fw, cy); g.stroke(); }
+    else if (type === 'mirror') { g.fillRect(fx, cy - hy, fw, hy * 2); g.moveTo(fx, cy - hy); g.lineTo(fx + fw, cy - hy); g.moveTo(fx, cy + hy); g.lineTo(fx + fw, cy + hy); g.stroke(); }
+    else if (type === 'rectangle') { g.roundRect(cx - hx * 1.15, cy - hy, hx * 2.3, hy * 2, 2); g.fill(); g.stroke(); }
+    else if (type === 'circle') { g.ellipse(cx, cy, hx * 1.1, hy * 1.05, 0, 0, 7); g.fill(); g.stroke(); }
+    else if (type === 'heart' || type === 'star') { var mk = VE.maskCanvas({ type: type, cx: 0.5, cy: 0.5, w: type === 'heart' ? 0.75 : 0.8, h: type === 'heart' ? 0.78 : 0.8, radius: 0, feather: 0, rot: 0 }, 120, 120); if (mk) { g.globalAlpha *= 0.8; g.drawImage(mk, fx, fy, fw, fh); } }
+    g.restore(); g.strokeStyle = 'rgba(' + col + ',.55)'; g.lineWidth = 1.3; g.beginPath(); g.roundRect(fx, fy, fw, fh, 4); g.stroke();
+    return c;
+  }
+  P.mask = function () {
+    var s = VE.sel(); if (!s || (s.type !== 'clip' && s.type !== 'overlay')) return; var it = s.it;
+    function chooser(b) {
+      b.innerHTML = ''; var strip = h('<div class="ve-strip"></div>'), cur0 = it.mask ? it.mask.type : '';
+      VE.MASKS.forEach(function (m) {
+        var on = cur0 === m[0], t = tile(m[1], m[0] ? (on ? '<i class="ms ve-setmark">settings</i>' : '') : ic('block'), on); if (m[0]) t.firstChild.insertBefore(maskIcon(m[0], on), t.firstChild.firstChild);
+        t.setAttribute('data-mask', m[0]);
+        t.addEventListener('click', function () {
+          if (!m[0]) { if (!it.mask) return; it.mask = null; upd(); return toChooser(); }
+          if (it.mask && it.mask.type === m[0]) return toSettings();   // second tap on the picked shape
+          it.mask = Object.assign({}, it.mask || VE.MASK0, { type: m[0] }); upd(); toChooser();   // placement and feather are kept when the shape changes
+        });
+        strip.appendChild(t);
+      });
+      b.appendChild(strip);
+    }
+    function settings(b) {
+      b.innerHTML = ''; var m = it.mask, size = /^(rectangle|circle|heart|star)$/.test(m.type), pct = function (v) { return Math.round(v) + '%'; };
+      function S(label, key, min, max, k, extra) { b.appendChild(slider(Object.assign({ label: label, min: min, max: max, val: Math.round(VE.clamp(m[key] * k, min, max)), fmt: pct, on: function (v) { m[key] = v / k; upd(); } }, extra || {}))); }
+      S('Position X', 'cx', -25, 125, 100); S('Position Y', 'cy', -25, 125, 100);
+      if (size) S('Width', 'w', 5, 200, 100); if (size || m.type === 'mirror') S('Height', 'h', 5, 200, 100);
+      if (m.type === 'rectangle') S('Corner radius', 'radius', 0, 100, 100); S('Feather', 'feather', 0, 100, 100);
+      S('Rotation', 'rot', -180, 180, 1, { snap: 0, center: true, fmt: function (v) { return Math.round(v) + '°'; } });
+    }
+    function toChooser() { page({ title: 'Mask', hint: 'Shows only part of the clip.', back: null, done: null, body: chooser, actions: it.mask ? [{ icon: 'tune', label: 'Mask Settings', fn: toSettings }] : [] }); }
+    function toSettings() { if (!it.mask) return; page({ title: 'Mask Settings', hint: '', back: toChooser, done: toChooser, body: settings, actions: [] }); }
+    open({ title: 'Mask', name: 'Mask', hint: 'Shows only part of the clip.', body: chooser, actions: it.mask ? [{ icon: 'tune', label: 'Mask Settings', fn: toSettings }] : [] });
   };
   // ── Ratio ──
   P.ratio = function () {
@@ -272,19 +423,19 @@
       b.innerHTML = ''; var holder = h('<div></div>');
       function body() {
         holder.innerHTML = ''; var any = false;
-        [['text', 'Text', 'title'], ['overlay', 'Overlay', 'layers']].forEach(function (ty) {
+        [['text', 'Text', 'title'], ['shape', 'Shape', 'shapes'], ['overlay', 'Overlay', 'layers']].forEach(function (ty) {
           var trs = VE.P[VE.KEY[ty[0]]], list = [];
           trs.forEach(function (tr, ti) { tr.forEach(function (it) { if (tab === 'all' || (st.pos >= it.start && st.pos < it.start + VE.idur(it))) list.push({ it: it, ti: ti }); }); });
           if (!list.length) return; any = true; holder.appendChild(label(ty[1])); var strip = h('<div class="ve-strip"></div>');
           list.forEach(function (x) {
-            var name = ty[0] === 'text' ? (x.it.text || 'Text') : VE.media[x.it.mid].name, t = h('<div class="ve-layer"><button class="mv" data-d="-1" aria-label="Bring forward">' + ic('chevron_left') + '</button><button class="nm">' + ic(ty[2]) + '<em>' + esc(name) + '</em></button><button class="mv" data-d="1" aria-label="Send back">' + ic('chevron_right') + '</button></div>');
+            var name = ty[0] === 'text' ? (x.it.text || 'Text') : ty[0] === 'shape' ? VE.shapeName(x.it.shape) : VE.media[x.it.mid].name, t = h('<div class="ve-layer"><button class="mv" data-d="-1" aria-label="Bring forward">' + ic('chevron_left') + '</button><button class="nm">' + ic(ty[2]) + '<em>' + esc(name) + '</em></button><button class="mv" data-d="1" aria-label="Send back">' + ic('chevron_right') + '</button></div>');
             t.querySelector('.nm').addEventListener('click', function () { VE.seek(VE.clamp(st.pos, x.it.start, x.it.start + VE.idur(x.it) - 1), true); st.sel = { type: ty[0], id: x.it.id }; st.mode = ty[0]; VE.tl.draw(); VE.pv.req(); });
             Array.prototype.forEach.call(t.querySelectorAll('.mv'), function (mv) { var d = +mv.getAttribute('data-d'), to = x.ti + d; if (to < 0 || to >= trs.length) mv.classList.add('off'); mv.addEventListener('click', function () { if (to < 0 || to >= trs.length) return; var a = trs[x.ti]; trs[x.ti] = trs[to]; trs[to] = a; upd(true); body(); }); });
             strip.appendChild(t);
           });
           holder.appendChild(strip);
         });
-        if (!any) holder.appendChild(h('<p class="ve-info">No layers here. Move the playhead over text or overlays.</p>'));
+        if (!any) holder.appendChild(h('<p class="ve-info">No layers here. Move the playhead over text, shapes or overlays.</p>'));
       }
       b.appendChild(seg([['now', 'At playhead'], ['all', 'All layers']], tab, function (v) { tab = v; body(); }, 'half')); b.appendChild(holder); body();
     } });
@@ -377,27 +528,40 @@
   // ── Crop: presets + a draggable frame over the clip's own picture ──
   var CROPS = [['orig', 'Original'], ['free', 'Freeform'], ['9:16', '9:16'], ['16:9', '16:9'], ['1:1', '1:1'], ['4:3', '4:3'], ['3:4', '3:4'], ['2:1', '2:1'], ['4:5', '4:5'], ['21:9', '21:9']];
   P.crop = function () {
-    var s = VE.sel(); if (!s || (s.type !== 'clip' && s.type !== 'overlay')) return; var it = s.it, m = VE.media[it.mid], scr = $('.ve-screen'), cr = Object.assign({}, it.crop), preset = 'free', all = false;
+    var s = VE.sel(); if (!s || (s.type !== 'clip' && s.type !== 'overlay')) return; var it = s.it, m = VE.media[it.mid], scr = $('.ve-screen'), cr = Object.assign({ rot: 0 }, it.crop), preset = 'free', all = false;
     var base = document.createElement('canvas'), src = m.kind === 'photo' ? m.img : null; if (!src) { var pl = VE.pv.players, k; for (k in pl) if (pl[k].mid === m.id && pl[k].el.videoWidth) src = pl[k].el; }
     base.width = m.w; base.height = m.h; if (src) try { base.getContext('2d').drawImage(src, 0, 0, m.w, m.h); } catch (e) {}
     scr.innerHTML = '<div class="ve-shead"><button class="ve-x" data-c="close" aria-label="Close">' + ic('close') + '</button><b>Crop</b><span class="grow"></span><button class="ve-rb" data-c="reset" title="Reset" aria-label="Reset">' + ic('restart_alt') + '</button><button class="ve-done" data-c="done">Done</button></div><div class="ve-cropwrap"><div class="ve-cropimg"><div class="ve-cropbox"><i data-h="nw"></i><i data-h="ne"></i><i data-h="sw"></i><i data-h="se"></i></div></div></div><div class="ve-cropfoot"></div>';
     var img = scr.querySelector('.ve-cropimg'), box = scr.querySelector('.ve-cropbox'), foot = scr.querySelector('.ve-cropfoot'), wrapEl = scr.querySelector('.ve-cropwrap'); img.insertBefore(base, box);
     function fit() { var aw = wrapEl.clientWidth - 32, ah = wrapEl.clientHeight - 32, k = Math.min(aw / m.w, ah / m.h); img.style.width = m.w * k + 'px'; img.style.height = m.h * k + 'px'; }
-    function paint() { box.style.left = cr.l * 100 + '%'; box.style.top = cr.t * 100 + '%'; box.style.width = (cr.r - cr.l) * 100 + '%'; box.style.height = (cr.b - cr.t) * 100 + '%'; }
+    function paint() {
+      box.style.left = cr.l * 100 + '%'; box.style.top = cr.t * 100 + '%'; box.style.width = (cr.r - cr.l) * 100 + '%'; box.style.height = (cr.b - cr.t) * 100 + '%';
+      // the picture under the frame turns about the crop's centre and grows to fill it, exactly as it will be drawn
+      var th = (cr.rot || 0) * Math.PI / 180, dar = (cr.r - cr.l) * m.w / ((cr.b - cr.t) * m.h), fs = Math.cos(th) + Math.max(dar, 1 / dar) * Math.abs(Math.sin(th));
+      base.style.transformOrigin = (cr.l + cr.r) * 50 + '% ' + (cr.t + cr.b) * 50 + '%'; base.style.transform = cr.rot ? 'rotate(' + (-cr.rot) + 'deg) scale(' + fs + ')' : '';
+      if (rdeg) { rdeg.textContent = (cr.rot || 0).toFixed(1) + '°'; rdeg.hidden = Math.abs(cr.rot || 0) < 0.01; }
+    }
     function ratioOf() { if (preset === 'free' || preset === 'orig') return 0; var p = preset.split(':'); return (p[0] / p[1]) / (m.w / m.h); }   // in normalised units
     function setPreset(v) {
-      preset = v; if (v === 'orig') cr = { l: 0, t: 0, r: 1, b: 1 };
-      var ar = ratioOf(); if (ar) { var w = Math.min(1, ar), hh = w / ar; cr = { l: (1 - w) / 2, t: (1 - hh) / 2, r: (1 + w) / 2, b: (1 + hh) / 2 }; } paint();
+      preset = v; if (v === 'orig') { cr = { l: 0, t: 0, r: 1, b: 1, rot: 0 }; if (rset) rset(0); }   // Original also puts the rotation back to 0
+      var ar = ratioOf(); if (ar) { var w = Math.min(1, ar), hh = w / ar; cr = { l: (1 - w) / 2, t: (1 - hh) / 2, r: (1 + w) / 2, b: (1 + hh) / 2, rot: cr.rot || 0 }; } paint();
     }
     var chips = h('<div class="ve-seg scroll"></div>'); CROPS.forEach(function (c) { var bt = h('<button' + (c[0] === preset ? ' class="on"' : '') + '>' + c[1] + '</button>'); bt.addEventListener('click', function () { Array.prototype.forEach.call(chips.children, function (x) { x.classList.toggle('on', x === bt); }); setPreset(c[0]); }); chips.appendChild(bt); });
+    // Rotate ruler: -30..30 degrees, one tick per degree, labels every 10, 0.1 degree steps, snaps to 0
+    var rdeg = h('<b class="ve-cropdeg" hidden></b>'), rul = h('<div class="ve-ruler rot"><input type="range" min="-30" max="30" step="0.1" aria-label="Rotate"><div class="tk"></div><div class="lb"></div></div>'), rin = rul.querySelector('input'), tk = '', lb = '';
+    for (var d0 = -30; d0 <= 30; d0++) { var pp = (d0 + 30) / 60 * 100; tk += '<i class="' + (d0 % 10 === 0 ? 'd10' : d0 % 5 === 0 ? 'd5' : '') + '" style="left:' + pp + '%"></i>'; if (d0 % 10 === 0) lb += '<span style="left:' + pp + '%">' + d0 + '°</span>'; }
+    rul.querySelector('.tk').innerHTML = tk; rul.querySelector('.lb').innerHTML = lb; wrapEl.appendChild(rdeg);
+    function rset(v) { rin.value = v; rul.style.setProperty('--p', (v + 30) / 60 * 100 + '%'); }
+    rin.addEventListener('input', function () { var v = +rin.value; if (Math.abs(v) < 0.75) v = 0; cr.rot = v; rset(v); paint(); }); rset(cr.rot || 0);
+    foot.appendChild(h('<b class="ve-lbl">Rotate</b>')); foot.appendChild(rul); foot.appendChild(h('<b class="ve-lbl">Aspect ratio</b>'));
     foot.appendChild(chips); if (s.type === 'clip' && VE.P.clips.length > 1) foot.appendChild(sw('Apply to all clips', false, function (v) { all = v; }));
     var d = null;
     box.addEventListener('pointerdown', function (e) { box.setPointerCapture(e.pointerId); var r = img.getBoundingClientRect(); d = { hd: e.target.getAttribute('data-h') || 'move', x: e.clientX, y: e.clientY, c: Object.assign({}, cr), w: r.width, h: r.height }; e.preventDefault(); });
     box.addEventListener('pointermove', function (e) {
       if (!d) return; var dx = (e.clientX - d.x) / d.w, dy = (e.clientY - d.y) / d.h, c = d.c, MIN = 0.05, ar = ratioOf();
-      if (d.hd === 'move') { var w = c.r - c.l, hh = c.b - c.t, l = VE.clamp(c.l + dx, 0, 1 - w), t = VE.clamp(c.t + dy, 0, 1 - hh); cr = { l: l, t: t, r: l + w, b: t + hh }; }
+      if (d.hd === 'move') { var w = c.r - c.l, hh = c.b - c.t, l = VE.clamp(c.l + dx, 0, 1 - w), t = VE.clamp(c.t + dy, 0, 1 - hh); cr = { l: l, t: t, r: l + w, b: t + hh, rot: c.rot || 0 }; }
       else {
-        var n = Object.assign({}, c); if (d.hd[1] === 'w') n.l = VE.clamp(c.l + dx, 0, c.r - MIN); else n.r = VE.clamp(c.r + dx, c.l + MIN, 1); if (d.hd[0] === 'n') n.t = VE.clamp(c.t + dy, 0, c.b - MIN); else n.b = VE.clamp(c.b + dy, c.t + MIN, 1);
+        var n = Object.assign({}, c); if (d.hd[1] === 'w') n.l = VE.clamp(c.l + dx, 0, c.r - MIN); else n.r = VE.clamp(c.r + dx, c.l + MIN, 1); n.rot = c.rot || 0; if (d.hd[0] === 'n') n.t = VE.clamp(c.t + dy, 0, c.b - MIN); else n.b = VE.clamp(c.b + dy, c.t + MIN, 1);
         if (ar) { var nw = n.r - n.l, nh = nw / ar, maxH = d.hd[0] === 'n' ? c.b : 1 - c.t; if (nh > maxH) { nh = maxH; nw = nh * ar; } if (d.hd[1] === 'w') n.l = n.r - nw; else n.r = n.l + nw; if (d.hd[0] === 'n') n.t = c.b - nh; else n.b = c.t + nh; }
         cr = n;
       }
@@ -407,5 +571,88 @@
     function done(ok) { scr.hidden = true; scr.innerHTML = ''; scr.onclick = null; window.removeEventListener('resize', fit); if (ok) VE.act('Crop', function () { (all ? VE.P.clips : [it]).forEach(function (o) { o.crop = Object.assign({}, cr); }); }); }
     scr.onclick = function (e) { var bt = e.target.closest('[data-c]'); if (!bt) return; var c = bt.getAttribute('data-c'); if (c === 'done') done(true); else if (c === 'close') done(false); else { Array.prototype.forEach.call(chips.children, function (x, i) { x.classList.toggle('on', i === 0); }); setPreset('orig'); } };
     VE.pause(); scr.hidden = false; scr.className = 've-screen crop'; fit(); paint(); window.addEventListener('resize', fit);
+  };
+  // ── Shape: chooser (tap a shape to add it) and Edit shape (Fill / Border / Shadow) ──
+  P.shapeAdd = function () {
+    open({ title: 'Shape', name: 'Shape', hint: 'Tap a shape to add it.', body: function (b) {
+      b.innerHTML = ''; var strip = h('<div class="ve-strip"></div>');
+      VE.SHAPES.forEach(function (sp) {
+        var t = h('<button class="ve-opt" aria-label="' + sp[1] + '" title="' + sp[1] + '" data-shape="' + sp[0] + '"><span>' + ic(sp[2]) + '</span></button>');
+        t.addEventListener('click', function () { close(true); var it = null; VE.act('Add shape', function () { it = VE.newShape(sp[0], st.pos); VE.place('shape', it); }); VE.select('shape', it.id); });
+        strip.appendChild(t);
+      });
+      b.appendChild(strip);
+    } });
+  };
+  function colorsNone(val, on) {   // the 16 presets with a "none" first
+    var e = colors(val || '#FFFFFF', on), n = h('<button class="none' + (val ? '' : ' on') + '" data-c="none" aria-label="None">' + ic('block') + '</button>');
+    n.addEventListener('click', function () { Array.prototype.forEach.call(e.querySelectorAll('button'), function (x) { x.classList.toggle('on', x === n); }); on(null); });
+    e.insertBefore(n, e.children[1]); if (!val) Array.prototype.forEach.call(e.querySelectorAll('button'), function (x) { x.classList.toggle('on', x === n); });
+    e.addEventListener('click', function (ev) { if (ev.target.closest('button') && ev.target.closest('button') !== n) n.classList.remove('on'); });
+    return e;
+  }
+  var shapeTab = 'fill';
+  P.shapeEdit = function () {
+    var s = VE.sel(); if (!s || s.type !== 'shape') return; var it = s.it;
+    function apply(fn) {   // border and shadow need room around the shape: the box grows so the shape itself keeps its size
+      var f0 = VE.shapeDeco(it); fn(); var f1 = VE.shapeDeco(it); if (f1 !== f0) { var k = (1 + 2 * f1) / (1 + 2 * f0); it.w = VE.clamp(it.w * k, 0.01, 4); it.h = VE.clamp(it.h * k, 0.01, 4); } upd();
+    }
+    open({ title: 'Edit shape', name: 'Edit shape', body: function (b) {
+      b.innerHTML = ''; var holder = h('<div></div>'), A = function (e) { holder.appendChild(e); };
+      function body() {
+        holder.innerHTML = '';
+        if (shapeTab === 'fill') {
+          var G = it.grad, r = h('<div class="ve-row"></div>'); r.appendChild(seg([[false, 'Solid'], [true, 'Gradient']], G.on, function (v) { apply(function () { G.on = v; }); body(); }, 'vsm'));
+          if (G.on) r.appendChild(seg([['linear', 'Linear'], ['radial', 'Radial']], G.kind, function (v) { apply(function () { G.kind = v; }); body(); }, 'vsm')); A(r);
+          A(label(G.on ? 'Start color' : 'Color')); A(colors(it.fill, function (c) { apply(function () { it.fill = c; }); }));
+          if (G.on) { A(label('End color')); A(colors(G.c2, function (c) { apply(function () { G.c2 = c; }); })); if (G.kind === 'linear') A(slider({ label: 'Angle', min: 0, max: 360, val: Math.round(G.angle), fmt: function (v) { return v + '°'; }, on: function (v) { apply(function () { G.angle = v; }); } })); }
+          A(slider({ label: 'Opacity', min: 0, max: 100, val: Math.round(it.fillOp * 100), fmt: function (v) { return v + '%'; }, on: function (v) { apply(function () { it.fillOp = v / 100; }); } }));
+        } else if (shapeTab === 'border') {
+          A(label('Color')); A(colorsNone(it.border.color, function (c) { apply(function () { it.border.color = c; }); }));
+          A(slider({ label: 'Width', min: 0, max: 30, val: Math.round(it.border.width * 100), on: function (v) { apply(function () { it.border.width = v / 100; }); } }));
+        } else {
+          var S = it.shadow;
+          A(label('Color')); A(colorsNone(S.color, function (c) { apply(function () { var was = S.color && S.opacity > 0 && (S.blur > 0 || S.dist > 0); S.color = c; if (c && !was) { if (S.blur <= 0 && S.dist <= 0) { S.blur = 0.10; S.dist = 0.06; } if (S.opacity <= 0) S.opacity = 0.6; } }); body(); }));
+          A(slider({ label: 'Opacity', min: 0, max: 100, val: Math.round(S.opacity * 100), fmt: function (v) { return v + '%'; }, on: function (v) { apply(function () { S.opacity = v / 100; }); } }));
+          A(slider({ label: 'Blur', min: 0, max: 40, val: Math.round(S.blur * 100), on: function (v) { apply(function () { S.blur = v / 100; }); } }));
+          A(slider({ label: 'Distance', min: 0, max: 40, val: Math.round(S.dist * 100), on: function (v) { apply(function () { S.dist = v / 100; }); } }));
+          A(slider({ label: 'Angle', min: 0, max: 360, step: 5, val: Math.round(S.angle), fmt: function (v) { return v + '°'; }, on: function (v) { apply(function () { S.angle = v; }); } }));
+        }
+      }
+      b.appendChild(seg([['fill', 'Fill'], ['border', 'Border'], ['shadow', 'Shadow']], shapeTab, function (v) { shapeTab = v; body(); })); b.appendChild(holder); body();
+    } });
+  };
+  // ── Background Image (background_image_sheet.dart): a photo behind the clips ──
+  P.bgImageSet = function (m) { var bg = VE.P.bg; bg.img = Object.assign({ fit: 'cover', rot: 0, flipH: false, flipV: false, blur: 0 }, bg.img || {}, { mid: m.id }); bg.type = 'image'; upd(); P.reopen(); VE.bar(); };
+  P.bgImage = function () {
+    var bg = VE.P.bg;
+    open({ title: 'Background Image', name: 'Background', hint: 'Puts a photo behind the clip.', body: function (b) {
+      b.innerHTML = ''; var I = bg.type === 'image' ? bg.img : null, m = I && VE.media[I.mid];
+      function qa(icon, lbl, fn, on, cls) { var e = h('<button class="ve-all' + (on ? ' on' : '') + '">' + ic(icon).replace('class="ms"', 'class="ms ' + (cls || '') + '"') + esc(lbl) + '</button>'); e.addEventListener('click', fn); return e; }
+      if (!m) { b.appendChild(row(qa('add_photo_alternate', 'Choose a photo', function () { VE.pick('bgimage', 'image/*'); }))); return; }
+      var th = h('<i class="ve-bgthumb"></i>'); th.style.backgroundImage = 'url(' + m.url + ')';
+      b.appendChild(row(th, qa('image', 'Change photo', function () { VE.pick('bgimage', 'image/*'); }), qa('delete', 'Remove', function () { bg.type = 'none'; bg.img = null; upd(); P.reopen(); VE.bar(); })));
+      b.appendChild(seg([['contain', 'Fit', 'fit_screen'], ['cover', 'Fill', 'crop']], I.fit, function (v) { I.fit = v; upd(); }, 'half'));
+      b.appendChild(row(qa('rotate_right', 'Rotate', function () { I.rot = (I.rot + 90) % 360; upd(); }), qa('flip', 'Flip H', function (e) { I.flipH = !I.flipH; upd(); P.reopen(); }, I.flipH), qa('flip', 'Flip V', function () { I.flipV = !I.flipV; upd(); P.reopen(); }, I.flipV, 'r90')));
+      b.appendChild(label('Blur')); var strip = h('<div class="ve-strip"></div>');
+      ['None', 'Light', 'Medium', 'Heavy', 'Max'].forEach(function (n, i) { var t = tile(n, ic(i ? 'image' : 'block'), (I.blur || 0) === i); t.addEventListener('click', function () { I.blur = i; Array.prototype.forEach.call(strip.children, function (x) { x.classList.toggle('on', x === t); }); upd(); }); strip.appendChild(t); });
+      b.appendChild(strip);
+    } });
+  };
+  // ── Interpolation: the curve from the keyframe on the left of the playhead to the next one ──
+  P.interpolation = function () {
+    var s = VE.sel(); if (!s) return; var k = VE.kfLeft(s.it, VE.kfLocal(s.type, s.it)); if (!k) return;
+    open({ title: 'Interpolation', name: 'Interpolation', body: function (b) {
+      b.innerHTML = ''; var grid = h('<div class="ve-grid4"></div>');
+      VE.INTERP.forEach(function (name, i) {
+        var t = tile(name, '', (k.ip || 0) === i), c = document.createElement('canvas'), d = 2; c.width = c.height = 56 * d; var g = c.getContext('2d'); g.scale(d, d);
+        g.strokeStyle = 'rgba(255,255,255,.18)'; g.lineWidth = 1; g.strokeRect(12.5, 14.5, 31, 27); g.strokeStyle = '#fff'; g.lineWidth = 1.8; g.lineJoin = 'round'; g.beginPath();
+        for (var q = 0; q <= 40; q++) { var v = VE.clamp(VE.applyCurve(q / 40, i), -0.3, 1.3), px = 12.5 + q / 40 * 31, py = 41.5 - v * 27; if (q) g.lineTo(px, py); else g.moveTo(px, py); } g.stroke();
+        t.firstChild.appendChild(c); t.setAttribute('data-ip', i);
+        t.addEventListener('click', function () { k.ip = i; upd(); close(); });
+        grid.appendChild(t);
+      });
+      b.appendChild(grid);
+    } });
   };
 })();

@@ -14,7 +14,7 @@ ICONS = {"close", "tune", "fullscreen", "fullscreen_exit", "photo_camera", "grid
          "chevron_right", "text_fields", "border_color", "filter_none", "format_color_fill", "format_align_left", "format_align_center", "format_align_right", "download",
          "exposure", "contrast", "water_drop", "device_thermostat", "change_history", "vignette", "wb_sunny", "tonality", "colorize", "brightness_high", "brightness_low",
          "add_photo_alternate", "open_in_full",
-         "arrow_upward", "arrow_downward", "arrow_forward", "zoom_in", "zoom_out", "rotate_right", "rotate_left", "unfold_more", "unfold_less", "circle", "touch_app"}
+         "settings", "color_lens", "filter_center_focus", "cloud_off", "grain", "bookmarks", "shapes", "rectangle", "diamond", "pentagon", "hexagon", "star", "favorite", "chat_bubble", "horizontal_rule", "arrow_upward", "arrow_downward", "arrow_forward", "zoom_in", "zoom_out", "rotate_right", "rotate_left", "unfold_more", "unfold_less", "circle", "touch_app"}
 
 
 def _site_icons():
@@ -32,6 +32,9 @@ def _ci(attr, icon, label, svg=None):
 
 RESIZE = ('<svg viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">'
           '<path d="M4 9.5h14M4 12.5h14M8 6l3-3 3 3M8 16l3 3 3-3"/></svg>')
+CURVE = ('<svg viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M3 18C9 18 11 4 19 4"/>'
+         '<circle cx="3" cy="18" r="1.6" fill="currentColor" stroke="none"/><circle cx="19" cy="4" r="1.6" fill="currentColor" stroke="none"/></svg>')
+DIAMOND = ('<svg viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path class="d" d="M11 3l6.4 8-6.4 8-6.4-8z"/></svg>')
 PLAY = ('<svg class="p1" viewBox="0 0 24 24" width="24" height="24" fill="#fff"><path d="M8 5v14l11-7z"/></svg>'
         '<svg class="p2" viewBox="0 0 24 24" width="24" height="24" fill="#fff"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>')
 
@@ -58,7 +61,7 @@ def body():
             '<div class="ve-ctl">' + _ci("full", "fullscreen", "Fullscreen") + _ci("resize", "", "Resize", RESIZE) + _ci("frame", "photo_camera", "Save frame")
             + _ci("guides", "grid_on", "Guidelines") + '<span class="grow"></span>'
             f'<button class="ve-play" data-a="play" aria-label="Play">{PLAY}</button>'
-            + _ci("undo", "undo", "Undo") + _ci("redo", "redo", "Redo") + '</div>'
+            + _ci("interp", "", "Interpolation", CURVE) + _ci("kf", "", "Keyframe", DIAMOND) + _ci("undo", "undo", "Undo") + _ci("redo", "redo", "Redo") + '</div>'
             '<div class="ve-div desk-only" title="Drag to resize"></div>'
             '<div class="ve-tl"><canvas></canvas><b class="ve-time">00:00 / 00:00</b><div class="ve-zoom desk-only"><button data-a="zout" aria-label="Zoom out" title="Zoom out"><i class="ms">remove</i></button><button data-a="zin" aria-label="Zoom in" title="Zoom in"><i class="ms">add</i></button><button data-a="zfit" aria-label="Fit" title="Fit"><i class="ms">fit_screen</i></button></div></div>'
             '<div class="ve-insp desk-only"></div>'

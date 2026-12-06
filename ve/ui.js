@@ -29,11 +29,12 @@
     });
   }
   VE.openFiles = openFiles;
-  function pick(mode, accept, at) { pickFor = { mode: mode, at: at }; fin.accept = accept || 'video/*,image/*'; fin.multiple = mode !== 'replace' && mode !== 'audio' && mode !== 'extract'; fin.value = ''; fin.click(); }
+  function pick(mode, accept, at) { pickFor = { mode: mode, at: at }; fin.accept = accept || 'video/*,image/*'; fin.multiple = mode !== 'replace' && mode !== 'audio' && mode !== 'extract' && mode !== 'bgimage'; fin.value = ''; fin.click(); }
   VE.pick = pick;
   fin.addEventListener('change', function () {
     var pf = pickFor || {}, f = fin.files;
     if (pf.mode === 'audio' || pf.mode === 'extract') return addAudioFile(f[0], pf.mode === 'extract');
+    if (pf.mode === 'bgimage') { if (f[0]) VE.addMedia(f[0], 'photo').then(function (m) { VE.panels.bgImageSet(m); }, function () { VE.toast('This file could not be opened'); }); return; }
     openFiles(f, pf.mode, pf.at);
   });
   var dz = $('.ve-drop');
@@ -91,7 +92,7 @@
       VE.act('Split', function () {
         var r = JSON.parse(JSON.stringify(it)); r.id = VE.id(); r.a = it.kind === 'photo' ? 0 : it.a + off * it.speed; if (it.kind === 'photo') { r.b = it.b - off; it.b = off; } else it.b = r.a;
         it.trans = null; it.animOut = null; r.animIn = null; it.fadeOut = 0; r.fadeIn = 0; it.fadeIn = Math.min(it.fadeIn, VE.dur(it) / 2); r.fadeOut = Math.min(r.fadeOut, VE.dur(r) / 2);
-        VE.P.clips.splice(s.index + 1, 0, r); st.sel = { type: 'clip', id: r.id };
+        VE.kfTrim(r, off, Math.round(VE.dur(r))); VE.kfTrim(it, 0, Math.round(off)); VE.P.clips.splice(s.index + 1, 0, r); st.sel = { type: 'clip', id: r.id };
       }); VE.emit('sel'); return;
     }
     var o2 = pos - it.start, l2 = VE.idur(it); if (o2 < 50 || l2 - o2 < 50) return short();
@@ -99,7 +100,7 @@
       var r = JSON.parse(JSON.stringify(it)); r.id = VE.id(); r.start = pos;
       if (it.a == null) { r.dur = l2 - o2; it.dur = o2; } else if (it.kind === 'photo') { r.b = r.a + (l2 - o2); it.b = it.a + o2; } else { r.a = it.a + o2 * it.speed; it.b = r.a; }
       it.animOut = null; r.animIn = null; if (it.fadeIn != null) { it.fadeOut = 0; r.fadeIn = 0; it.fadeIn = Math.min(it.fadeIn, o2 / 2); r.fadeOut = Math.min(r.fadeOut, (l2 - o2) / 2); }
-      VE.P[VE.KEY[s.type]][s.track].push(r); st.sel = { type: s.type, id: r.id };
+      VE.kfTrim(r, o2, Math.round(l2 - o2)); VE.kfTrim(it, 0, Math.round(o2)); VE.P[VE.KEY[s.type]][s.track].push(r); st.sel = { type: s.type, id: r.id };
     }); VE.emit('sel');
   };
   ops.del = function () {
@@ -171,7 +172,7 @@
     var s = sel(); if (!s) return; var tf = s.it.tf;
     VE.act(k === 'h' ? 'Flip horizontal' : k === 'v' ? 'Flip vertical' : k === 'rot' ? 'Rotate' : k === 'reset' ? 'Reset transform' : tf.fill ? 'Fit' : 'Fill', function () {
       if (k === 'h') tf.flipH = !tf.flipH; else if (k === 'v') tf.flipV = !tf.flipV; else if (k === 'rot') tf.rot = (tf.rot + 90) % 360; else if (k === 'fill') tf.fill = !tf.fill;
-      else { tf.flipH = tf.flipV = false; tf.rot = 0; tf.fill = false; if (s.type === 'clip') { tf.x = tf.y = 0.5; tf.scale = 1; } else s.it.rot = 0; }
+      else { tf.flipH = tf.flipV = false; tf.rot = 0; if (s.type === 'clip') { tf.fill = false; tf.x = tf.y = 0.5; tf.scale = 1; } else s.it.rot = 0; }
     });
   };
   ops.addText = function () {
@@ -183,7 +184,7 @@
     var stt = VE.starts()[i], mid = stt + VE.dur(VE.P.clips[i]) / 2;
     VE.menu('Where to add?', [{ t: 'Add here', fn: function () { pick(null, null, st.pos < mid ? i : i + 1); } }, { t: 'Add to end', fn: function () { pick(null); } }], anchor);
   };
-  ops.bgNone = function () { var c = selClip(); VE.act('Background', function () { VE.P.bg.type = 'none'; if (c) c.bgBlur = 0; }); };
+  ops.bgNone = function () { var c = selClip(); VE.act('Background', function () { VE.P.bg.type = 'none'; VE.P.bg.img = null; if (c) c.bgBlur = 0; }); };
 
   // ── Pro features (checked at export, as in the app) ──
   VE.proUsed = function () {
@@ -191,6 +192,7 @@
     if (all.some(function (c) { return c.fx.filter > 0; })) out.push('Filters');
     if (all.some(function (c) { return VE.fxAdjusted(c.fx); })) out.push('Adjust');
     if (P.clips.some(function (c) { return c.bgBlur > 0; })) out.push('Background blur');
+    if (P.bg.type === 'image' && P.bg.img) out.push('Background image');
     if ([].concat.apply([], P.texts).some(function (t) { return t.animIn || t.animOut; })) out.push('Text animation');
     if ([].concat.apply([], P.audio).some(function (a) { return a.reversed; })) out.push('Reverse audio');
     return out;
@@ -201,19 +203,20 @@
     split: ['content_cut', 'Split', ops.split], speed: ['speed', 'Speed', function () { VE.panels.speed(); }], volume: ['volume_up', 'Volume', function () { VE.panels.volume(); }], del: ['delete', 'Delete', ops.del],
     filters: ['auto_awesome', 'Filters', function () { VE.panels.filters(); }, 1], slip: ['sync_alt', 'Slip', function () { VE.panels.slip(); }], adjust: ['tune', 'Adjust', function () { VE.panels.adjust(); }, 1],
     extract: ['link_off', 'Extract', ops.extract], crop: ['crop', 'Crop', function () { VE.panels.crop(); }], transform: ['transform', 'Transform', function () { st.transform = true; bar(); }], animation: ['animation', 'Animation', function () { VE.panels.animation(); }],
-    opacity: ['opacity', 'Opacity', function () { VE.panels.opacity(); }], background: ['wallpaper', 'Background', function () { st.mode = 'background'; bar(); VE.tl.draw(); }], fade: ['gradient', 'Fade', function () { VE.panels.fade(); }],
+    mask: ['vignette', 'Mask', function () { VE.panels.mask(); }], opacity: ['opacity', 'Opacity', function () { VE.panels.opacity(); }], background: ['wallpaper', 'Background', function () { st.mode = 'background'; bar(); VE.tl.draw(); }], fade: ['gradient', 'Fade', function () { VE.panels.fade(); }],
     replace: ['find_replace', 'Replace', ops.replace], dup: ['content_copy', 'Duplicate', ops.dup], freeze: ['ac_unit', 'Freeze', ops.freeze], overlay: ['shuffle', 'Overlay', ops.toOverlay], maintrack: ['shuffle', 'Maintrack', ops.toMain],
     afade: ['blur_linear', 'Fade', function () { VE.panels.fade(); }], reverse: ['swap_horiz', 'Reverse', ops.reverse, 1], adel: ['delete', 'Delete', ops.del],
-    edit: ['edit', 'Edit', function () { VE.panels.text(); }], layers: ['stacks', 'Layers', function () { VE.panels.layers(); }]
+    edit: ['edit', 'Edit', function () { VE.panels.text(); }], shapeedit: ['edit', 'Edit', function () { VE.panels.shapeEdit(); }], layers: ['stacks', 'Layers', function () { VE.panels.layers(); }]
   };
-  var CLIP = ['split', 'speed', 'volume', 'del', 'filters', 'slip', 'adjust', 'extract', 'crop', 'transform', 'animation', 'opacity', 'background', 'fade', 'replace', 'dup', 'freeze', 'overlay'];
-  var CLIPGROUPS = [['Cut and timing', ['split', 'speed', 'slip', 'freeze']], ['Look', ['filters', 'adjust', 'opacity', 'background']], ['Frame and motion', ['crop', 'transform', 'animation']], ['Sound', ['volume', 'fade', 'extract']], ['Clip', ['dup', 'replace', 'overlay', 'del']]];
-  var OVER = ['split', 'volume', 'filters', 'adjust', 'del', 'crop', 'transform', 'animation', 'opacity', 'afade', 'replace', 'dup', 'maintrack'];
+  var CLIP = ['split', 'speed', 'volume', 'del', 'filters', 'slip', 'adjust', 'extract', 'crop', 'transform', 'animation', 'mask', 'opacity', 'background', 'fade', 'replace', 'dup', 'freeze', 'overlay'];
+  var CLIPGROUPS = [['Cut and timing', ['split', 'speed', 'slip', 'freeze']], ['Look', ['filters', 'adjust', 'mask', 'opacity', 'background']], ['Frame and motion', ['crop', 'transform', 'animation']], ['Sound', ['volume', 'fade', 'extract']], ['Clip', ['dup', 'replace', 'overlay', 'del']]];
+  var OVER = ['split', 'volume', 'filters', 'adjust', 'del', 'crop', 'transform', 'animation', 'mask', 'opacity', 'afade', 'replace', 'dup', 'maintrack'];
   var AUDIO = ['adel', 'split', 'volume', 'afade', 'speed', 'reverse', 'dup'];
   var AUDIOGROUPS = [['Edit', ['adel', 'split', 'volume', 'afade', 'speed', 'dup']], ['Effects', ['reverse']]];
   var TEXT = ['edit', 'animation', 'split', 'dup', 'layers', 'del'];
-  VE.QUICK = { clip: ['split', 'dup', 'del', 'speed', 'filters'], audio: ['split', 'dup', 'adel', 'volume', 'afade'], text: ['edit', 'dup', 'del', 'animation', 'split'], overlay: ['split', 'dup', 'del', 'crop', 'filters'] };
-  VE.QUICKALL = { clip: CLIP, audio: AUDIO, text: TEXT, overlay: OVER };
+  var SHAPE = ['layers', 'shapeedit', 'del', 'split', 'dup', 'transform', 'opacity'];
+  VE.QUICK = { clip: ['split', 'dup', 'del', 'speed', 'filters'], audio: ['split', 'dup', 'adel', 'volume', 'afade'], text: ['edit', 'dup', 'del', 'animation', 'split'], overlay: ['split', 'dup', 'del', 'crop', 'filters'], shape: ['shapeedit', 'dup', 'del', 'opacity', 'transform'] };
+  VE.QUICKALL = { clip: CLIP, audio: AUDIO, text: TEXT, overlay: OVER, shape: SHAPE };
   VE.T = T;
   function toolState(k, s) {   // {hidden, disabled, icon, label, active, toast}
     var it = s && s.it, o = { icon: T[k][0], label: T[k][1] }; if (!it) return o;
@@ -237,13 +240,15 @@
     if (st.slip) html = '<div class="ve-okbar"><button class="ve-btn" data-k="slipcancel">Cancel</button><span>Slide the clip to choose which part plays</span><button class="ve-btn grad" data-k="slipdone">Done</button></div>';
     else if (st.reorder) html = '<div class="ve-okbar"><span>Hold and drag a clip to move it</span><button class="ve-btn grad" data-k="reorderdone">Done</button></div>';
     else if (st.transform && s) html = BACK + '<div class="ve-tools">' + tbtn({ k: 'tf:h', icon: 'flip', label: 'Horizontal' }) + tbtn({ k: 'tf:v', icon: 'flip', label: 'Vertical' }).replace('class="ms"', 'class="ms r90"') + tbtn({ k: 'tf:rot', icon: 'rotate_90_degrees_cw', label: 'Rotate' }) + tbtn({ k: 'tf:reset', icon: 'restart_alt', label: 'Reset' }) + (s.type === 'clip' ? tbtn({ k: 'tf:fill', icon: 'fit_screen', label: s.it.tf.fill ? 'Fit' : 'Fill' }) : '') + '</div>';
-    else if (m === 'background') { var c = selClip(), cur = c && c.bgBlur ? 'blur' : P.bg.type === 'none' ? 'none' : 'color'; html = BACK + '<div class="ve-tools">' + tbtn({ k: 'bg:none', icon: 'block', label: 'None', active: cur === 'none' }) + tbtn({ k: 'bg:color', icon: 'palette', label: 'Color', active: cur === 'color' }) + (c ? tbtn({ k: 'bg:blur', icon: 'blur_on', label: 'Blur', active: cur === 'blur', star: 1 }) : '') + '</div>'; }
+    else if (m === 'background') { var c = selClip(), cur = c && c.bgBlur ? 'blur' : P.bg.type === 'none' ? 'none' : P.bg.type === 'image' ? 'image' : 'color'; html = BACK + '<div class="ve-tools">' + tbtn({ k: 'bg:none', icon: 'block', label: 'None', active: cur === 'none' }) + tbtn({ k: 'bg:color', icon: 'palette', label: 'Color', active: cur === 'color' }) + tbtn({ k: 'bg:image', icon: 'image', label: 'Image', active: cur === 'image' }) + (c ? tbtn({ k: 'bg:blur', icon: 'blur_on', label: 'Blur', active: cur === 'blur', star: 1 }) : '') + '</div>'; }
     else if (s && s.type === 'clip') html = BACK + '<div class="ve-tools">' + ALL + toolBtns(CLIP, s) + '</div>';
     else if (s && s.type === 'overlay') html = BACK + '<div class="ve-tools">' + ALL + tbtn({ k: 'addoverlay', icon: 'add', label: 'Add Overlay' }) + SEP + toolBtns(['layers'], s) + toolBtns(OVER, s) + '</div>';
     else if (s && s.type === 'audio') html = BACK + '<div class="ve-tools">' + ALL + toolBtns(AUDIO, s) + '</div>';
     else if (s && s.type === 'text') html = BACK + '<div class="ve-tools">' + ALL + tbtn({ k: 'addtext', icon: 'add', label: 'Add Text' }) + SEP + toolBtns(TEXT, s) + '</div>';
     else if (m === 'audio') html = BACK + '<div class="ve-tools">' + ALL + tbtn({ k: 'a:extract', icon: 'audiotrack', label: 'Extract' }) + tbtn({ k: 'a:local', icon: 'phone_android', label: 'Local' }) + tbtn({ k: 'a:record', icon: 'mic', label: 'Record' }) + '</div>';
+    else if (s && s.type === 'shape') html = BACK + '<div class="ve-tools">' + ALL + tbtn({ k: 'addshape', icon: 'add', label: 'Add Shape' }) + SEP + toolBtns(SHAPE, s) + '</div>';
     else if (m === 'text') html = BACK + '<div class="ve-tools center">' + tbtn({ k: 'addtext', icon: 'add', label: 'Add Text' }) + '</div>';
+    else if (m === 'shape') html = BACK + '<div class="ve-tools center">' + tbtn({ k: 'addshape', icon: 'add', label: 'Add Shape' }) + '</div>';
     else if (m === 'overlay') html = BACK + '<div class="ve-tools center">' + tbtn({ k: 'addoverlay', icon: 'add', label: 'Add Overlay' }) + '</div>';
     else html = '<div class="ve-tools">' + ALL + mainTools().map(tbtn).join('') + '</div>';
     barEl.innerHTML = html; barEl.classList.toggle('sel', selected);
@@ -252,18 +257,18 @@
   }
   VE.bar = bar;
   // desktop inspector when no panel is open: the selected item's Quick Actions as a list, or a hint
-  var NAMES = { clip: 'Clip', audio: 'Audio', text: 'Text', overlay: 'Overlay' };
+  var NAMES = { clip: 'Clip', audio: 'Audio', text: 'Text', overlay: 'Overlay', shape: 'Shape' };
   function insp() {
     var el = $('.ve-insp'); if (!el || !VE.desk) return; var s = sel();
     if (!s) { el.innerHTML = '<div class="ve-ihint">' + ic('touch_app') + '<p>Select a clip, or pick a tool on the left</p></div>'; return; }
-    var keys = quickKeys(s.type), nm = s.type === 'text' ? (s.it.text || 'Text') : s.type === 'audio' ? (s.it.name || 'Audio') : (VE.media[s.it.mid] || {}).name || NAMES[s.type];
+    var keys = quickKeys(s.type), nm = s.type === 'text' ? (s.it.text || 'Text') : s.type === 'shape' ? VE.shapeName(s.it.shape) : s.type === 'audio' ? (s.it.name || 'Audio') : (VE.media[s.it.mid] || {}).name || NAMES[s.type];
     el.innerHTML = '<b class="ve-ititle">' + NAMES[s.type] + '</b><p class="ve-hint">' + esc(nm) + ' · ' + VE.fmtDur(VE.idur(s.it)) + '</p><b class="ve-lbl">Quick Actions</b><div class="ve-ilist">' +
       keys.map(function (k) { var o = toolState(k, s); return o.hidden ? '' : '<button data-k="t:' + k + '"' + (o.disabled ? ' class="off"' : '') + '>' + ic(o.icon) + '<span>' + o.label + '</span></button>'; }).join('') + '<button data-k="more">' + ic('tune') + '<span>More</span></button></div>';
   }
   $('.ve-insp').addEventListener('click', function (e) { var b = e.target.closest('[data-k]'); if (!b) return; var k = b.getAttribute('data-k'); if (k === 'more') VE.panels.quick(); else action(k); });
   function mainTools() {
-    var P = VE.P, l = [{ k: 'm:edit', icon: 'content_cut', label: 'Edit clip' }, { k: 'm:audio', icon: 'music_note', label: 'Audio' }, { k: 'm:text', icon: 'title', label: 'Text' }, { k: 'm:ratio', icon: 'aspect_ratio', label: 'Ratio' }, { k: 'm:overlay', icon: 'layers', label: 'Overlay' }, { k: 'm:bg', icon: 'wallpaper', label: 'Background' }];
-    if (P.texts.some(function (t) { return t.length; }) || P.overlays.some(function (t) { return t.length; })) l.push({ k: 'm:layers', icon: 'stacks', label: 'Layers' });
+    var P = VE.P, l = [{ k: 'm:edit', icon: 'content_cut', label: 'Edit clip' }, { k: 'm:audio', icon: 'music_note', label: 'Audio' }, { k: 'm:text', icon: 'title', label: 'Text' }, { k: 'm:shape', icon: 'shapes', label: 'Shape' }, { k: 'm:ratio', icon: 'aspect_ratio', label: 'Ratio' }, { k: 'm:overlay', icon: 'layers', label: 'Overlay' }, { k: 'm:bg', icon: 'wallpaper', label: 'Background' }];
+    if (P.texts.some(function (t) { return t.length; }) || P.overlays.some(function (t) { return t.length; }) || P.shapes.some(function (t) { return t.length; })) l.push({ k: 'm:layers', icon: 'stacks', label: 'Layers' });
     if (P.clips.length >= 2) l.push({ k: 'm:reorder', icon: 'swap_horiz', label: 'Reorder clips' });
     return l;
   }
@@ -282,13 +287,15 @@
     if (a === 'tf') return ops.tf(b);
     if (a === 'addtext') return ops.addText();
     if (a === 'addoverlay') return pick('overlay');
+    if (a === 'addshape') return VE.panels.shapeAdd();
     if (a === 'reorderdone') return VE.tl.reorder(false);
     if (a === 'slipdone') return VE.panels.slipEnd(true);
     if (a === 'slipcancel') return VE.panels.slipEnd(false);
-    if (a === 'bg') { if (b === 'none') return ops.bgNone(); if (b === 'color') return VE.panels.bgColor(); return VE.panels.bgBlur(); }
+    if (a === 'bg') { if (b === 'none') return ops.bgNone(); if (b === 'color') return VE.panels.bgColor(); if (b === 'image') return VE.panels.bgImage(); return VE.panels.bgBlur(); }
     if (a === 'a') { if (b === 'local') return pick('audio', 'audio/*'); if (b === 'extract') return pick('extract', 'video/*'); return VE.panels.record(); }
     if (a === 'm') {
       if (b === 'edit') return ops.editClip(); if (b === 'audio' || b === 'text' || b === 'overlay') return VE.setMode(b);
+      if (b === 'shape') { VE.setMode('shape'); return VE.panels.shapeAdd(); }
       if (b === 'ratio') return VE.panels.ratio(); if (b === 'bg') { st.mode = 'background'; st.sel = null; VE.emit('sel'); return; }
       if (b === 'layers') return VE.panels.layers(); if (b === 'reorder') { VE.select(null); return VE.tl.reorder(true); }
     }
@@ -305,12 +312,13 @@
     function g(name, keys) { var t = keys.map(function (k) { var o = toolState(k, s); if (o.hidden) return ''; o.k = 't:' + k; o.star = T[k][3]; return tile(o); }).join(''); if (t) groups.push([name, t]); }
     if (s && s.type === 'clip') CLIPGROUPS.forEach(function (x) { g(x[0], x[1]); });
     else if (s && s.type === 'audio') AUDIOGROUPS.forEach(function (x) { g(x[0], x[1]); });
-    else if (s && s.type === 'overlay') { g('Edit', ['split', 'dup', 'replace', 'maintrack', 'del']); g('Look', ['filters', 'adjust', 'opacity']); g('Frame and motion', ['crop', 'transform', 'animation']); g('Sound', ['volume', 'afade']); }
+    else if (s && s.type === 'overlay') { g('Edit', ['split', 'dup', 'replace', 'maintrack', 'del']); g('Look', ['filters', 'adjust', 'mask', 'opacity']); g('Frame and motion', ['crop', 'transform', 'animation']); g('Sound', ['volume', 'afade']); }
     else if (s && s.type === 'text') g('Text', TEXT);
+    else if (s && s.type === 'shape') g('Shape', SHAPE);
     else if (m === 'audio') groups.push(['Your files', tile({ k: 'a:local', icon: 'phone_android', label: 'Local' }) + tile({ k: 'a:extract', icon: 'audiotrack', label: 'Extract' }) + tile({ k: 'a:record', icon: 'mic', label: 'Record' })]);
     else {
       var mt = {}; mainTools().forEach(function (o) { mt[o.k] = tile(o); });
-      groups = [['Add', mt['m:audio'] + mt['m:text'] + mt['m:overlay']], ['Canvas', mt['m:ratio'] + mt['m:bg']], ['Arrange', mt['m:edit'] + (mt['m:layers'] || '') + (mt['m:reorder'] || '')]];
+      groups = [['Add', mt['m:audio'] + mt['m:text'] + mt['m:shape'] + mt['m:overlay']], ['Canvas', mt['m:ratio'] + mt['m:bg']], ['Arrange', mt['m:edit'] + (mt['m:layers'] || '') + (mt['m:reorder'] || '')]];
     }
     sheet.innerHTML = '<div class="ve-sheet"><i class="ve-grab"></i><b class="ve-st">All tools</b>' + groups.map(function (x) { return '<b class="ve-sg">' + x[0] + '</b><div class="ve-tiles">' + x[1] + '</div>'; }).join('') + '</div>';
     sheet.hidden = false; requestAnimationFrame(function () { sheet.classList.add('on'); });
@@ -335,9 +343,9 @@
   quick.addEventListener('click', function (e) { if (performance.now() - quickAt < 350) return; var b = e.target.closest('[data-k]'); quick.hidden = true; if (!b) return; var k = b.getAttribute('data-k'); if (k === 'more') VE.panels.quick(); else action(k); });
   VE.on('junction', function (i) { VE.panels.transition(i); });
   VE.on('addclip', function (hit) { var r = $('.ve-tl').getBoundingClientRect(); ops.addClip({ x: r.left + hit.x + hit.w, y: r.top + hit.y }); });
-  VE.on('addfor', function (type) { if (type === 'audio') { VE.setMode('audio'); } else if (type === 'text') ops.addText(); else pick('overlay'); });
+  VE.on('addfor', function (type) { if (type === 'audio') { VE.setMode('audio'); } else if (type === 'text') ops.addText(); else if (type === 'shape') { VE.setMode('shape'); VE.panels.shapeAdd(); } else pick('overlay'); });
   VE.on('edittext', function () { VE.panels.text(); });
-  VE.on('gizmo', function (a) { if (a === 'del') ops.del(); else if (a === 'dup') ops.dup(); else if (a === 'edit') VE.panels.text(true); });
+  VE.on('gizmo', function (a) { if (a === 'del') ops.del(); else if (a === 'dup') ops.dup(); else if (a === 'edit') { if (st.sel && st.sel.type === 'shape') VE.panels.shapeEdit(); else VE.panels.text(true); } });
   var wheelT = 0; VE.on('wheelscale', function () { if (!wheelT) { VE.pushHist('Resize'); ctl(); } clearTimeout(wheelT); wheelT = setTimeout(function () { wheelT = 0; }, 500); });   // the undo step is recorded before the first wheel tick
 
   // ── top bar + control row ──
@@ -348,8 +356,13 @@
     $('[data-ratio]').textContent = VE.P.ratio === 'original' ? 'Original' : VE.P.ratio;
     $('[data-a="guides"]').classList.toggle('off', !nine); $('[data-a="guides"]').classList.toggle('accent', nine && !!st.guides);
     $('[data-a="full"] .ms').textContent = st.full ? 'fullscreen_exit' : 'fullscreen';
-    $('[data-res]').textContent = VE.P.exp.res; time();
+    $('[data-res]').textContent = VE.P.exp.res; time(); kfCtl();
   }
+  function kfCtl() {   // diamond: any visual item selected, filled on a keyframe; curve: playhead strictly between two keyframes
+    var s = sel(), ok = !!s && s.type !== 'audio', local = ok ? VE.kfLocal(s.type, s.it) : 0, kb = $('[data-a="kf"]'), ib = $('[data-a="interp"]');
+    kb.classList.toggle('off', !ok); kb.classList.toggle('on', ok && !!VE.kfAt(s.it, local)); ib.classList.toggle('off', !(ok && VE.kfLeft(s.it, local)));
+  }
+  VE.on('seek', kfCtl);
   function time() { $('.ve-time').textContent = VE.fmtClock(st.pos) + ' / ' + VE.fmtClock(VE.total()); }
   VE.on('seek', time);
   $('.ve-ed').addEventListener('click', function (e) {
@@ -358,6 +371,8 @@
     else if (a === 'undo') { if (!st.panelOpen) VE.undo(); } else if (a === 'redo') { if (!st.panelOpen) VE.redo(); }
     else if (a === 'full') { st.full = !st.full; root.classList.toggle('full', st.full); ctl(); VE.pv.fit(); VE.pv.req(); }
     else if (a === 'frame') VE.saveFrame();
+    else if (a === 'kf') { if (!b.classList.contains('off')) { VE.pause(); VE.kfToggle(); } }
+    else if (a === 'interp') { if (b.classList.contains('off')) return VE.toast('You must move playback between 2 keyframes'); VE.panels.interpolation(); }
     else if (a === 'ratio') VE.panels.ratio();
     else if (a === 'zin') VE.tl.zoomTo(st.zoom * 1.4); else if (a === 'zout') VE.tl.zoomTo(st.zoom / 1.4); else if (a === 'zfit') VE.tl.fit();
     else if (a === 'guides') { if (b.classList.contains('off')) return VE.toast('Guidelines are only available for 9:16 ratio'); VE.panels.guides(); }

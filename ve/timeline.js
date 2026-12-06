@@ -9,6 +9,7 @@
     video: 'M17 10.5V7c0-.55-.45-1-1-1H4c-.55 0-1 .45-1 1v10c0 .55.45 1 1 1h12c.55 0 1-.45 1-1v-3.5l4 4v-11l-4 4z',
     audio: 'M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z',
     text: 'M2.5 4v3h5v12h3V7h5V4h-13zm19 5h-9v3h3v7h3v-7h3V9z',
+    shape: 'M12 2l-5.5 9h11L12 2zm5.5 11c-2.49 0-4.5 2.01-4.5 4.5s2.01 4.5 4.5 4.5 4.5-2.01 4.5-4.5-2.01-4.5-4.5-4.5zM3 21.5h8v-8H3v8z',
     overlay: 'M11.99 18.54l-7.37-5.73L3 14.07l9 7 9-7-1.63-1.27-7.38 5.74zM12 16l7.36-5.73L21 9l-9-7-9 7 1.63 1.27L12 16z',
     vol: 'M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z',
     mute: 'M16.5 12c0-1.77-1.02-3.29-2.5-4.03v2.21l2.45 2.45c.03-.2.05-.41.05-.63zm2.5 0c0 .94-.2 1.82-.54 2.64l1.51 1.51C20.63 14.91 21 13.5 21 12c0-4.28-2.99-7.86-7-8.77v2.06c2.89.86 5 3.54 5 6.71zM4.27 3L3 4.27 7.73 9H3v6h4l5 5v-6.73l4.25 4.25c-.67.52-1.42.93-2.25 1.18v2.06c1.38-.31 2.63-.95 3.69-1.81L19.73 21 21 19.73l-9-9L4.27 3zM12 4L9.91 6.09 12 8.18V4z',
@@ -16,34 +17,36 @@
     eyeoff: 'M12 7c2.76 0 5 2.24 5 5 0 .65-.13 1.26-.36 1.83l2.92 2.92c1.51-1.26 2.7-2.89 3.43-4.75-1.73-4.39-6-7.5-11-7.5-1.4 0-2.74.25-3.98.7l2.16 2.16C10.74 7.13 11.35 7 12 7zM2 4.27l2.28 2.28.46.46C3.08 8.3 1.78 10.02 1 12c1.73 4.39 6 7.5 11 7.5 1.55 0 3.03-.3 4.38-.84l.42.42L19.73 22 21 20.73 3.27 3 2 4.27zM7.53 9.8l1.55 1.55c-.05.21-.08.43-.08.65 0 1.66 1.34 3 3 3 .22 0 .44-.03.65-.08l1.55 1.55c-.67.33-1.41.53-2.2.53-2.76 0-5-2.24-5-5 0-.79.2-1.53.53-2.2zm4.31-.78l3.15 3.15.02-.16c0-1.66-1.34-3-3-3l-.17.01z'
   };
   var paths = {}; Object.keys(ICON).forEach(function (k) { paths[k] = new Path2D(ICON[k]); });
-  var COL = { audio: '#7E62A7', text: '#5C6BC0', overlay: '#8866FF' };
-  var ADDLBL = { audio: '+ Add audio', text: '+ Add text', overlay: '+ Add overlay' };
+  var COL = { audio: '#7E62A7', text: '#5C6BC0', overlay: '#8866FF', shape: '#E0793B' };
+  var ADDLBL = { audio: '+ Add audio', text: '+ Add text', overlay: '+ Add overlay', shape: '+ Add shape' };
+  function lanes() { return VE.P.shapes.some(function (t) { return t.length; }) || st.mode === 'shape' ? ['audio', 'text', 'overlay', 'shape'] : ['audio', 'text', 'overlay']; }   // the shape row exists only when there is a shape
 
   function ppm() { return st.zoom * 0.1; }   // 25 px per 250 ms at zoom 1
-  var shiftPx = 0;   // while a main clip is trimmed from the left everything is drawn shifted, so its right side stays where it is
+  var shiftPx = 0, mshift = null;   // while a main clip is trimmed from the left everything is drawn shifted, so its right side stays where it is (desktop: only the main clips from that one on, {i, px})
   // desktop: a fixed track-header column, time 0 at its edge, the playhead moves (x = header + px(t) - scrollX)
   var desk = false, HDR = 132, PAD = 18, scrollX = 0;   // PAD: room for the first clip's left trim handle
   function X(t) { return desk ? HDR + PAD + t * ppm() - scrollX + shiftPx : W / 2 + (t - st.pos) * ppm() + shiftPx; }
   function T(x) { return desk ? (x - HDR - PAD - shiftPx + scrollX) / ppm() : st.pos + (x - W / 2 - shiftPx) / ppm(); }
   function maxScroll() { return Math.max(0, VE.contentEnd() * ppm() - (W - HDR) * 0.5); }
   function setScroll(v) { scrollX = VE.clamp(v, 0, maxScroll()); }
-  function follow() {   // keep the playhead in view: at ~35% while playing, just visible otherwise
-    if (!desk || (drag && drag.kind !== 'scrub')) return; var x = HDR + PAD + st.pos * ppm() - scrollX, vw = W - HDR;
+  var followPos = -1;
+  function follow() {   // keep the playhead in view: at ~35% while playing, just visible otherwise (only when the playhead itself moved)
+    if (!desk || (drag && drag.kind !== 'scrub')) return; if (st.pos === followPos && !st.playing) return; followPos = st.pos; var x = HDR + PAD + st.pos * ppm() - scrollX, vw = W - HDR;
     if (st.playing) { if (x > HDR + vw * 0.35 || x < HDR) setScroll(st.pos * ppm() - vw * 0.35); }
     else if (!drag && (x < HDR || x > W - 20)) setScroll(st.pos * ppm() - vw * 0.35);
   }
-  VE.tl = { ppm: ppm, X: X, T: T, draw: req, hits: function () { return hits; }, layout: layout, size: function () { return { w: W, h: H }; } };
+  VE.tl = { ppm: ppm, X: X, T: T, scroll: function () { return Math.round(scrollX); }, draw: req, hits: function () { return hits; }, layout: layout, size: function () { return { w: W, h: H }; } };
   function req() { if (need) return; need = true; requestAnimationFrame(function () { need = false; draw(); }); }
 
   // ── rows (getTrackYOffsets) ──
   function layout() {
     var rows = [{ type: 'video', track: 0, y: RUL, h: VH }], lines = [], y = RUL + VH + GAP - scrollY, m = st.mode;
-    if (m === 'audio' || m === 'text' || m === 'overlay') {
-      ['audio', 'text', 'overlay'].forEach(function (t) { if (t === m) return; VE.P[VE.KEY[t]].forEach(function (tr, i) { if (tr.length) { lines.push({ type: t, track: i, y: y }); y += 2.5; } }); });
+    if (m === 'audio' || m === 'text' || m === 'overlay' || m === 'shape') {
+      ['audio', 'text', 'overlay', 'shape'].forEach(function (t) { if (t === m) return; VE.P[VE.KEY[t]].forEach(function (tr, i) { if (tr.length) { lines.push({ type: t, track: i, y: y }); y += 2.5; } }); });
       if (lines.length) y += 2;
       var n = Math.max(1, VE.P[VE.KEY[m]].length), h = RH * 1.15;
       for (var i = 0; i < n; i++) { rows.push({ type: m, track: i, y: y, h: h }); y += h + GAP; }
-    } else ['audio', 'text', 'overlay'].forEach(function (t) { rows.push({ type: t, track: -1, y: y, h: RH }); y += RH + GAP; });
+    } else lanes().forEach(function (t) { rows.push({ type: t, track: -1, y: y, h: RH }); y += RH + GAP; });
     return { rows: rows, lines: lines, bottom: y + scrollY };
   }
   function tracksOf(row) { var trs = VE.P[VE.KEY[row.type]]; return row.track < 0 ? trs : [trs[row.track] || []]; }
@@ -81,6 +84,19 @@
       }
       g.strokeStyle = pass === 1 && played ? '#C298FF' : '#7E62A7'; g.lineWidth = 1; g.stroke();
     }
+  }
+  // keyframe diamonds of the selected item (video_tracks_painter.dart :966-1023)
+  function diamonds(it, start, y, h, shift) {
+    if (!it.kf || !it.kf.length) return; var hh = 16 * 0.62, hw = hh * 0.8, cy = y + h / 2, local = st.pos - start;
+    it.kf.forEach(function (k) {
+      var cx = X(start + k.t) + (shift || 0), on = Math.abs(k.t - local) <= VE.KFTOL, sc = on ? 1.15 : 1, a = hh * sc, b = hw * sc; if (cx < -20 || cx > W + 20) return;
+      function path() { g.beginPath(); g.moveTo(cx, cy - a); g.lineTo(cx + b, cy); g.lineTo(cx, cy + a); g.lineTo(cx - b, cy); g.closePath(); }
+      g.save(); g.shadowColor = 'rgba(0,0,0,.4)'; g.shadowBlur = 4; g.shadowOffsetY = 1; path(); g.fillStyle = on ? '#4E8DDF' : 'rgba(255,255,255,.867)'; g.fill(); g.restore();
+      if (on) { g.save(); g.shadowColor = 'rgba(78,141,223,.7)'; g.shadowBlur = 8; path(); g.fillStyle = '#4E8DDF'; g.fill(); g.restore(); }
+      g.beginPath(); g.moveTo(cx, cy - a); g.lineTo(cx + b, cy); g.lineTo(cx - b, cy); g.closePath(); g.fillStyle = 'rgba(255,255,255,.2)'; g.fill();   // top-half highlight
+      path(); g.strokeStyle = on ? '#fff' : 'rgba(0,0,0,.333)'; g.lineWidth = 0.8; g.lineJoin = 'round'; g.stroke();
+      hits.push({ k: 'kf', t: start + k.t, x: cx - 12, y: cy - 14, w: 24, h: 28 });
+    });
   }
   function badgeMuted(x, y) { rr(x + 4, y + 4, 18, 18, 4); g.fillStyle = 'rgba(0,0,0,.8)'; g.fill(); icon('mute', x + 7, y + 7, 12, '#fff'); }
 
@@ -163,6 +179,11 @@
       }
       if (w > 40 && it.name) { g.font = '9px Roboto'; txt(ellip(it.name, Math.min(120, w - 8)), x + 4, y + 4 + 8, '9px Roboto', 'rgba(255,255,255,.7)'); }
       durLabel(VE.idur(it), x, y, h, w); g.restore();
+    } else if (type === 'shape') {   // #E0793B, the shape's name
+      g.fillStyle = selected ? 'rgba(224,121,59,.85)' : 'rgba(224,121,59,.6)'; g.fillRect(x, y + 2, w - 1.5, h - 4);
+      g.save(); g.beginPath(); g.rect(x, y + 2, w - 1.5, h - 4); g.clip();
+      if (w > 30) { g.font = '500 9px Roboto'; txt(ellip(VE.shapeName(it.shape), w - 8), x + 4, y + h / 2 + 3, '500 9px Roboto', '#fff'); }
+      g.restore();
     } else if (type === 'text') {
       g.fillStyle = selected ? 'rgba(92,107,192,.7)' : 'rgba(92,107,192,.45)'; g.fillRect(x, y + 2, w - 1.5, h - 4);
       g.save(); g.beginPath(); g.rect(x, y + 2, w - 1.5, h - 4); g.clip();
@@ -192,7 +213,7 @@
         var track = row.track < 0 ? ti : row.track; g.globalAlpha = (type !== 'audio' && st.hidden[type][track]) || (type === 'audio' && st.amuted[track]) ? 0.45 : 1;
         drawItem(type, it, x, row.y, w, row.h, isSel, row.track < 0); g.globalAlpha = 1;
         hits.push({ k: 'item', type: type, id: it.id, track: track, x: x, y: row.y, w: w, h: row.h, sel: isSel });
-        if (isSel) selection(x, row.y, w, row.h);
+        if (isSel) { selection(x, row.y, w, row.h); diamonds(it, it.start, row.y, row.h); }
       });
     });
     var all = VE.P[VE.KEY[type]].some(function (t) { return t.length; });
@@ -205,12 +226,12 @@
     hits.push({ k: 'row', type: 'video', x: x0, y: y, w: endX - x0, h: VH });
     P.clips.forEach(function (c, i) {
       var isSel = sel && sel.type === 'clip' && sel.id === c.id; if (isSel) selIdx = i;
-      var x = X(sp[i].s) + (i ? 1.5 : 0), xe = X(sp[i].e), w = xe - x, m = VE.media[c.mid];
+      var ms = mshift && i >= mshift.i ? mshift.px : 0, x = X(sp[i].s) + ms + (i ? 1.5 : 0), xe = X(sp[i].e) + ms, w = xe - x, m = VE.media[c.mid];
       hits.push({ k: 'item', type: 'clip', id: c.id, index: i, x: x, y: y, w: w, h: VH, sel: isSel });
       if (xe < -20 || x > W + 20) return;
       g.fillStyle = isSel ? C.sample : C.track; g.fillRect(x, y + 2, w, VH - 4);
       g.save(); g.beginPath(); g.rect(x, y + 2, w, VH - 4); g.clip();
-      if (m) filmstrip(m, c, x, xe, X(sp[i].start) - (c.kind === 'photo' ? 0 : c.a / c.speed * px), y + 2, VH - 4);
+      if (m) filmstrip(m, c, x, xe, X(sp[i].start) + ms - (c.kind === 'photo' ? 0 : c.a / c.speed * px), y + 2, VH - 4);
       if (c.animIn) { var gi = g.createLinearGradient(x, 0, x + c.animIn.dur * px, 0); gi.addColorStop(0, 'rgba(0,229,255,.35)'); gi.addColorStop(1, 'rgba(0,229,255,0)'); g.fillStyle = gi; g.fillRect(x, y + 2, c.animIn.dur * px, VH - 4); }
       if (c.animOut) { var aw = c.animOut.dur * px, go = g.createLinearGradient(xe - aw, 0, xe, 0); go.addColorStop(0, 'rgba(255,64,129,0)'); go.addColorStop(1, 'rgba(255,64,129,.35)'); g.fillStyle = go; g.fillRect(xe - aw, y + 2, aw, VH - 4); }
       if (c.kind === 'video' && (!m || !m.hasAudio || c.detached)) badgeMuted(x, y);
@@ -220,7 +241,7 @@
     // junction markers (hidden when either clip is selected)
     for (var i = 0; i < P.clips.length - 1; i++) {
       if (selIdx === i || selIdx === i + 1) continue;
-      var jx = X(sp[i].e) + 0.75, jy = y + VH / 2, tr = P.clips[i].trans;
+      var jx = X(sp[i].e) + (mshift && i >= mshift.i ? mshift.px : 0) + 0.75, jy = y + VH / 2, tr = P.clips[i].trans;
       if (jx < -30 || jx > W + 30) continue;
       if (tr && tr.type && ov[i] > 0) {
         var bw = ov[i] * px, gb = g.createLinearGradient(jx - bw / 2, 0, jx + bw / 2, 0); gb.addColorStop(0, 'rgba(255,255,255,0)'); gb.addColorStop(0.5, 'rgba(255,255,255,.18)'); gb.addColorStop(1, 'rgba(255,255,255,0)');
@@ -232,17 +253,21 @@
       }
       hits.push({ k: 'junction', index: i, x: jx - 24, y: y, w: 48, h: VH });
     }
-    if (selIdx >= 0) { var sx = X(sp[selIdx].s) + (selIdx ? 1.5 : 0); selection(sx, y, X(sp[selIdx].e) - sx, VH); }
+    if (selIdx >= 0) { var ss = mshift && selIdx >= mshift.i ? mshift.px : 0, sx = X(sp[selIdx].s) + ss + (selIdx ? 1.5 : 0); selection(sx, y, X(sp[selIdx].e) + ss - sx, VH); diamonds(P.clips[selIdx], sp[selIdx].start, y, VH, ss); }
     if (!desk) chips({ type: 'video', y: y, h: VH, track: 0 }, x0, st.mode);
   }
-  function glyph(type, x, y) {   // black 1.8 px glyph for the transition type
-    g.strokeStyle = '#000'; g.lineWidth = 1.8; g.beginPath();
-    if (/^(fade|dissolve|black|flash|blur)$/.test(type)) { g.arc(x - 2.5, y, 4, 0, 7); g.moveTo(x + 6.5, y); g.arc(x + 2.5, y, 4, 0, 7); }
+  function glyph(type, x, y) {   // black 1.8 px glyph for the transition type (_drawTransitionIcon)
+    g.strokeStyle = '#000'; g.lineWidth = 1.8; g.lineCap = 'round'; g.beginPath();
+    if (/^(fade|dissolve|fadeblack|fadewhite|hblur)$/.test(type)) { g.arc(x - 2, y, 4, 0, 7); g.moveTo(x + 6, y); g.arc(x + 2, y, 4, 0, 7); }
     else if (/^(slide|wipe)/.test(type)) { var d = /left/.test(type) ? [-1, 0] : /right/.test(type) ? [1, 0] : /up/.test(type) ? [0, -1] : [0, 1]; g.moveTo(x - d[0] * 5, y - d[1] * 5); g.lineTo(x + d[0] * 5, y + d[1] * 5); g.moveTo(x + d[0] * 5 - d[0] * 3 - d[1] * 3, y + d[1] * 5 - d[1] * 3 - d[0] * 3); g.lineTo(x + d[0] * 5, y + d[1] * 5); g.lineTo(x + d[0] * 5 - d[0] * 3 + d[1] * 3, y + d[1] * 5 - d[1] * 3 + d[0] * 3); }
     else if (/^circle/.test(type)) g.arc(x, y, 5, 0, 7);
-    else if (/^open/.test(type)) { g.moveTo(x - 5, y - 4); g.lineTo(x, y + 4); g.lineTo(x + 5, y - 4); }
-    else { g.moveTo(x - 4, y - 4); g.lineTo(x + 4, y + 4); g.moveTo(x + 4, y - 4); g.lineTo(x - 4, y + 4); }
-    g.stroke();
+    else if (type === 'heart') { g.moveTo(x, y + 4); g.bezierCurveTo(x - 6, y - 1, x - 3, y - 5, x, y - 2); g.bezierCurveTo(x + 3, y - 5, x + 6, y - 1, x, y + 4); }
+    else if (type === 'flip') { g.moveTo(x - 3, y - 5); g.lineTo(x - 3, y + 5); g.moveTo(x + 3, y - 5); g.lineTo(x + 3, y + 5); }
+    else if (type === 'spincw') g.arc(x, y, 5, -1.5, 2.5, false);
+    else if (type === 'spinccw') g.arc(x, y, 5, -1.5, -5.5, true);
+    else if (type === 'vertopen' || type === 'openhor2') { g.moveTo(x - 1, y - 5); g.lineTo(x - 4, y + 5); g.moveTo(x + 1, y - 5); g.lineTo(x + 4, y + 5); }
+    else { g.moveTo(x - 3, y - 3); g.lineTo(x + 3, y + 3); g.moveTo(x + 3, y - 3); g.lineTo(x - 3, y + 3); }
+    g.stroke(); g.lineCap = 'butt';
   }
   // reorder strip: 54 px square tiles, 8 px gap, radius 8
   function stripX(i) { return (desk ? HDR : 0) + 16 + i * (VH + 8) - reo.scroll; }
@@ -325,7 +350,7 @@
     drag.kind = 'move'; drag.active = true; drag.type = h.type; drag.it = f.it; drag.track = f.track; drag.track0 = f.track; drag.dy = 0; drag.grab = T(drag.x) - f.it.start; drag.pts = VE.snapPoints(f.it.id); req();
   }
   function startTile() { reo.id = drag.tile; reo.x = drag.x; reo.y = drag.y; drag.kind = 'tile'; req(); }
-  function cancelDrag() { shiftPx = 0; if (!drag) return; if (drag.kind === 'trim' || drag.kind === 'move') VE.dragCancel(); if (drag.kind === 'tile' && reo) { reo.id = null; if (!reo.persistent) { reo = null; st.reorder = false; VE.emit('sel'); } } drag = null; snapLine = null; st.peek = null; clearInterval(autoT); autoT = 0; req(); }
+  function cancelDrag() { shiftPx = 0; mshift = null; if (!drag) return; if (drag.kind === 'trim' || drag.kind === 'move') VE.dragCancel(); if (drag.kind === 'tile' && reo) { reo.id = null; if (!reo.persistent) { reo = null; st.reorder = false; VE.emit('sel'); } } drag = null; snapLine = null; st.peek = null; clearInterval(autoT); autoT = 0; req(); }
 
   cv.addEventListener('pointermove', function (e) {
     var p = pt(e); if (!ptrs[e.pointerId]) return; ptrs[e.pointerId] = p;
@@ -385,7 +410,8 @@
   cv.addEventListener('wheel', function (e) {
     e.preventDefault(); stopFling();
     if (e.ctrlKey || e.metaKey) return zoomTo(st.zoom * Math.exp(-e.deltaY / 300), desk ? pt(e).x : null);
-    if (desk && !reo) { if (e.shiftKey || Math.abs(e.deltaX) >= Math.abs(e.deltaY) || layout().bottom + 8 <= H) { setScroll(scrollX + (Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY)); return req(); } scrollY = VE.clamp(scrollY + e.deltaY, 0, Math.max(0, layout().bottom + 8 - H)); return req(); }
+    var unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? W - HDR : 1, wdx = e.deltaX * unit, wdy = e.deltaY * unit;   // the view moves exactly as far as the wheel says
+    if (desk && !reo) { if (e.shiftKey || Math.abs(wdx) >= Math.abs(wdy) || layout().bottom + 8 <= H) { setScroll(scrollX + (Math.abs(wdx) > Math.abs(wdy) ? wdx : wdy)); return draw(); } scrollY = VE.clamp(scrollY + wdy, 0, Math.max(0, layout().bottom + 8 - H)); return draw(); }
     if (reo) { reo.scroll = VE.clamp(reo.scroll + e.deltaX + e.deltaY, 0, Math.max(0, VE.P.clips.length * (VH + 8) + 24 - W)); return req(); }
     if (e.shiftKey || Math.abs(e.deltaX) >= Math.abs(e.deltaY) || layout().bottom + 8 <= H) { if (st.playing) VE.emit('pause'); setPos(st.pos + (Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY) / ppm()); VE.seek(st.pos); }
     else { scrollY = VE.clamp(scrollY + e.deltaY, 0, Math.max(0, layout().bottom + 8 - H)); req(); }
@@ -411,6 +437,7 @@
     if (reo) return;
     if (st.slip) return;
     if (y < RUL) { VE.emit('pause'); VE.seek(T(x)); return; }
+    if ((h = at(x, y, ['kf']))) { VE.emit('pause'); VE.seek(h.t, true); return; }   // a keyframe diamond: go to it
     if ((h = at(x, y, ['mute']))) { VE.act(VE.P.mainMuted ? 'Unmute clips' : 'Mute clips', function () { VE.P.mainMuted = !VE.P.mainMuted; }); return; }
     if ((h = at(x, y, ['amute']))) { if (st.playing) return; st.amuted[h.track] = !st.amuted[h.track]; VE.emit('change'); return; }
     if ((h = at(x, y, ['eye']))) { st.hidden[h.type][h.track] = !st.hidden[h.type][h.track]; VE.emit('change'); return; }
@@ -454,7 +481,7 @@
         var da = (d.x - d.x0) / px * sp, prevDur = VE.dur(it);
         if (photo) { it.a = 0; it.b = VE.clamp(d.b0 - da, mn, 1e9); }
         else { var a = VE.clamp(d.a0 + da, 0, it.b - mn); if (a !== d.a0 + da) d.limit = true; it.a = a; }
-        d.cut = (d.cut || 0) + (prevDur - VE.dur(it)); shiftPx = d.cut * px; st.peek = VE.spans()[d.index].start + 1;
+        d.cut = (d.cut || 0) + (prevDur - VE.dur(it)); if (desk) mshift = { i: d.index, px: d.cut * px }; else shiftPx = d.cut * px; st.peek = VE.spans()[d.index].start + 1;
       }
     } else {
       var t = T(d.x) - d.grab, s2 = VE.snapTo(t, d.pts); if (s2 != null) { t = s2; snapLine = s2; }
@@ -476,9 +503,10 @@
     VE.emit('seek'); req();
   }
   function trimEnd(d) {
-    st.peek = null; var name = d.main ? 'Trim clip' : d.type === 'audio' ? 'Trim audio' : d.type === 'text' ? 'Trim text' : 'Trim overlay';
+    st.peek = null; var name = d.main ? 'Trim clip' : d.type === 'audio' ? 'Trim audio' : d.type === 'text' ? 'Trim text' : d.type === 'shape' ? 'Trim shape' : 'Trim overlay';
     if (d.main) { var it = d.it, half = VE.dur(it) / 2; it.fadeIn = Math.min(it.fadeIn, half); it.fadeOut = Math.min(it.fadeOut, half); }
-    if (d.main && d.handle === 'l') { shiftPx = 0; if (st.pos > d.cstart) st.pos = Math.max(d.cstart, st.pos - (d.cut || 0)); }   // one trim event at the end; the playhead keeps its frame when it can
+    if (d.it.kf) { var cutK = d.main ? (d.handle === 'l' ? (d.cut || 0) : 0) : d.it.start - d.start0; VE.kfTrim(d.it, cutK, Math.round(VE.idur(d.it))); }   // keyframes beyond the new ends are removed
+    if (d.main && d.handle === 'l') { shiftPx = 0; mshift = null; if (st.pos > d.cstart) st.pos = Math.max(d.cstart, st.pos - (d.cut || 0)); }   // one trim event at the end; the playhead keeps its frame when it can
     VE.dragEnd(name);
     if (d.main && d.handle === 'r') { var e = VE.spans()[d.index]; if (e && st.pos > e.e) st.pos = Math.max(0, e.e - 1); }   // playhead past the new end jumps to it
     VE.seek(st.pos, true);
@@ -499,7 +527,7 @@
     else { if (target >= trs.length) { target = trs.length; trs.push([]); } if (!VE.fits(trs[target], it)) target = d.track0; }
     if (target !== d.track0) { from.splice(from.indexOf(it), 1); trs[target].push(it); }
     if (d.type !== 'audio' && !VE.fits(trs[target], it)) { VE.dragCancel(); VE.toast('No room here'); return; }
-    VE.dragEnd(d.type === 'audio' ? 'Move audio' : d.type === 'text' ? 'Move text' : 'Move overlay');
+    VE.dragEnd(d.type === 'audio' ? 'Move audio' : d.type === 'text' ? 'Move text' : d.type === 'shape' ? 'Move shape' : 'Move overlay');
   }
 
   // ── reorder ──
