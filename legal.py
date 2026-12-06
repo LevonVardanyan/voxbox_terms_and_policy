@@ -12,8 +12,8 @@ WEB_PAY_LIVE = False
 MAIL = "development@zazavoxbox.com"
 UPDATED = "December 6, 2026"
 
-PACKS = [(150, "4.99"), (300, "9.49"), (700, "19.99"), (1500, "39.99")]                                     # credits, US dollars
-PLANS = [("Weekly", "4.99", "every week"), ("Monthly", "9.99", "every month"), ("Yearly", "39.99", "every year"), ("Lifetime", "199.99", "one payment")]
+PACKS = [(15, "0.99"), (40, "1.99"), (100, "3.99"), (300, "9.49"), (700, "19.99"), (1500, "39.99")]                                     # credits, US dollars
+PLANS = [("Weekly", "5.99", "every week"), ("Monthly", "12.99", "every month"), ("Yearly", "47.99", "every year"), ("Lifetime", "199.99", "one payment")]
 
 
 def _doc(head, FOOT, title, desc, path, h1, body, index=True):
