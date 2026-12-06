@@ -31,7 +31,7 @@
   };
   function rgba(hex, a) { var n = parseInt(hex.slice(1), 16); return 'rgba(' + (n >> 16) + ',' + (n >> 8 & 255) + ',' + (n & 255) + ',' + a + ')'; }
   VE.rgba = rgba;
-  function textFont(t) { return (t.weight === 'italic' ? 'italic 400 ' : t.weight === 'bold' ? '700 ' : '400 ') + t.size + 'px "' + t.font + '", Roboto, sans-serif'; }
+  function textFont(t) { var w = t.weight || ''; return (/italic/.test(w) ? 'italic ' : '') + (/bold/.test(w) ? '700 ' : '400 ') + t.size + 'px ' + (t.font === 'cursive' ? 'cursive' : '"' + t.font + '"') + ', Roboto, sans-serif'; }   // weight: normal | bold | italic | bolditalic
   function layoutText(c, t) {   // in the app's 700-wide reference units
     c.font = textFont(t); try { c.letterSpacing = t.spacing + 'px'; } catch (e) {}
     var lines = [], maxW = 630;
@@ -46,7 +46,10 @@
     var k = W / 700 * t.scale, L = layoutText(c, t), padH = t.bgc.on ? t.bgc.padH : 0, padV = t.bgc.on ? t.bgc.padV : 0;
     var an = alpha && alpha.masks ? alpha : REST;
     c.save(); c.translate(t.x * W, t.y * H); animApply(c, an, W, H); c.rotate(t.rot * Math.PI / 180); c.scale(k, k); c.globalAlpha = an.a * t.opacity; animMask(c, an, L.w + padH * 2, L.h + padV * 2); c.textBaseline = 'middle'; c.lineJoin = 'round';
-    if (t.bgc.on) { c.fillStyle = rgba(t.bgc.color, t.bgc.opacity); c.beginPath(); if (c.roundRect) c.roundRect(-L.w / 2 - padH, -L.h / 2 - padV, L.w + padH * 2, L.h + padV * 2, t.bgc.radius); else c.rect(-L.w / 2 - padH, -L.h / 2 - padV, L.w + padH * 2, L.h + padV * 2); c.fill(); }
+    if (t.bgc.on && t.bgc.perLine) {   // one rounded box per line, hugging that line (text_overlay_renderer.dart): lines touch, the padding above / below only on the first / last
+      c.fillStyle = rgba(t.bgc.color, t.bgc.opacity); var nl = L.lines.length;
+      L.lines.forEach(function (ln, i) { var lw = c.measureText(ln).width; if (lw <= 0) return; var lx = t.align === 'left' ? -L.w / 2 : t.align === 'right' ? L.w / 2 - lw : -lw / 2, top = -L.h / 2 + L.lh * i - (i ? 0 : padV), hh = L.lh + (i ? 0 : padV) + (i === nl - 1 ? padV : 0); c.beginPath(); if (c.roundRect) c.roundRect(lx - padH, top, lw + padH * 2, hh, t.bgc.radius); else c.rect(lx - padH, top, lw + padH * 2, hh); c.fill(); });
+    } else if (t.bgc.on) { c.fillStyle = rgba(t.bgc.color, t.bgc.opacity); c.beginPath(); if (c.roundRect) c.roundRect(-L.w / 2 - padH, -L.h / 2 - padV, L.w + padH * 2, L.h + padV * 2, t.bgc.radius); else c.rect(-L.w / 2 - padH, -L.h / 2 - padV, L.w + padH * 2, L.h + padV * 2); c.fill(); }
     c.textAlign = t.align; var ax = t.align === 'left' ? -L.w / 2 : t.align === 'right' ? L.w / 2 : 0;
     var fill = t.color;
     if (t.grad) { var a = t.grad.angle * Math.PI / 180, r = Math.max(L.w, L.h) / 2, gr = c.createLinearGradient(-Math.cos(a) * r, -Math.sin(a) * r, Math.cos(a) * r, Math.sin(a) * r); gr.addColorStop(0, t.grad.c1); gr.addColorStop(1, t.grad.c2); fill = gr; }
@@ -414,8 +417,8 @@
     var cb = null; if (s && s.type === 'clip') boxes.forEach(function (x) { if (x.type === 'clip' && x.id === s.id) cb = x.b; });
     var fr = giz.querySelector('.ve-clipframe');
     if (cb && (st.playing || cb.rot)) fr.hidden = true; else if (cb) { fr.hidden = false; var x0 = Math.max(0, cb.cx - cb.w / 2), y0 = Math.max(0, cb.cy - cb.h / 2), x1 = Math.min(cv.width, cb.cx + cb.w / 2), y1 = Math.min(cv.height, cb.cy + cb.h / 2); fr.style.cssText = 'left:' + x0 * k + 'px;top:' + y0 * k + 'px;width:' + (x1 - x0) * k + 'px;height:' + (y1 - y0) * k + 'px'; } else fr.hidden = true;
-    var md = giz.querySelector('.ve-maskdot'), mit = st.maskEdit && b && !st.playing ? VE.selItem() : null;
-    if (mit && mit.mask && mit.tf) { var mp = maskGeo(mit, b), mv = mp.out((mit.mask.cx - 0.5) * mp.dw, (mit.mask.cy - 0.5) * mp.dh); if (!md) { md = document.createElement('i'); md.className = 've-maskdot'; giz.appendChild(md); } md.hidden = false; md.style.left = (b.cx + mv.x) * k + 'px'; md.style.top = (b.cy + mv.y) * k + 'px'; box.hidden = true; return; } else if (md) md.hidden = true;
+    var mit = st.maskEdit && b && !st.playing ? VE.selItem() : null;
+    if (mit && mit.mask && mit.mask.type && mit.tf) { maskGizmo(mit, b, k); box.hidden = true; return; } else if (mgz) mgz.hidden = true;
     if (!b || st.playing) { box.hidden = true; return; }
     box.hidden = false; box.style.width = b.w * k + 'px'; box.style.height = b.h * k + 'px'; box.style.left = (b.cx - b.w / 2) * k + 'px'; box.style.top = (b.cy - b.h / 2) * k + 'px'; box.style.transform = 'rotate(' + b.rot + 'deg)';
     box.setAttribute('data-type', s.type); box.classList.toggle('turned', !!b.rot);
@@ -433,6 +436,59 @@
     return null;
   }
   var gd = null, gp = {};
+  // ── mask editor on the preview (mask_gizmo.dart): yellow outline, centre target, white handles; the rotate handle is the web's (the app turns the mask with the slider) ──
+  var mgz = null, MHI = { width: 'swap_horiz', height: 'swap_vert', feather: 'blur_on', radius: 'rounded_corner', rot: 'rotate_right' }, MHL = { width: 'Mask width', height: 'Mask height', feather: 'Feather', radius: 'Corner radius', rot: 'Rotate mask' };
+  function mAxes(it, b) {   // mask space (px of the canvas, centred on the mask, turned with it) <-> canvas
+    var geo = maskGeo(it, b), m = it.mask, r = (m.rot || 0) * Math.PI / 180, c = Math.cos(r), s = Math.sin(r), mx = (m.cx - 0.5) * geo.dw, my = (m.cy - 0.5) * geo.dh;
+    return { geo: geo, hx: m.w * 0.5 * geo.dw, hy: m.h * 0.5 * geo.dh, gap: 0.055 * geo.dh, fr: 0.18 * geo.dh,
+      out: function (x, y) { var o = geo.out(mx + x * c - y * s, my + x * s + y * c); return { x: b.cx + o.x, y: b.cy + o.y }; },
+      loc: function (X, Y) { var q = geo.inv(X - b.cx, Y - b.cy); return { x: q.x - mx, y: q.y - my }; },
+      inv: function (X, Y) { var q = this.loc(X, Y); return { x: q.x * c + q.y * s, y: -q.x * s + q.y * c }; } };
+  }
+  function maskOutline(m, A) {   // the contour the mask cuts (MaskGeometry), as polylines in mask space: [points, closed]
+    var hx = A.hx, hy = A.hy, span = A.geo.dw + A.geo.dh, p = [], i, a;
+    if (m.type === 'linear') return [[[[-span, 0], [span, 0]], false]];
+    if (m.type === 'mirror') return [[[[-span, -hy], [span, -hy]], false], [[[-span, hy], [span, hy]], false]];
+    if (m.type === 'rectangle') { var r = (m.radius || 0) * Math.min(hx, hy); [[hx - r, -hy + r, -90], [hx - r, hy - r, 0], [-hx + r, hy - r, 90], [-hx + r, -hy + r, 180]].forEach(function (q) { for (i = 0; i <= 8; i++) { a = (q[2] + i * 90 / 8) * Math.PI / 180; p.push([q[0] + r * Math.cos(a), q[1] + r * Math.sin(a)]); } }); return [[p, true]]; }
+    if (m.type === 'circle') { for (i = 0; i < 64; i++) { a = i / 64 * Math.PI * 2; p.push([hx * Math.cos(a), hy * Math.sin(a)]); } return [[p, true]]; }
+    if (m.type === 'heart') { var sx = hx / 0.60355339, sy = hy / 0.55177669, hs = function (x, y) { p.push([x * sx, (0.55177669 - y) * sy]); }, R = 0.35355339; hs(0, 0); for (i = 0; i <= 24; i++) { a = (-45 + i * 180 / 24) * Math.PI / 180; hs(0.25 + R * Math.cos(a), 0.75 + R * Math.sin(a)); } for (i = 0; i <= 24; i++) { a = (45 + i * 180 / 24) * Math.PI / 180; hs(-0.25 + R * Math.cos(a), 0.75 + R * Math.sin(a)); } return [[p, true]]; }
+    var kx = hx / 0.95105652, ky = hy / 0.90450850; for (i = 0; i < 10; i++) { var rr = i % 2 ? 0.5 : 1; a = Math.PI / 2 - i * Math.PI / 5; p.push([rr * Math.cos(a) * kx, -(rr * Math.sin(a) - 0.09549150) * ky]); } return [[p, true]];
+  }
+  function maskHandles(m, A) {   // MaskGizmo.handleOffsetsAc, in mask space
+    var hx = A.hx, hy = A.hy, g = A.gap, f = (m.feather || 0) * A.fr, o = [];
+    if (m.type === 'linear') { o.push(['feather', 0, g + f]); o.push(['rot', 0, -(g + 0.07 * A.geo.dh)]); return o; }
+    if (m.type === 'mirror') { o.push(['height', 0, -(hy + g)]); o.push(['feather', 0, hy + g + f]); o.push(['rot', -0.3 * A.geo.dw, 0]); return o; }
+    o.push(['width', hx + g, 0]); o.push(['height', 0, -(hy + g)]);
+    if (m.type === 'rectangle') { var dg = (g + (m.radius || 0) * Math.min(hx, hy)) * Math.SQRT1_2; o.push(['radius', -hx - dg, -hy - dg]); }
+    o.push(['feather', 0, hy + g + f]); o.push(['rot', -(hx + g), 0]); return o;
+  }
+  function maskHas(m, A, q) {   // is the point (mask space) inside the visible part? (linear has no inside: anywhere moves the line)
+    if (m.type === 'linear') return true; if (m.type === 'mirror') return Math.abs(q.y) <= A.hy;
+    var pts = maskOutline(m, A)[0][0], inside = false; for (var i = 0, j = pts.length - 1; i < pts.length; j = i++) { var a = pts[i], b = pts[j]; if ((a[1] > q.y) !== (b[1] > q.y) && q.x < (b[0] - a[0]) * (q.y - a[1]) / (b[1] - a[1]) + a[0]) inside = !inside; } return inside;
+  }
+  function maskGizmo(it, b, k) {
+    if (!mgz) { mgz = document.createElement('div'); mgz.className = 've-maskgiz'; mgz.innerHTML = '<svg><defs><clipPath id="ve-mclip"><polygon></polygon></clipPath></defs><g clip-path="url(#ve-mclip)"><path></path><circle r="9"></circle></g></svg>'; giz.appendChild(mgz); }
+    mgz.hidden = false; var m = it.mask, A = mAxes(it, b), svg = mgz.firstChild, W2 = cv.width * k, H2 = cv.height * k, f = function (q) { var o = A.out(q[0], q[1]); return (o.x * k).toFixed(1) + ' ' + (o.y * k).toFixed(1); };
+    svg.setAttribute('viewBox', '0 0 ' + W2 + ' ' + H2); mgz.setAttribute('data-mask', m.type);
+    var dw = A.geo.dw / 2, dh = A.geo.dh / 2; svg.querySelector('polygon').setAttribute('points', [[-dw, -dh], [dw, -dh], [dw, dh], [-dw, dh]].map(function (q) { var o = A.geo.out(q[0], q[1]); return ((b.cx + o.x) * k).toFixed(1) + ',' + ((b.cy + o.y) * k).toFixed(1); }).join(' '));
+    svg.querySelector('path').setAttribute('d', maskOutline(m, A).map(function (pl) { return 'M' + pl[0].map(f).join('L') + (pl[1] ? 'Z' : ''); }).join(''));
+    var c0 = A.out(0, 0), ci = svg.querySelector('circle'); ci.setAttribute('cx', c0.x * k); ci.setAttribute('cy', c0.y * k);
+    var hs = maskHandles(m, A), have = {};
+    hs.forEach(function (q) {
+      var el = mgz.querySelector('[data-mh="' + q[0] + '"]'); have[q[0]] = 1;
+      if (!el) { el = document.createElement('button'); el.className = 've-mh'; el.setAttribute('data-mh', q[0]); el.setAttribute('aria-label', MHL[q[0]]); el.title = MHL[q[0]]; el.innerHTML = '<i class="ms">' + MHI[q[0]] + '</i>'; mgz.appendChild(el); }
+      var o = A.out(q[1], q[2]); el.style.left = VE.clamp(o.x * k, 15, W2 - 15) + 'px'; el.style.top = VE.clamp(o.y * k, 15, H2 - 15) + 'px';   // kept inside the picture area, as the clip's own handles
+    });
+    Array.prototype.forEach.call(mgz.querySelectorAll('[data-mh]'), function (el) { if (!have[el.getAttribute('data-mh')]) el.remove(); });
+  }
+  function maskDrag(gd, x, y) {   // _handleMaskPan
+    var it = gd.it, m = it.mask, A = mAxes(it, gd.b), p = A.inv(x - gd.ox, y - gd.oy), h = gd.h;
+    if (h === 'width') m.w = VE.clamp((Math.abs(p.x) - A.gap) * 2 / A.geo.dw, 0.05, 2);
+    else if (h === 'height') m.h = VE.clamp((Math.abs(p.y) - A.gap) * 2 / A.geo.dh, 0.05, 2);
+    else if (h === 'feather') m.feather = VE.clamp((p.y - (m.type === 'linear' ? 0 : A.hy) - A.gap) / A.fr, 0, 1);
+    else if (h === 'radius') { var mn = Math.min(A.hx, A.hy); if (mn > 0.001) m.radius = VE.clamp((-((p.x + A.hx) + (p.y + A.hy)) * Math.SQRT1_2 - A.gap) / mn, 0, 1); }
+    else if (h === 'rot') { var q = A.loc(x, y), r = gd.r0 + (Math.atan2(q.y, q.x) - gd.a0) * 180 / Math.PI; r = ((r + 180) % 360 + 360) % 360 - 180; [-180, -90, 0, 90, 180].forEach(function (v) { if (Math.abs(r - v) < 3) r = v; }); m.rot = Math.round(r); }
+  }
   function maskGeo(it, b) {   // the picture's own axes on the canvas: quarter turns, free rotation and flips, as drawVisual applies them
     var q = it.tf.rot % 180 !== 0, th = (it.tf.rot + (it.rot || 0)) * Math.PI / 180, c = Math.cos(th), s = Math.sin(th), fx = it.tf.flipH ? -1 : 1, fy = it.tf.flipV ? -1 : 1;
     return { dw: q ? b.h : b.w, dh: q ? b.w : b.h, out: function (x, y) { return { x: fx * (x * c - y * s), y: fy * (x * s + y * c) }; }, inv: function (x, y) { x *= fx; y *= fy; return { x: x * c + y * s, y: -x * s + y * c }; } };
@@ -441,9 +497,13 @@
     if (e.button > 0) return; var btn = e.target.closest('[data-g]'), r = cv.getBoundingClientRect(), k = cv.width / r.width, x = (e.clientX - r.left) * k, y = (e.clientY - r.top) * k;
     gp[e.pointerId] = { x: x, y: y, cx: e.clientX, cy: e.clientY }; giz.setPointerCapture(e.pointerId);
     var it = VE.selItem(), n = Object.keys(gp).length; if (it && it.kf && n === 1 && st.sel) VE.kfLoad(st.sel.type, it);
-    if (st.maskEdit && it && it.mask && it.tf && selBox() && !btn) {
-      var pts = Object.keys(gp).map(function (q) { return gp[q]; }); if (gd && gd.kind === 'mask') VE.dragEnd('Move mask'); VE.dragBegin();
-      gd = n >= 2 ? { kind: 'mpinch', it: it, d0: Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y), w0: it.mask.w, h0: it.mask.h } : { kind: 'mask', it: it, x0: x, y0: y, cx0: it.mask.cx, cy0: it.mask.cy, geo: maskGeo(it, selBox()) }; return;
+    if (st.maskEdit && it && it.mask && it.mask.type && it.tf && selBox() && !btn) {
+      var pts = Object.keys(gp).map(function (q) { return gp[q]; }), mh = e.target.closest('[data-mh]'), A = mAxes(it, selBox()); if (gd && (gd.kind === 'mask' || gd.kind === 'mh')) VE.dragEnd('Move mask');
+      if (n >= 2) { VE.dragBegin(); gd = { kind: 'mpinch', it: it, d0: Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y), w0: it.mask.w, h0: it.mask.h }; }
+      else if (mh) { var hn = mh.getAttribute('data-mh'), hp = maskHandles(it.mask, A).filter(function (q) { return q[0] === hn; })[0], ho = A.out(hp[1], hp[2]), lq = A.loc(ho.x, ho.y); VE.dragBegin(); gd = { kind: 'mh', h: hn, it: it, b: selBox(), ox: x - ho.x, oy: y - ho.y, r0: it.mask.rot || 0, a0: Math.atan2(lq.y, lq.x) }; if (hn === 'rot') { gd.ox = gd.oy = 0; var l2 = A.loc(x, y); gd.a0 = Math.atan2(l2.y, l2.x); } }
+      else if (maskHas(it.mask, A, A.inv(x, y))) { VE.dragBegin(); gd = { kind: 'mask', it: it, x0: x, y0: y, cx0: it.mask.cx, cy0: it.mask.cy, geo: maskGeo(it, selBox()) }; }
+      else gd = { kind: 'none' };   // outside the mask: nothing moves (the clip stays under its mask editor)
+      return;
     }
     if (n === 2 && it && selBox()) { var a = Object.keys(gp).map(function (q) { return gp[q]; }); if (gd && gd.kind === 'move') VE.dragEnd('Move'); VE.dragBegin(); gd = { kind: 'pinch', d0: Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y), a0: Math.atan2(a[1].y - a[0].y, a[1].x - a[0].x), r0: it.rot || 0, s0: it.a == null ? it.scale : it.tf.scale, it: it }; return; }
     if (n === 2) { var b2 = Object.keys(gp).map(function (q) { return gp[q]; }); gd = { kind: 'vpinch', d0: Math.hypot(b2[0].cx - b2[1].cx, b2[0].cy - b2[1].cy), z0: view.z, mx: (b2[0].cx + b2[1].cx) / 2, my: (b2[0].cy + b2[1].cy) / 2, vx: view.x, vy: view.y }; return; }
@@ -461,6 +521,7 @@
     if (!gd || !gp[e.pointerId]) return; var r = cv.getBoundingClientRect(), k = cv.width / r.width, x = (e.clientX - r.left) * k, y = (e.clientY - r.top) * k; gp[e.pointerId] = { x: x, y: y, cx: e.clientX, cy: e.clientY };
     var it = gd.it;
     if (gd.kind === 'vpinch') { var v = Object.keys(gp).map(function (q) { return gp[q]; }); if (v.length < 2) return; var nz = VE.clamp(gd.z0 * Math.hypot(v[0].cx - v[1].cx, v[0].cy - v[1].cy) / Math.max(1, gd.d0), 1, 8), wr = wrap.getBoundingClientRect(), px = gd.mx - wr.left - wr.width / 2, py = gd.my - wr.top - wr.height / 2; view.x = px - (px - gd.vx) / gd.z0 * nz + ((v[0].cx + v[1].cx) / 2 - gd.mx); view.y = py - (py - gd.vy) / gd.z0 * nz + ((v[0].cy + v[1].cy) / 2 - gd.my); view.z = nz; return applyView(); }
+    if (gd.kind === 'mh') { maskDrag(gd, x, y); return req(); }
     if (gd.kind === 'mask') { var mq = gd.geo.inv(x - gd.x0, y - gd.y0); it.mask.cx = VE.clamp(gd.cx0 + mq.x / gd.geo.dw, -0.25, 1.25); it.mask.cy = VE.clamp(gd.cy0 + mq.y / gd.geo.dh, -0.25, 1.25); return req(); }
     if (gd.kind === 'mpinch') { var mpp = Object.keys(gp).map(function (q) { return gp[q]; }); if (mpp.length < 2) return; var mf = Math.hypot(mpp[0].x - mpp[1].x, mpp[0].y - mpp[1].y) / Math.max(1, gd.d0); it.mask.w = VE.clamp(gd.w0 * mf, 0.05, 2); it.mask.h = VE.clamp(gd.h0 * mf, 0.05, 2); return req(); }
     if (gd.kind === 'pan') { view.x = gd.vx + e.clientX - gd.cx0; view.y = gd.vy + e.clientY - gd.cy0; return applyView(); }
@@ -476,7 +537,7 @@
     delete gp[e.pointerId]; var d = gd; if (!d) return; if (Object.keys(gp).length) return; gd = null;
     var word = st.sel && st.sel.type === 'text' ? 'text' : st.sel && st.sel.type === 'shape' ? 'shape' : st.sel && st.sel.type === 'clip' ? 'clip' : 'overlay'; giz.classList.remove('sx', 'sy');
     if (d.kind === 'pan' || d.kind === 'vpinch') return;
-    if (d.kind === 'mask' || d.kind === 'mpinch') { VE.dragEnd(d.kind === 'mask' ? 'Move mask' : 'Resize mask'); if (VE.panels.reopen) VE.panels.reopen(); return; }
+    if (d.kind === 'mask' || d.kind === 'mpinch' || d.kind === 'mh') { VE.dragEnd(d.kind === 'mask' ? 'Move mask' : d.kind === 'mh' && d.h === 'rot' ? 'Rotate mask' : d.kind === 'mh' && d.h === 'feather' ? 'Mask feather' : d.kind === 'mh' && d.h === 'radius' ? 'Mask corner radius' : 'Resize mask'); if (VE.panels.reopen) VE.panels.reopen(); return; }
     if (d.kind === 'move') VE.dragEnd('Move ' + word); else if (d.kind === 'scale' || d.kind === 'pinch') VE.dragEnd((d.noScale ? 'Rotate ' : 'Resize ') + word);
     else if (d.kind === 'btn') VE.emit('gizmo', d.act);
     else if (d.kind === 'tap') { if (st.playing) return VE.pause(); if (d.hit && d.hit.self) VE.select(null); else if (d.hit) { if (st.sel && st.sel.id === d.hit.id && st.sel.type === d.hit.type) { if (d.hit.type === 'text') VE.emit('edittext'); } else VE.select(d.hit.type, d.hit.id); } else if (st.sel) VE.select(null); else VE.toggle(); }

@@ -192,7 +192,7 @@
     function toGrid() { K.page({ title: 'Effects', hint: GRID_HINT, back: null, done: null, body: grid, sw: null }); }
     function detail(key) {
       var en = key + 'Enabled', d, ft, pick = function (o) { var r = {}; FXF[key].forEach(function (f) { r[f] = clone(o[f]); }); return r; };
-      function fresh() { d = pick(fxOf(it)); ['chorusIntensity', 'flangerIntensity', 'phaserIntensity'].forEach(function (f) { if (f in d && !d[f]) d[f] = 50; }); }
+      function fresh() { d = pick(fxOf(it)); }   // the sheet opens with the item's own values (intensity 0 until the user sets it, as the app)
       function derive(k) {   // the preset × intensity values the filter is built from
         if (key === 'flanger') { var p = FLANGER[k.flangerPreset] || FLANGER.jet, q = k.flangerIntensity / 100; k.flangerDelay = p[0]; k.flangerDepth = Math.max(q > 0 ? 1 : 0, Math.min(p[1], Math.round(p[1] * q))); k.flangerRegen = Math.round(p[2] * q); k.flangerWidth = p[3]; k.flangerSpeed = p[4]; k.flangerPhase = p[5]; k.flangerShape = p[6]; k.flangerInterp = p[7]; }
         if (key === 'phaser') { var hh = PHASER[k.phaserPreset] || PHASER.swirl, w = k.phaserIntensity / 100; k.phaserDelay = +(hh[0] * w).toFixed(4); k.phaserDecay = +(hh[1] * w).toFixed(4); k.phaserSpeed = hh[2]; k.phaserType = hh[3]; }
@@ -336,5 +336,75 @@
       if (!it.autoBeats) { var det = h('<button class="ve-btn grad" data-beat="detect">' + (n ? 'Re-detect Beats' : 'Detect Beats') + '</button>'); det.addEventListener('click', function () { VE.pause(); busy('Detecting beats...'); VE.detectBeats(it).then(function (r) { busy(null); if (!r.beats.length) VE.toast('No beats found'); ch(); }, function () { busy(null); VE.toast('Beat detection failed'); }); }); f.appendChild(det); }
       b.appendChild(f);
     } });
+  };
+
+  // ── Remove Silence (silence_removal_sheet.dart, silence_regions.dart, bloc _onRippleRemoveSilence): the clip's silent parts are found
+  //    in its decoded sound (ffmpeg silencedetect, noise -30 dB, as the app's server runs it) and ripple-cut out of the whole project ──
+  function silentRuns(buf, a, b, minMs) {   // [[start, end]] in ms of the source, inside [a, b]
+    var L = buf.getChannelData(0), R = buf.numberOfChannels > 1 ? buf.getChannelData(1) : L, sr = buf.sampleRate, thr = Math.pow(10, -30 / 20), i0 = Math.max(0, Math.round(a * sr / 1000)), i1 = Math.min(L.length, Math.round(b * sr / 1000)), need = minMs * sr / 1000, out = [], run = -1;
+    for (var i = i0; i < i1; i++) { var q = L[i] < thr && L[i] > -thr && R[i] < thr && R[i] > -thr; if (q) { if (run < 0) run = i; } else if (run >= 0) { if (i - run >= need) out.push([run / sr * 1000, i / sr * 1000]); run = -1; } }
+    if (run >= 0 && i1 - run >= need) out.push([run / sr * 1000, i1 / sr * 1000]); return out;
+  }
+  function normalize(raw, minLen, pad) {   // SilenceRegions.normalize
+    var t = []; raw.forEach(function (r) { if (r[1] - r[0] < minLen) return; var s2 = r[0] + pad, e = r[1] - pad; if (e - s2 > 0) t.push([Math.round(s2), Math.round(e)]); }); t.sort(function (x, y) { return x[0] - y[0]; });
+    var m = []; t.forEach(function (c) { var l = m[m.length - 1]; if (l && c[0] <= l[1]) l[1] = Math.max(l[1], c[1]); else m.push(c); }); return m;
+  }
+  function fmtSil(ms) { var sec = ms / 1000; if (sec >= 60) { var mm = Math.floor(sec / 60), ss = Math.round(sec % 60); return ('0' + mm).slice(-2) + ':' + ('0' + ss).slice(-2); } return sec.toFixed(1) + 's'; }
+  VE.rippleRemove = function (regions) {   // regions: [[start, end]] in timeline ms, sorted, not overlapping; one undo step
+    var P = VE.P, tol = 4;
+    function removedBefore(t) { var r = 0; for (var i = 0; i < regions.length; i++) { var g = regions[i]; if (g[1] <= t) r += g[1] - g[0]; else { if (g[0] < t) r += t - g[0]; break; } } return r; }
+    function remap(t) { return t - removedBefore(t); }
+    var only = P.clips.length === 1 && regions.some(function (g) { return g[0] <= tol && g[1] >= VE.dur(P.clips[0]) - tol; }); if (only) { VE.toast('Cannot remove the entire video'); return false; }
+    var selId = st.sel && st.sel.type === 'clip' ? st.sel.id : null, pos = st.pos;
+    VE.act('Remove silence', function () {
+      var before = {}; P.clips.forEach(function (c) { before[c.id] = VE.dur(c); });
+      function splitAt(t) {   // as Split: the left part keeps the In animation, the right part the transition and the Out animation
+        var ss = VE.starts(); for (var i = 0; i < P.clips.length; i++) { var c = P.clips[i], off = t - ss[i], len = VE.dur(c); if (off > tol && off < len - tol) {
+          var r = clone(c); r.id = VE.id(); r.a = c.kind === 'photo' ? 0 : c.a + off * c.speed; if (c.kind === 'photo') { r.b = c.b - off; c.b = off; } else c.b = r.a;
+          c.trans = null; c.animOut = null; r.animIn = null; c.fadeOut = 0; r.fadeIn = 0; c.fadeIn = Math.min(c.fadeIn, VE.dur(c) / 2); r.fadeOut = Math.min(r.fadeOut, VE.dur(r) / 2);
+          VE.kfTrim(r, off, Math.round(VE.dur(r))); VE.kfTrim(c, 0, Math.round(off)); P.clips.splice(i + 1, 0, r); return; } }
+      }
+      regions.forEach(function (g) { splitAt(g[0]); splitAt(g[1]); });
+      var ss = VE.starts(), kill = []; P.clips.forEach(function (c, i) { var cs = ss[i], ce = cs + VE.dur(c); if (regions.some(function (g) { return cs >= g[0] - tol && ce <= g[1] + tol; })) kill.push(c); });
+      if (kill.length >= P.clips.length) kill.pop();   // never empty the main track
+      P.clips = P.clips.filter(function (c) { return kill.indexOf(c) < 0; }); if (P.clips.length) P.clips[P.clips.length - 1].trans = null;
+      // sounds: the silent stretches are cut out of each one, the pieces close up
+      P.audio.forEach(function (tr) {
+        tr.slice().forEach(function (it) {
+          var s0 = it.start, e0 = s0 + VE.idur(it), sp = it.speed || 1, keep = [], cur = s0;
+          regions.forEach(function (g) { if (g[1] <= s0 || g[0] >= e0) return; if (g[0] > cur) keep.push([cur, Math.min(g[0], e0)]); cur = Math.max(cur, g[1]); }); if (cur < e0) keep.push([cur, e0]);
+          keep = keep.filter(function (k) { return k[1] - k[0] >= 1; });
+          if (!keep.length) { tr.splice(tr.indexOf(it), 1); return; }
+          var a0 = it.a, fi = it.fadeIn, fo = it.fadeOut;
+          keep.forEach(function (k, n) { var q = n ? clone(it) : it; if (n) { q.id = VE.id(); tr.push(q); } q.start = remap(k[0]); q.a = a0 + (k[0] - s0) * sp; q.b = a0 + (k[1] - s0) * sp; var half = (k[1] - k[0]) / 2; q.fadeIn = n ? 0 : Math.min(fi, half); q.fadeOut = n === keep.length - 1 ? Math.min(fo, half) : 0; });
+        });
+      });
+      // picture overlays: moved, shortened where a cut crosses them, dropped when wholly inside one
+      P.overlays.forEach(function (tr) { tr.slice().forEach(function (c) { var os = c.start, oe = os + VE.idur(c); if (regions.some(function (g) { return os >= g[0] && oe <= g[1]; })) { tr.splice(tr.indexOf(c), 1); return; } c.start = remap(os); var nd = remap(oe) - remap(os); if (nd > 0 && nd < VE.idur(c) - 0.5) { c.b = c.a + nd * (c.kind === 'photo' ? 1 : (c.speed || 1)); VE.kfTrim(c, 0, Math.round(nd)); } }); });
+      // texts and shapes: moved to stay in step, all kept
+      [P.texts, P.shapes].forEach(function (lane) { lane.forEach(function (tr) { tr.forEach(function (it) { var ns = remap(it.start), nd = remap(it.start + it.dur) - ns; it.start = ns; if (nd >= 50 && nd !== it.dur) { it.dur = nd; VE.kfTrim(it, 0, Math.round(nd)); } }); }); });
+      var rl = {}; Object.keys(before).forEach(function (id) { var c = VE.clipById(+id); if (!c || Math.abs(VE.dur(c) - before[id]) > 0.5) rl[id] = 1; }); VE.linkOpt = { relink: rl, noMove: true };   // everything was moved here; only the links of clips that were cut up or deleted are re-pointed
+      P.usedSilence = true;
+      if (selId != null) { var keepSel = VE.clipById(selId); if (!keepSel) { var ci = VE.clipIndexAt(Math.min(remap(regions[0][0]), Math.max(0, VE.mainTotal() - 1))); keepSel = P.clips[ci]; } st.sel = keepSel ? { type: 'clip', id: keepSel.id } : null; }
+    });
+    VE.seek(Math.min(remap(pos), Math.max(0, VE.total() - 1)), true); VE.emit('sel'); return true;
+  };
+  K.panels.silence = function () {
+    var s = VE.sel(); if (!s || s.type !== 'clip') return; var c = s.it, P0 = { min: 500, pad: 100 }, raw = null, failed = false, info, btn;
+    function regions() { if (!raw) return []; var cs = VE.starts()[VE.P.clips.indexOf(c)], sp = c.speed || 1; return normalize(raw.map(function (r) { return [cs + (r[0] - c.a) / sp, cs + (r[1] - c.a) / sp]; }), P0.min, P0.pad); }
+    function paint() {
+      if (!info) return; var g = regions(), rem = g.reduce(function (n, r) { return n + r[1] - r[0]; }, 0);
+      info.textContent = failed ? 'Could not detect silence. Try again.' : !raw ? 'Detecting silence…' : g.length ? g.length + ' gaps · removes ' + fmtSil(rem) : 'No silence to remove'; btn.classList.toggle('off', !g.length);
+    }
+    K.open({ title: 'Remove Silence', name: 'Remove Silence', hint: 'Detect and cut the silent sections from the clip. Everything stays in sync.', body: function (b) {
+      b.innerHTML = '';
+      b.appendChild(K.slider({ label: 'Cut pauses longer than', min: 200, max: 3000, step: 100, val: P0.min, fmt: fmtSil, on: function (v) { P0.min = v; paint(); } })); b.appendChild(h('<p class="ve-info dim">Only pauses longer than this are removed.</p>'));
+      b.appendChild(K.slider({ label: 'Keep padding', min: 0, max: 500, step: 25, val: P0.pad, fmt: fmtSil, on: function (v) { P0.pad = v; paint(); } })); b.appendChild(h('<p class="ve-info dim">Leaves a little silence next to each word so cuts don\'t sound abrupt.</p>'));
+      info = h('<p class="ve-info center" data-silence></p>'); b.appendChild(info);
+      var f = h('<div class="ve-afoot"></div>'); btn = h('<button class="ve-btn grad off" data-silence-apply>Remove Silence</button>'); f.appendChild(btn); b.appendChild(f);
+      btn.addEventListener('click', function () { var g = regions(); if (!g.length) return VE.toast(raw ? 'No silence to remove' : failed ? 'Could not detect silence. Try again.' : 'Detecting silence…'); K.close(); VE.rippleRemove(g); });
+      paint();
+    } });
+    srcBuf(c.mid).then(function (buf) { raw = silentRuns(buf, c.a, c.b, 200); paint(); }, function () { failed = true; paint(); });   // every run of 200 ms or more (the slider's shortest); the sliders then pick among them
   };
 })();

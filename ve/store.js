@@ -41,7 +41,7 @@
 
   // ── save ──
   function saveNow() {
-    if (!cur || loading) return Promise.resolve(); if (saving) { dirty = true; return saving; }
+    if (!cur || loading || VE.clipExporting) return Promise.resolve(); if (saving) { dirty = true; return saving; }
     clearTimeout(timer); timer = 0; dirty = false; var pid = cur.id, P = VE.P, ids = usedMedia(), mm = {}, puts = [];
     ids.forEach(function (id) { var m = VE.media[id]; if (!m.pk || m.pid !== pid) { m.pk = cur.nk++; m.pid = pid; m.stored = false; } mm[id] = m.pk; if (!m.stored) puts.push(m); });
     var proc = []; if (VE.aproc) Object.keys(VE.aproc).forEach(function (k) { var id = VE.aproc[k], src = +k.split('#')[0]; if (mm[id] && mm[src]) proc.push({ sig: k.slice(k.indexOf('#') + 1), src: mm[src], pk: mm[id] }); });

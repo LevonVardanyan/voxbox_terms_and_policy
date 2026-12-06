@@ -97,10 +97,32 @@
   VE.flush = function () {};   // an open panel records its pending change first (set by panels.js)
   VE.pushHist = function (name) { VE.flush(); push(name, VE.snap()); };
   VE.commit = function (name, before) { if (before == null || before === VE.snap()) return false; push(name, before); VE.emit('hist'); return true; };
-  VE.act = function (name, fn) { VE.flush(); var b = VE.snap(); if (fn() === false) return false; VE.prune(); push(name, b); VE.changed(); return true; };
-  var dragBefore = null;
-  VE.dragBegin = function () { VE.flush(); dragBefore = VE.snap(); };
-  VE.dragEnd = function (name) { if (dragBefore == null) return; VE.prune(); if (dragBefore !== VE.snap()) push(name, dragBefore); dragBefore = null; VE.changed(); };
+  // ── linked items (services/linked_items.dart): an item linked to a main clip keeps its distance from the clip's start ──
+  VE.linkPos = function () { var s = VE.starts(), o = {}; VE.P.clips.forEach(function (c, i) { o[c.id] = s[i]; }); return o; };   // clip id -> start
+  VE.clipUnder = function (ms) { if (ms < 0) return null; var s = VE.starts(), cl = VE.P.clips; for (var i = 0; i < cl.length; i++) if (ms >= s[i] && ms < s[i] + VE.dur(cl[i])) return cl[i]; return null; };
+  VE.linkOpt = null;   // set by an action for its own follow: {splits: {clipId: {right, at}}, del: {clipId: 1}, relink: {clipId: 1}, noMove}
+  VE.linkFollow = function (old) {   // LinkedItems.follow: after a main-track change
+    var opt = VE.linkOpt || {}; VE.linkOpt = null; var P = VE.P, res = { moved: 0, unlinked: 0, deleted: 0 };
+    if (!old || !VE.LANES.some(function (k) { return P[k].some(function (tr) { return tr.some(function (it) { return it.link != null; }); }); })) return res;
+    var np = VE.linkPos(), sp = opt.splits || {}, del = opt.del || {}, rel = opt.relink || {}, splitOld = {}, deltas = {};
+    Object.keys(sp).forEach(function (k) { splitOld[sp[k].right] = sp[k].at; });
+    if (!opt.noMove) Object.keys(np).forEach(function (id) { var o = old[id] != null ? old[id] : splitOld[id]; if (o != null && Math.abs(o - np[id]) > 0.01) deltas[id] = np[id] - o; });
+    VE.LANES.forEach(function (key) { P[key].forEach(function (tr) {
+      for (var i = tr.length - 1; i >= 0; i--) {
+        var it = tr[i], id = it.link; if (id == null) continue;
+        if (del[id]) { tr.splice(i, 1); res.deleted++; continue; }
+        if (sp[id] && it.start >= sp[id].at - 0.5) it.link = id = sp[id].right;   // a split hands the items over its right half to that half
+        if (rel[id]) { var u = VE.clipUnder(it.start); if (u && u.id !== id) it.link = id = u.id; }
+        if (!(id in np)) { delete it.link; res.unlinked++; continue; }           // its clip left the main track
+        if (deltas[id]) { var d = Math.max(deltas[id], -it.start); if (d) { it.start += d; res.moved++; } }   // never before 0:00
+      }
+    }); });
+    return res;
+  };
+  VE.act = function (name, fn) { VE.flush(); var b = VE.snap(), lp = VE.linkPos(); VE.linkOpt = null; if (fn() === false) return false; VE.linkFollow(lp); VE.prune(); push(name, b); VE.changed(); return true; };
+  var dragBefore = null, dragLink = null;
+  VE.dragBegin = function () { VE.flush(); dragBefore = VE.snap(); dragLink = VE.linkPos(); };
+  VE.dragEnd = function (name) { if (dragBefore == null) return; VE.linkFollow(dragLink); VE.prune(); if (dragBefore !== VE.snap()) push(name, dragBefore); dragBefore = null; VE.changed(); };
   VE.dragCancel = function () { if (dragBefore != null) { VE.P = JSON.parse(dragBefore); dragBefore = null; VE.changed(); } };
   function restore(from, to, word) {
     var e = from.pop(), was = VE.st.sel; if (!e) return;

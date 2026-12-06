@@ -17,7 +17,7 @@ ICONS = {"close", "tune", "fullscreen", "fullscreen_exit", "photo_camera", "grid
          "settings", "color_lens", "filter_center_focus", "cloud_off", "grain", "bookmarks", "shapes", "rectangle", "diamond", "pentagon", "hexagon", "star", "favorite", "chat_bubble", "horizontal_rule", "arrow_upward", "arrow_downward", "arrow_forward", "zoom_in", "zoom_out", "rotate_right", "rotate_left", "unfold_more", "unfold_less", "circle", "touch_app",
          "hearing", "equalizer", "record_voice_over", "graphic_eq", "check_circle", "play_arrow", "pause", "add_circle", "speaker", "waves", "timer", "vibration", "track_changes", "surround_sound",
          "apartment", "bathtub", "church", "meeting_room", "park", "garage", "chair", "wc", "person", "cruelty_free", "smart_toy", "child_care", "landscape", "phone_callback", "radio", "stadium", "local_bar", "face",
-         "nights_stay", "dangerous", "air", "settings_remote", "bubble_chart", "pest_control", "rocket_launch", "link", "dashboard_customize", "check", "file_download", "more_horiz"}
+         "nights_stay", "dangerous", "air", "settings_remote", "bubble_chart", "pest_control", "rocket_launch", "link", "dashboard_customize", "check", "file_download", "more_horiz", "swap_vert", "rounded_corner"}
 
 
 def _site_icons():

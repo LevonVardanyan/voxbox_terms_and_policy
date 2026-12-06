@@ -17,6 +17,21 @@
     eyeoff: 'M12 7c2.76 0 5 2.24 5 5 0 .65-.13 1.26-.36 1.83l2.92 2.92c1.51-1.26 2.7-2.89 3.43-4.75-1.73-4.39-6-7.5-11-7.5-1.4 0-2.74.25-3.98.7l2.16 2.16C10.74 7.13 11.35 7 12 7zM2 4.27l2.28 2.28.46.46C3.08 8.3 1.78 10.02 1 12c1.73 4.39 6 7.5 11 7.5 1.55 0 3.03-.3 4.38-.84l.42.42L19.73 22 21 20.73 3.27 3 2 4.27zM7.53 9.8l1.55 1.55c-.05.21-.08.43-.08.65 0 1.66 1.34 3 3 3 .22 0 .44-.03.65-.08l1.55 1.55c-.67.33-1.41.53-2.2.53-2.76 0-5-2.24-5-5 0-.79.2-1.53.53-2.2zm4.31-.78l3.15 3.15.02-.16c0-1.66-1.34-3-3-3l-.17.01z'
   };
   var paths = {}; Object.keys(ICON).forEach(function (k) { paths[k] = new Path2D(ICON[k]); });
+  paths.link = new Path2D('M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z');
+  var linkAnchors = [];   // linked items drawn this frame whose link is shown: the item itself or its clip is selected
+  function linkBadge(it, x, y, w, isSel, sel) {   // timeline_item_painter.dart drawLinkBadge: 17 px box at the top-right, accent when its clip is selected
+    if (it.link == null) return; var clipSel = !!sel && sel.type === 'clip' && sel.id === it.link; if (!isSel && !clipSel) return;
+    if (w >= 22) { var side = 17, left = x + w - 3 - side; rr(left, y + 3, side, side, 4); g.fillStyle = clipSel ? C.accent : 'rgba(0,0,0,.8)'; g.fill(); icon('link', left + 3, y + 6, 11, '#fff'); }
+    linkAnchors.push({ x: x, y: y, id: it.link });
+  }
+  function linkLines() {   // an elbow from each such item up to the start of its clip
+    var top = RUL + VH + GAP, bottom = RUL + VH, ss = VE.starts();
+    linkAnchors.forEach(function (a) {
+      if (a.y < top - 1) return; var c = VE.clipById(a.id), i = c ? VE.P.clips.indexOf(c) : -1; if (i < 0) return; var cx = X(ss[i]), ey = (top + bottom) / 2;
+      g.strokeStyle = C.accent; g.globalAlpha = 0.9; g.lineWidth = 1.5; g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(a.x, ey); g.lineTo(cx, ey); g.lineTo(cx, bottom); g.stroke(); g.globalAlpha = 1;
+      g.fillStyle = C.accent; g.beginPath(); g.arc(a.x, a.y, 2.5, 0, 7); g.fill(); g.beginPath(); g.arc(cx, bottom, 3, 0, 7); g.fill();
+    });
+  }
   var COL = { audio: '#7E62A7', text: '#5C6BC0', overlay: '#8866FF', shape: '#E0793B' };
   var ADDLBL = { audio: '+ Add audio', text: '+ Add text', overlay: '+ Add overlay', shape: '+ Add shape' };
   function lanes() { return VE.P.shapes.some(function (t) { return t.length; }) || st.mode === 'shape' ? ['audio', 'text', 'overlay', 'shape'] : ['audio', 'text', 'overlay']; }   // the shape row exists only when there is a shape
@@ -95,14 +110,14 @@
       if (on) { g.save(); g.shadowColor = 'rgba(78,141,223,.7)'; g.shadowBlur = 8; path(); g.fillStyle = '#4E8DDF'; g.fill(); g.restore(); }
       g.beginPath(); g.moveTo(cx, cy - a); g.lineTo(cx + b, cy); g.lineTo(cx - b, cy); g.closePath(); g.fillStyle = 'rgba(255,255,255,.2)'; g.fill();   // top-half highlight
       path(); g.strokeStyle = on ? '#fff' : 'rgba(0,0,0,.333)'; g.lineWidth = 0.8; g.lineJoin = 'round'; g.stroke();
-      hits.push({ k: 'kf', t: start + k.t, x: cx - 12, y: cy - 14, w: 24, h: 28 });
+      hits.push({ k: 'kf', t: start + k.t, x: cx - 12, y: cy - 14, w: 24, h: 28, ref: k, it: it, start: start });
     });
   }
   function badgeMuted(x, y) { rr(x + 4, y + 4, 18, 18, 4); g.fillStyle = 'rgba(0,0,0,.8)'; g.fill(); icon('mute', x + 7, y + 7, 12, '#fff'); }
 
   // ── the painter ──
   function draw() {
-    if (!W) return; hits = [];
+    if (!W) return; hits = []; linkAnchors = [];
     g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H); g.fillStyle = C.container; g.fillRect(0, 0, W, H); g.textBaseline = 'alphabetic';
     var P = VE.P, L = layout(), px = ppm(), x0 = X(0), total = VE.total(), endX = X(VE.contentEnd()), sel = st.sel, mode = st.mode;
     // ruler
@@ -121,6 +136,7 @@
     L.lines.forEach(function (ln) { VE.P[VE.KEY[ln.type]][ln.track].forEach(function (it) { rr(X(it.start), ln.y, VE.idur(it) * px, 1.5, 0.75); g.fillStyle = COL[ln.type]; g.fill(); }); });
     L.rows.slice(1).forEach(function (row) { drawRow(row, x0, endX, px, sel, mode); });
     g.restore();
+    if (linkAnchors.length) linkLines();
     // main video row, pinned
     var row = L.rows[0], y = row.y;
     if (reo) drawStrip(y); else if (st.slip) drawSlip(y, px); else drawMain(y, px, x0, endX, sel);
@@ -219,6 +235,7 @@
         drawItem(type, it, x, row.y, w, row.h, isSel, row.track < 0); g.globalAlpha = 1;
         hits.push({ k: 'item', type: type, id: it.id, track: track, x: x, y: row.y, w: w, h: row.h, sel: isSel });
         if (isSel) { selection(x, row.y, w, row.h); diamonds(it, it.start, row.y, row.h); }
+        linkBadge(it, x, row.y, w, isSel, sel);
       });
     });
     var all = VE.P[VE.KEY[type]].some(function (t) { return t.length; });
@@ -317,11 +334,11 @@
   function at(x, y, kinds) { for (var i = hits.length - 1; i >= 0; i--) { var h = hits[i]; if (kinds.indexOf(h.k) >= 0 && x >= h.x && x <= h.x + h.w && y >= h.y && y <= h.y + h.h) return h; } return null; }
   function itemAt(x, y) {
     var s = null; hits.forEach(function (h) { if (h.k === 'item' && h.sel) s = h; });   // the selected item is hit-tested first, with its handle zones
-    if (s && y >= s.y && y <= s.y + s.h && x >= s.x - 24 && x <= s.x + s.w + 24) return s;
+    if (s && y >= s.y && y <= s.y + s.h && x >= s.x - 24 && x <= s.x + s.w + 24 && !(desk && s.x + s.w + 14 <= HDR)) return s;   // not when it is wholly under the desktop header
     if (y < RUL + VH + GAP) { for (var i = 0; i < hits.length; i++) { var h = hits[i]; if (h.k === 'item' && h.type === 'clip' && x >= h.x && x <= h.x + h.w && y >= h.y && y <= h.y + h.h) return h; } return null; }
     return at(x, y, ['item']);
   }
-  function handleOf(h, x) { var inner = Math.min(44, h.w / 3); if (x >= h.x - 24 && x <= h.x + inner) return 'l'; if (x <= h.x + h.w + 24 && x >= h.x + h.w - inner) return 'r'; return null; }
+  function handleOf(h, x) { var inner = Math.min(44, h.w / 3); if (desk && x < HDR) return null; if (x >= h.x - 24 && x <= h.x + inner && !(desk && h.x < HDR)) return 'l'; if (x <= h.x + h.w + 24 && x >= h.x + h.w - inner && !(desk && h.x + h.w + 14 <= HDR)) return 'r'; return null; }   // desktop: an end that scrolled under the header has no handle
   function pt(e) { var r = cv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
   function setPos(t) { st.pos = VE.clamp(t, 0, Math.max(0, VE.total() - 1)); }
 
@@ -335,10 +352,11 @@
     var now = performance.now(), h = itemAt(p.x, p.y), handle = h && h.sel ? handleOf(h, p.x) : null;
     drag = { kind: 'pending', x0: p.x, y0: p.y, x: p.x, y: p.y, t0: now, hit: h, handle: handle, pos0: st.pos, sy0: scrollY, vx: 0, lt: now, id: e.pointerId, moved: false };
     // one-hand zoom: tap, then tap again within 300 ms / 40 px and hold, then slide
+    if (desk) { drag.sx0 = scrollX; if (p.x < HDR) { drag.hit = null; drag.handle = null; drag.kind = 'hdr'; return; } }   // the header column covers whatever scrolled under it
     if (lastTap && now - lastTap.t < 300 && Math.hypot(p.x - lastTap.x, p.y - lastTap.y) < 40 && !handle) { drag.kind = 'ohz'; drag.z0 = st.zoom; drag.dbl = lastTap.hit; lastTap = null; return; }
+    var kh = !reo && !st.slip && !st.playing && at(p.x, p.y, ['kf']);
+    if (kh) { drag.kf = kh; drag.handle = null; lpT = setTimeout(startKf, 300); return; }   // a keyframe diamond: hold 300 ms, then slide it along the clip (a mouse just drags it)
     if (desk) {
-      drag.sx0 = scrollX;
-      if (p.x < HDR) { drag.hit = null; drag.handle = null; drag.kind = 'hdr'; return; }
       if (!reo && !st.slip && (p.y < RUL || at(p.x, p.y, ['head'])) && !handle) { drag.kind = 'scrub'; VE.emit('pause'); VE.seek(T(p.x)); return; }
     }
     if (reo) { var tl = at(p.x, p.y, ['tile']); if (tl) { drag.kind = 'tilewait'; drag.tile = tl.id; lpT = setTimeout(function () { if (drag && drag.kind === 'tilewait') startTile(); }, 180); } return; }
@@ -354,8 +372,16 @@
     VE.select(h.type, h.id); VE.dragBegin();
     drag.kind = 'move'; drag.active = true; drag.type = h.type; drag.it = f.it; drag.track = f.track; drag.track0 = f.track; drag.dy = 0; drag.grab = T(drag.x) - f.it.start; drag.pts = VE.snapPoints(f.it.id); req();
   }
+  // keyframe drag (timeline_gesture_controller.dart _onKeyframeDragUpdate): between its neighbours, or the clip's ends
+  function startKf() {
+    if (!drag || drag.kind !== 'pending' || !drag.kf) return; var q = drag.kf, it = q.it, i = it.kf.indexOf(q.ref); if (i < 0) return;
+    VE.emit('pause'); VE.dragBegin(); it = VE.selItem() || it; var k = it.kf[i]; if (!k) return;
+    drag.kind = 'kf'; drag.moved = true; drag.kit = it; drag.kref = k; drag.kstart = q.start; drag.grab = T(drag.x0) - (q.start + k.t);
+    drag.kmin = i > 0 ? it.kf[i - 1].t + 1 : 0; drag.kmax = i < it.kf.length - 1 ? it.kf[i + 1].t - 1 : Math.round(VE.idur(it)); kfMove();
+  }
+  function kfMove() { var d = drag; d.kref.t = VE.clamp(Math.round(T(d.x) - d.grab - d.kstart), d.kmin, d.kmax); VE.emit('seek'); req(); }
   function startTile() { reo.id = drag.tile; reo.x = drag.x; reo.y = drag.y; drag.kind = 'tile'; req(); }
-  function cancelDrag() { shiftPx = 0; mshift = null; if (!drag) return; if (drag.kind === 'trim' || drag.kind === 'move') VE.dragCancel(); if (drag.kind === 'tile' && reo) { reo.id = null; if (!reo.persistent) { reo = null; st.reorder = false; VE.emit('sel'); } } drag = null; snapLine = null; st.peek = null; clearInterval(autoT); autoT = 0; req(); }
+  function cancelDrag() { shiftPx = 0; mshift = null; if (!drag) return; if (drag.kind === 'trim' || drag.kind === 'move' || drag.kind === 'kf') VE.dragCancel(); if (drag.kind === 'tile' && reo) { reo.id = null; if (!reo.persistent) { reo = null; st.reorder = false; VE.emit('sel'); } } drag = null; snapLine = null; st.peek = null; clearInterval(autoT); autoT = 0; req(); }
 
   cv.addEventListener('pointermove', function (e) {
     var p = pt(e); if (!ptrs[e.pointerId]) return; ptrs[e.pointerId] = p;
@@ -365,7 +391,8 @@
     var dx = p.x - drag.x0, dy = p.y - drag.y0;
     if (drag.kind === 'ohz') { zoomTo(drag.z0 * Math.exp(dy / 180)); return; }
     if (drag.kind === 'pending') {
-      if (drag.handle && Math.abs(dx) > 3 && !st.playing) { startTrim(); }
+      if (drag.kf && e.pointerType === 'mouse' && Math.abs(dx) > 3) { clearTimeout(lpT); startKf(); }
+      else if (drag.handle && Math.abs(dx) > 3 && !st.playing) { startTrim(); }
       else if (desk && e.pointerType === 'mouse' && drag.hit && drag.hit.type === 'clip' && !st.playing && !reo && !st.slip && VE.P.clips.length > 1 && Math.abs(dx) > 6 && Math.abs(dx) > Math.abs(dy)) { clearTimeout(lpT); longPress(true); }   // a mouse drags a main clip straight into the reorder strip
       else if (desk && e.pointerType === 'mouse' && drag.hit && drag.hit.type !== 'clip' && !st.playing && !reo && !st.slip && Math.hypot(dx, dy) > 4) { clearTimeout(lpT); longPress(true); if (drag.kind === 'move') drag.moved = true; }
       else if (Math.hypot(dx, dy) > 8) { clearTimeout(lpT); drag.moved = true; drag.kind = Math.abs(dy) > Math.abs(dx) * 1.5 && drag.y0 > RUL + VH ? 'vscroll' : 'scroll'; if (st.playing) VE.emit('pause'); }
@@ -375,6 +402,7 @@
     else if (drag.kind === 'scrub') { VE.seek(T(VE.clamp(p.x, HDR + PAD, W))); edgeScroll(); }
     else if (drag.kind === 'scroll') { if (desk) { setScroll(drag.sx0 - dx); req(); } else { setPos(drag.pos0 - dx / ppm()); VE.seek(st.pos); } }
     else if (drag.kind === 'vscroll') { scrollY = VE.clamp(drag.sy0 - dy, 0, Math.max(0, layout().bottom + 8 - H)); req(); }
+    else if (drag.kind === 'kf') kfMove();
     else if (drag.kind === 'trim') { trimMove(); auto(); }
     else if (drag.kind === 'move') { moveMove(); auto(); }
     else if (drag.kind === 'tile') { reo.x = p.x; reo.y = p.y; req(); auto(); }
@@ -389,6 +417,7 @@
     else if (d.kind === 'ohz') { if (Math.hypot(d.x - d.x0, d.y - d.y0) < 8) { var hh = d.dbl && d.dbl.type === 'text' ? d.dbl : itemAt(d.x0, d.y0); if (hh && hh.type === 'text' && VE.find('text', hh.id)) { VE.select('text', hh.id); VE.emit('edittext'); } else tap(d.x0, d.y0, d); } }
     else if (d.kind === 'hdr') tap(d.x0, d.y0, d);
     else if (d.kind === 'scroll') { if (!desk && Math.abs(d.vx) > 200 && performance.now() - d.lt < 80) startFling(-d.vx); }
+    else if (d.kind === 'kf') { VE.dragEnd('Move keyframe'); VE.seek(st.pos, true); }
     else if (d.kind === 'trim') trimEnd(d);
     else if (d.kind === 'move') moveEnd(d);
     else if (d.kind === 'tile') tileEnd();
@@ -452,7 +481,7 @@
     if (reo) return;
     if (st.slip) return;
     if (y < RUL) { VE.emit('pause'); VE.seek(T(x)); return; }
-    if ((h = at(x, y, ['kf']))) { VE.emit('pause'); VE.seek(h.t, true); return; }   // a keyframe diamond: go to it
+    if (!(desk && x < HDR) && (h = at(x, y, ['kf']))) { VE.emit('pause'); VE.seek(h.t, true); return; }   // a keyframe diamond: go to it
     if ((h = at(x, y, ['mute']))) { VE.act(VE.P.mainMuted ? 'Unmute clips' : 'Mute clips', function () { VE.P.mainMuted = !VE.P.mainMuted; }); return; }
     if ((h = at(x, y, ['amute']))) { if (st.playing) return; st.amuted[h.track] = !st.amuted[h.track]; VE.emit('change'); return; }
     if ((h = at(x, y, ['eye']))) { st.hidden[h.type][h.track] = !st.hidden[h.type][h.track]; VE.emit('change'); return; }
@@ -543,6 +572,7 @@
     else { if (target >= trs.length) { target = trs.length; trs.push([]); } if (!VE.fits(trs[target], it)) target = d.track0; }
     if (target !== d.track0) { from.splice(from.indexOf(it), 1); trs[target].push(it); }
     if (d.type !== 'audio' && !VE.fits(trs[target], it)) { VE.dragCancel(); VE.toast('No room here'); return; }
+    if (it.link != null) { var lc = VE.clipUnder(it.start); if (!lc || lc.id !== it.link) { delete it.link; VE.toast('Moved off its clip — unlinked'); } }   // dropped with its start off its clip: unlinked, in the same undo step
     VE.dragEnd(d.type === 'audio' ? 'Move audio' : d.type === 'text' ? 'Move text' : d.type === 'shape' ? 'Move shape' : 'Move overlay');
   }
 

@@ -13,7 +13,7 @@
       (o.reset ? '<button class="ve-rb" data-x="reset" aria-label="Reset" title="Reset">' + ic('restart_alt') + '</button>' : '') + '<button class="ve-done" data-x="done">Done</button></div>' + (o.hint ? '<p class="ve-hint">' + esc(o.hint) + '</p>' : '') + '<div class="ve-pb"></div>';
   }
   function open(o) {   // {title, hint, name, body(el), reset(), onClose(), back(), actions:[{icon,label,fn}], done()}
-    close(true); VE.pause(); pBefore = VE.snap(); cur = o; st.panelOpen = true;
+    close(true); VE.pause(); pBefore = VE.snap(); pLink = VE.linkPos(); cur = o; st.panelOpen = true;
     el.innerHTML = head(o);
     o.body(el.querySelector('.ve-pb')); el.hidden = false; el.scrollTop = 0; requestAnimationFrame(function () { el.classList.add('on'); });
   }
@@ -22,13 +22,14 @@
   }
   function close(quiet) {
     if (!cur) return; var o = cur; cur = null; st.panelOpen = false; if (o.onClose) o.onClose();
+    if (VE.linkFollow(pLink).moved) upd(true);
     if (o.dropAdd) { var u = VE.hist.undo; VE.commit(o.name || o.title, pBefore); while (u.length && u[u.length - 1].name !== 'Add text') u.pop(); var e = u.pop(); if (e) VE.P = JSON.parse(e.s); st.sel = null; } else VE.commit(o.name || o.title, pBefore);
     pBefore = null; VE.prune(); VE.changed();
     el.classList.remove('on'); if (VE.desk) el.hidden = true; else setTimeout(function () { if (!cur) el.hidden = true; }, 250); if (!quiet) VE.bar();
   }
-  var pBefore = null;
+  var pBefore = null, pLink = null;   // pLink: where the main clips started, so linked items follow a change made in a panel (Speed)
   // every finished interaction inside a panel is one undo step (a slider release, a tap on an option)
-  function commit() { if (!cur || pBefore == null) return; if (VE.commit(cur.name || cur.title, pBefore)) pBefore = VE.snap(); }
+  function commit() { if (!cur || pBefore == null) return; if (VE.linkFollow(pLink).moved) upd(true); pLink = VE.linkPos(); if (VE.commit(cur.name || cur.title, pBefore)) pBefore = VE.snap(); }
   VE.flush = commit;
   el.addEventListener('change', commit); el.addEventListener('click', function () { setTimeout(commit, 0); });
   VE.closePanel = function () { close(); };
@@ -476,6 +477,85 @@
   };
   // ── Text editor: Style (Text / Stroke / Shadow / Background) and Fonts ──
   var textTab = 'style', styleTab = 'text', fontCat = 'All';
+  // ── text templates (data/caption_templates.dart: the built-in looks that are a style only; the 12 that need per-letter animation are left out) ──
+  // [id, name, sample, font, size, weight, italic, align, color, stroke color, stroke width, background, its opacity, radius, pad H, pad V, letter spacing, line height]
+  var TPL = [["classic_white_on_black","White on Black","Caption","Inter",40.0,600,0,"center","#FFFFFF",null,0,"#000000",1.0,0.0,12.0,6.0,0,1.2],
+    ["classic_black_on_white","Black on White","Subtitle","Inter",40.0,600,0,"center","#000000",null,0,"#FFFFFF",1.0,0.0,12.0,6.0,0,1.2],
+    ["classic_white_black_outline","White Outline","Hello","Archivo Black",40.0,700,0,"center","#FFFFFF","#000000",5.0,null,1.0,4,0,0,0,1.2],
+    ["classic_black_white_outline","Black Outline","Quote","Archivo Black",40.0,700,0,"center","#000000","#FFFFFF",5.0,null,1.0,4,0,0,0,1.2],
+    ["clean_01","Whisper","whisper","Cormorant Garamond",40.0,300,0,"center","#FFFFFF",null,0,null,1.0,4,0,0,4.0,1.5],
+    ["clean_02","Subtitle Classic","Subtitle","Roboto",40.0,500,0,"center","#FFFFFF",null,0,"#000000",0.72,3.0,12.0,6.0,0,1.2],
+    ["clean_03","Frosted Glass","frosted","Roboto",40.0,600,0,"center","#FFFFFF",null,0,"#90A4AE",0.3,20.0,22.0,10.0,0.5,1],
+    ["clean_04","Thin Caps","MINIMAL","Bebas Neue",40.0,200,0,"center","#E0E0E0",null,0,null,1.0,4,0,0,8.0,1.6],
+    ["clean_05","Ivory Pill","modern","Roboto",40.0,600,0,"center","#212121",null,0,"#FFFDE7",0.92,50.0,24.0,8.0,0,1],
+    ["clean_06","Elegant Serif","elegant","Cormorant Garamond",40.0,400,1,"center","#FFFFFF",null,0,null,1.0,4,0,0,1.0,1.4],
+    ["clean_07","Block","calm","Roboto",40.0,500,0,"center","#FFFFFF",null,0,"#000000",0.65,0.0,14.0,6.0,0,1.2],
+    ["clean_08","Mono Type","softly","Courier",40.0,500,0,"center","#B0BEC5",null,0,"#1A1A2E",0.75,2.0,14.0,8.0,1.5,1.5],
+    ["clean_09","Ghost","Pure","Inter",40.0,300,0,"center","#FFFFFF",null,0,null,1.0,4,0,0,6.0,1],
+    ["clean_10","Top Bar","Hush","Roboto",40.0,600,0,"center","#FFFFFF",null,0,"#000000",0.7,0.0,40.0,10.0,3.0,1],
+    ["bold_01","Impact White","POWER","Russo One",40.0,900,0,"center","#FFFFFF","#000000",3.5,null,1.0,4,0,0,0,1],
+    ["bold_02","Electric Yellow","IMPACT","Roboto",40.0,900,0,"center","#FFEB3B","#000000",3.0,null,1.0,4,0,0,1.0,1],
+    ["bold_03","Fire Red","STRONG","Bebas Neue",40.0,900,0,"center","#FF1744","#4A0000",3.0,"#FF1744",0.15,4.0,12.0,4.0,0,1],
+    ["bold_04","Mega XL","LOUD","Roboto",40.0,900,0,"center","#FFFFFF","#000000",4.0,null,1.0,4,0,0,3.0,1],
+    ["bold_05","Neon Cyan","MAX","Roboto",40.0,800,0,"center","#00E5FF","#006064",2.5,null,1.0,4,0,0,2.0,1],
+    ["bold_06","Hot Pink Box","BOOM","Black Ops One",40.0,900,0,"center","#FFFFFF",null,0,"#E91E63",0.95,0.0,16.0,8.0,2.0,1],
+    ["bold_07","Toxic Green","HUGE","Roboto",40.0,900,0,"center","#76FF03","#1B5E20",3.0,null,1.0,4,0,0,0,1],
+    ["bold_08","Gold Banner","BIG","Roboto",40.0,900,0,"center","#212121",null,0,"#FFD600",0.95,2.0,20.0,6.0,3.0,1],
+    ["bold_09","Purple Glow","GO!","Bungee",40.0,900,0,"center","#E040FB","#4A148C",3.0,"#E040FB",0.1,8.0,16.0,6.0,0,1],
+    ["bold_10","Stacked","YES","Roboto",40.0,900,0,"center","#FFFFFF","#000000",4.0,null,1.0,4,0,0,0,0.9],
+    ["cine_01","Film Title","Story","Cormorant Garamond",40.0,700,0,"center","#FFFFFF",null,0,null,1.0,4,0,0,6.0,1.3],
+    ["cine_02","Lower Third","Drama","Roboto",40.0,600,0,"center","#FFFFFF",null,0,"#1565C0",0.85,0.0,16.0,6.0,0,1],
+    ["cine_03","Documentary","Hero","Cinzel",40.0,400,1,"center","#FFF9C4",null,0,"#000000",0.68,0.0,18.0,8.0,0,1.4],
+    ["cine_04","Vintage Cream","Title","Copperplate",40.0,500,0,"center","#D7CCC8","#3E2723",1.5,null,1.0,4,0,0,4.0,1],
+    ["cine_05","News Ticker","Scene","Roboto",40.0,700,0,"center","#FFFFFF",null,0,"#B71C1C",0.95,0.0,30.0,8.0,0,1],
+    ["cine_06","Silent Film","Frame","Cinzel",40.0,700,1,"center","#FFECB3",null,0,"#1A1A1A",0.9,12.0,28.0,14.0,0,1],
+    ["cine_07","Widescreen","Mood","Roboto",40.0,400,0,"center","#FFFFFF",null,0,null,1.0,4,0,0,10.0,1.8],
+    ["cine_08","Noir","Echo","Roboto",40.0,700,0,"center","#FFFFFF","#212121",2.5,"#000000",0.55,0.0,20.0,10.0,0,1],
+    ["cine_09","Opening Credits","Noir","DM Serif Display",40.0,400,1,"center","#FFFFFF",null,0,null,1.0,4,0,0,3.0,1.6],
+    ["cine_10","Sci-Fi HUD","Epic","Courier",40.0,700,0,"center","#00E5FF",null,0,"#00E5FF",0.08,2.0,14.0,8.0,2.0,1.4],
+    ["social_01","Story Pop","Like","Roboto",40.0,900,0,"center","#FFFFFF","#000000",2.5,null,1.0,4,0,0,0,1.1],
+    ["social_02","Highlight Pill","Share","Roboto",40.0,700,0,"center","#FFFFFF",null,0,"#6200EA",0.9,50.0,22.0,8.0,0,1],
+    ["social_03","Meme Bold","Follow","Fredoka",40.0,900,0,"center","#FFFFFF","#000000",3.5,null,1.0,4,0,0,1.0,1],
+    ["social_04","Pastel Tag","Repost","Roboto",40.0,700,0,"center","#37474F",null,0,"#B2EBF2",0.9,8.0,16.0,6.0,0,1],
+    ["social_05","Gradient Box","Tag","Roboto",40.0,800,0,"center","#FFFFFF",null,0,"#FF6D00",0.9,12.0,18.0,10.0,0,1],
+    ["social_06","Quote","DM me","Quicksand",40.0,400,1,"center","#FFFFFF",null,0,"#000000",0.35,0.0,24.0,16.0,0,1.5],
+    ["social_07","Dark Chip","Vibe","Roboto",40.0,600,0,"center","#FFFFFF",null,0,"#263238",0.85,50.0,18.0,6.0,0.5,1],
+    ["social_08","Rose Label","Trend","Fredoka",40.0,700,0,"center","#FFFFFF",null,0,"#C2185B",0.9,4.0,14.0,5.0,1.5,1],
+    ["social_09","White Card","Story","Roboto",40.0,600,0,"center","#1A1A1A",null,0,"#FFFFFF",0.92,16.0,22.0,14.0,0,1.3],
+    ["social_10","Teal Accent","Live","Roboto",40.0,800,0,"center","#FFFFFF",null,0,"#00897B",0.9,0.0,16.0,6.0,0,1],
+    ["creative_01","Ultra Wide","Spark","Pacifico",40.0,300,0,"center","#FFFFFF",null,0,null,1.0,4,0,0,16.0,1],
+    ["creative_02","Handwritten","Dream","cursive",40.0,700,0,"center","#FFFFFF","#880E4F",2.0,null,1.0,4,0,0,0,1.3],
+    ["creative_03","Typewriter","Magic","Lobster",40.0,500,0,"center","#ECEFF1",null,0,"#263238",0.85,0.0,16.0,10.0,1.5,1.6],
+    ["creative_04","Invert","Shine","Roboto",40.0,900,0,"center","#000000",null,0,"#FFFFFF",1.0,0.0,8.0,2.0,0,1],
+    ["creative_05","Retro Gold","Wild","Bungee Shade",40.0,700,0,"center","#FFD54F","#4E342E",2.5,null,1.0,4,0,0,3.0,1],
+    ["creative_06","Blueprint","Glow","Courier",40.0,700,0,"center","#82B1FF",null,0,"#0D47A1",0.7,0.0,14.0,10.0,2.0,1.5],
+    ["creative_07","Neon Sign","Bloom","Sacramento",40.0,900,0,"center","#FF4081","#FF4081",1.0,null,1.0,4,0,0,2.0,1],
+    ["creative_08","Chalk","Rise","Roboto",40.0,400,1,"center","#FFFFFF","#FFFFFF",1.0,null,1.0,4,0,0,0,1.4],
+    ["creative_09","Comic","Beats","Roboto",40.0,900,0,"center","#FFEB3B","#000000",3.0,"#FFFFFF",0.9,24.0,20.0,12.0,0,1],
+    ["creative_10","Elegant Center","Flow","Didot",40.0,400,0,"center","#FFFFFF",null,0,"#000000",0.3,0.0,30.0,18.0,5.0,1.5]];
+  var TSTYLE = ['font', 'size', 'weight', 'align', 'color', 'grad', 'spacing', 'lineH', 'stroke', 'shadow', 'bgc', 'animIn', 'animOut'], TPLKEY = 've_text_templates', tplApplied = null;
+  function jc(o) { return o == null ? o : JSON.parse(JSON.stringify(o)); }
+  function tplBuiltin(a) {
+    return { id: a[0], name: a[1], sample: a[2], style: { font: a[3], size: VE.clamp(a[4], 12, 150), weight: ((a[5] >= 600 ? 'bold' : '') + (a[6] ? 'italic' : '')) || 'normal', align: a[7], color: a[8] || '#FFFFFF', grad: null, spacing: a[16], lineH: a[17],
+      stroke: { on: !!a[9] && a[10] > 0, color: a[9] || '#000000', width: a[10] || 3 }, shadow: { on: false, color: '#000000', opacity: 0.6, blur: 4, dist: 4, angle: 45 },
+      bgc: { on: !!a[11] && a[12] > 0, color: a[11] || '#000000', opacity: a[11] ? a[12] : 0.6, radius: a[13], padH: a[14], padV: a[15], perLine: false }, animIn: null, animOut: null } };
+  }
+  function tplCustom() { try { var v = JSON.parse(localStorage.getItem(TPLKEY)); return Array.isArray(v) ? v : []; } catch (e) { return []; } }
+  function tplSave(l) { try { localStorage.setItem(TPLKEY, JSON.stringify(l.slice(0, 200))); } catch (e) {} }
+  function tplCompose(it, id, name, inc) {   // _composeTemplate: the style is always kept (the tile needs it); position / size / rotation only when asked
+    var st2 = {}; TSTYLE.forEach(function (k) { st2[k] = jc(it[k]); });
+    var t = { id: id, name: name, custom: true, sample: (it.text || '').split('\n')[0].slice(0, 14) || 'Aa', style: st2, incStyle: !!inc.style, inc: inc };
+    if (inc.pos) { t.x = it.x; t.y = it.y; } if (inc.size) t.scale = it.scale; if (inc.rot) t.rot = it.rot; return t;
+  }
+  function tplCanvas(tp) {   // the tile: the sample text drawn with the look, fitted to the tile
+    var S = 192, c = document.createElement('canvas'); c.width = c.height = S;
+    c.paint = function () {
+      var g = c.getContext('2d'), t = Object.assign(VE.newText(0), jc(tp.style), { text: tp.sample || 'Aa', x: 0.5, y: 0.5, scale: 1, rot: 0, opacity: 1, animIn: null, animOut: null });
+      var m = document.createElement('canvas'); m.width = m.height = 4; var b = VE.drawText(m.getContext('2d'), 700, 700, t, 1); t.scale = Math.min(700 * 0.88 / b.w, 700 * 0.62 / b.h, 4);
+      g.clearRect(0, 0, S, S); VE.drawText(g, S, S, t, 1);
+    };
+    c.paint(); VE.loadFont(tp.style.font).then(c.paint); return c;
+  }
   P.text = function (focus, tab) {
     var s = VE.sel(); if (!s || s.type !== 'text') return; var it = s.it; if (tab) textTab = tab;
     open({ title: 'Text', name: 'Edit text', onClose: function () { if (!it.text.trim()) { var f = VE.find('text', it.id); if (f) VE.P.texts[f.track].splice(f.index, 1); st.sel = null; if (VE.hist.undo.some(function (e) { return e.name === 'Add text'; }) && f && f.it.fresh) this.dropAdd = true; } else delete it.fresh; }, body: function (b) {
@@ -496,7 +576,13 @@
           A(seg([['solid', 'Solid'], ['grad', 'Gradient']], it.grad ? 'grad' : 'solid', function (v) { it.grad = v === 'grad' ? { c1: '#FFEB3B', c2: '#E91E63', angle: 0 } : null; fill(); upd(); })); A(sub); fill();
           A(slider({ label: 'Size', min: 12, max: 150, val: it.size, on: function (v) { it.size = v; upd(); } }));
           A(slider({ label: 'Opacity', min: 0, max: 100, val: Math.round(it.opacity * 100), fmt: function (v) { return v + '%'; }, on: function (v) { it.opacity = v / 100; upd(); } }));
-          A(row(seg([['normal', 'Normal'], ['bold', 'Bold'], ['italic', 'Italic']], it.weight, function (v) { it.weight = v; upd(); }, 'vsm'), seg([['left', '', 'format_align_left'], ['center', '', 'format_align_center'], ['right', '', 'format_align_right']], it.align, function (v) { it.align = v; upd(); }, 'vsm icons')));
+          var wr = h('<div class="ve-seg vsm" data-weight></div>');   // Normal clears both; Bold and Italic are separate toggles (_buildWeightRow)
+          [['normal', 'Normal'], ['bold', 'Bold'], ['italic', 'Italic']].forEach(function (q) {
+            var bt = h('<button>' + q[1] + '</button>'); wr.appendChild(bt);
+            bt.addEventListener('click', function () { var w = it.weight || 'normal', bo = /bold/.test(w), ita = /italic/.test(w); if (q[0] === 'normal') bo = ita = false; else if (q[0] === 'bold') bo = !bo; else ita = !ita; it.weight = ((bo ? 'bold' : '') + (ita ? 'italic' : '')) || 'normal'; wmark(); upd(); });
+          });
+          var wmark = function () { var w = it.weight || 'normal'; wr.children[0].classList.toggle('on', w === 'normal'); wr.children[1].classList.toggle('on', /bold/.test(w)); wr.children[2].classList.toggle('on', /italic/.test(w)); }; wmark();
+          A(row(wr, seg([['left', '', 'format_align_left'], ['center', '', 'format_align_center'], ['right', '', 'format_align_right']], it.align, function (v) { it.align = v; upd(); }, 'vsm icons')));
           A(slider({ label: 'Character spacing', min: -5, max: 20, step: 0.5, val: it.spacing, on: function (v) { it.spacing = v; upd(); } }));
           A(slider({ label: 'Line spacing', min: 0.5, max: 3, step: 0.1, val: it.lineH, fmt: function (v) { return v.toFixed(1); }, on: function (v) { it.lineH = v; upd(); } }));
         } else if (styleTab === 'stroke') {
@@ -512,6 +598,7 @@
           A(sw('Background', B.on, function (v) { B.on = v; upd(); })); A(colors(B.color, function (c) { B.color = c; onb(); style(); }));
           A(slider({ label: 'Opacity', min: 0, max: 100, val: Math.round(B.opacity * 100), fmt: function (v) { return v + '%'; }, on: function (v) { B.opacity = v / 100; onb(); } }));
           A(slider({ label: 'Radius', min: 0, max: 20, val: B.radius, on: function (v) { B.radius = v; onb(); } })); A(slider({ label: 'Padding left/right', min: 0, max: 40, val: B.padH, on: function (v) { B.padH = v; onb(); } })); A(slider({ label: 'Padding top/bottom', min: 0, max: 20, val: B.padV, on: function (v) { B.padV = v; onb(); } }));
+          A(sw('Per-line background', !!B.perLine, function (v) { B.perLine = v; if (v) B.on = true; upd(); style(); }));
         }
       }
       function fonts() {
@@ -529,8 +616,41 @@
         q.addEventListener('input', list); holder.appendChild(q); holder.appendChild(seg(cats.map(function (c) { return [c, c]; }), fontCat, function (v) { fontCat = v; list(); }, 'scroll')); holder.appendChild(grid); list();
       }
       function anims() { holder.innerHTML = ''; animUI(holder, it, it.dur, st.pos - it.start > it.dur / 2 ? 'animOut' : 'animIn'); }
-      function show() { ta.hidden = textTab === 'anim'; textTab === 'style' ? style() : textTab === 'fonts' ? fonts() : anims(); }
-      b.appendChild(seg([['style', 'Style'], ['fonts', 'Fonts'], ['anim', 'Animations']], textTab, function (v) { textTab = v; show(); }));
+      function templates() {   // _buildTemplatesTab: "Save as template", the user's own (newest first), then the built-in looks
+        holder.innerHTML = ''; var grid = h('<div class="ve-tpls"></div>'), add = h('<button class="ve-tpl add" data-tpl="new">' + ic('add') + '<em>Save as template</em></button>');
+        add.addEventListener('click', createDialog); grid.appendChild(add);
+        tplCustom().concat(TPL.map(tplBuiltin)).forEach(function (tp) {
+          var t = h('<button class="ve-tpl' + (tplApplied === tp.id ? ' on' : '') + (tp.custom ? ' own' : '') + '" data-tpl="' + esc(tp.id) + '" title="' + esc(tp.name) + '" aria-label="' + esc(tp.name) + '"></button>'), lp = 0, held = false;
+          t.appendChild(tplCanvas(tp)); if (tp.custom) t.appendChild(h('<em>' + esc(tp.name) + '</em>')); if (tplApplied === tp.id) t.appendChild(h('<i class="ms ck">check</i>'));
+          t.addEventListener('click', function () { if (held) { held = false; return; } applyTpl(tp); });
+          if (tp.custom) {   // long-press (or right-click): Update with current settings / Delete
+            var acts = function (x, y) { VE.menu(tp.name, [{ t: 'Update with current settings', fn: function () { VE.dialog({ title: 'Update with current settings', text: 'Overwrite this template with the current text settings?', buttons: [{ t: 'Cancel' }, { t: 'Save', grad: true, fn: function () { var l = tplCustom(), i = l.map(function (q) { return q.id; }).indexOf(tp.id); if (i < 0) return; l[i] = tplCompose(it, tp.id, tp.name, tp.inc || { style: true, pos: true, size: true, rot: true }); tplSave(l); VE.toast('Template updated'); templates(); } }] }); } },
+              { t: 'Delete', fn: function () { VE.dialog({ title: 'Delete this template?', buttons: [{ t: 'Cancel' }, { t: 'Delete', red: true, fn: function () { tplSave(tplCustom().filter(function (q) { return q.id !== tp.id; })); if (tplApplied === tp.id) tplApplied = null; templates(); } }] }); } }], { x: x, y: y }); };
+            t.addEventListener('pointerdown', function (e) { held = false; if (e.button > 0) return; var x = e.clientX, y = e.clientY; lp = setTimeout(function () { held = true; acts(x, y); }, 500); });
+            ['pointerup', 'pointerleave', 'pointercancel', 'pointermove'].forEach(function (n) { t.addEventListener(n, function (e) { if (n === 'pointermove' && Math.abs(e.movementX) + Math.abs(e.movementY) < 6) return; clearTimeout(lp); }); });
+            t.addEventListener('contextmenu', function (e) { e.preventDefault(); clearTimeout(lp); acts(e.clientX, e.clientY); });
+          }
+          grid.appendChild(t);
+        });
+        holder.appendChild(grid);
+      }
+      function applyTpl(tp) {   // _applyTemplate: the style (when the template carries one), then its position / size / rotation
+        tplApplied = tp.id; if (it.kf) VE.kfLoad('text', it);
+        if (tp.incStyle !== false) TSTYLE.forEach(function (k) { it[k] = jc(tp.style[k]); });
+        if (tp.x != null) { it.x = tp.x; it.y = tp.y; } if (tp.scale != null) it.scale = tp.scale; if (tp.rot != null) it.rot = tp.rot;
+        VE.kfSync('text', it); VE.loadFont(it.font).then(function () { upd(); }); upd(); templates();
+      }
+      function createDialog() {   // _openCreateTemplateDialog
+        var sws = [['style', 'Style'], ['pos', 'Position'], ['size', 'Size'], ['rot', 'Rotation']];
+        VE.dialog({ title: 'Save as template', html: '<input class="ve-tin wide" maxlength="24" placeholder="Template name" aria-label="Template name" data-tname>' + sws.map(function (q) { return '<label class="ve-sw"><span>' + q[1] + '</span><input type="checkbox" checked data-tinc="' + q[0] + '"><i></i></label>'; }).join(''),
+          buttons: [{ t: 'Cancel' }, { t: 'Save', grad: true, fn: function () {
+            var inc = {}; sws.forEach(function (q) { inc[q[0]] = dl.querySelector('[data-tinc="' + q[0] + '"]').checked; }); if (!inc.style && !inc.pos && !inc.size && !inc.rot) return;
+            var l = tplCustom(); l.unshift(tplCompose(it, 'custom_' + Date.now(), nm.value.trim() || 'Save as template', inc)); tplSave(l); templates();
+          } }] });
+        var dl = $('.ve-dialog'), nm = dl.querySelector('[data-tname]'), sv = dl.querySelector('.ve-btn.grad'); sv.disabled = true; nm.addEventListener('input', function () { sv.disabled = !nm.value.trim(); }); setTimeout(function () { nm.focus(); }, 30);
+      }
+      function show() { ta.hidden = textTab === 'anim'; textTab === 'style' ? style() : textTab === 'fonts' ? fonts() : textTab === 'tpl' ? templates() : anims(); }
+      b.appendChild(seg([['style', 'Style'], ['fonts', 'Fonts'], ['anim', 'Animations'], ['tpl', 'Templates']], textTab, function (v) { textTab = v; show(); }, 'tabs4'));
       b.appendChild(ta); b.appendChild(holder); show();
       var ps = [].concat.apply([], VE.P.texts);
       if (ps.length > 1) b.appendChild(row(applyAll(function () { ps.forEach(function (o) { if (o === it) return; ['size', 'color', 'opacity', 'weight', 'align', 'spacing', 'lineH', 'font'].forEach(function (k) { o[k] = it[k]; }); ['grad', 'stroke', 'shadow', 'bgc'].forEach(function (k) { o[k] = JSON.parse(JSON.stringify(it[k])); }); }); })));

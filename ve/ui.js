@@ -93,6 +93,7 @@
         var r = JSON.parse(JSON.stringify(it)); r.id = VE.id(); r.a = it.kind === 'photo' ? 0 : it.a + off * it.speed; if (it.kind === 'photo') { r.b = it.b - off; it.b = off; } else it.b = r.a;
         it.trans = null; it.animOut = null; r.animIn = null; it.fadeOut = 0; r.fadeIn = 0; it.fadeIn = Math.min(it.fadeIn, VE.dur(it) / 2); r.fadeOut = Math.min(r.fadeOut, VE.dur(r) / 2);
         VE.kfTrim(r, off, Math.round(VE.dur(r))); VE.kfTrim(it, 0, Math.round(off)); VE.P.clips.splice(s.index + 1, 0, r); st.sel = { type: 'clip', id: r.id };
+        var sp = {}; sp[it.id] = { right: r.id, at: start + off }; VE.linkOpt = { splits: sp };   // linked items that start in the right half go with it
       }); VE.emit('sel'); return;
     }
     var o2 = pos - it.start, l2 = VE.idur(it); if (o2 < 0 || o2 > l2) return VE.toast('Place the playhead inside the item to split'); if (o2 < 50 || l2 - o2 < 50) return short();
@@ -103,11 +104,30 @@
       VE.kfTrim(r, o2, Math.round(l2 - o2)); VE.kfTrim(it, 0, Math.round(o2)); VE.P[VE.KEY[s.type]][s.track].push(r); st.sel = { type: s.type, id: r.id };
     }); VE.emit('sel');
   };
-  ops.del = function () {
-    var s = sel(); if (!s) return;
+  // ── linked items: Link / Unlink on an item, Link items / Unlink items on a clip (video_editor_screen.dart :2775-2860) ──
+  function eachItem(fn) { ['audio', 'text', 'overlay', 'shape'].forEach(function (t) { VE.P[VE.KEY[t]].forEach(function (tr) { tr.forEach(function (it) { fn(it, t); }); }); }); }
+  function linkedTo(id) { var o = []; eachItem(function (it) { if (it.link === id) o.push(it); }); return o; }
+  function linkableOver(c) { var i = VE.P.clips.indexOf(c), s0 = VE.starts()[i], e0 = s0 + VE.dur(c), o = []; eachItem(function (it) { if (it.link !== c.id && it.start >= s0 && it.start < e0) o.push(it); }); return o; }
+  VE.linkedTo = linkedTo; VE.linkableOver = linkableOver;
+  ops.link = function () {
+    var s = sel(); if (!s || s.type === 'clip') return; var it = s.it;
+    if (it.link != null) { VE.act('Unlink', function () { delete it.link; }); return VE.toast('Unlinked'); }
+    var c = VE.clipUnder(it.start); if (!c) return VE.toast('Move it over a main clip to link it');
+    VE.act('Link', function () { it.link = c.id; }); VE.toast('Linked to the clip — it will move with it');
+  };
+  ops.linkItems = function () {
+    var c = selClip(); if (!c) return; var over = linkableOver(c);
+    if (over.length) { VE.act('Link items', function () { over.forEach(function (it) { it.link = c.id; }); }); return VE.toast('Linked items: ' + over.length); }
+    var l = linkedTo(c.id); if (!l.length) return; VE.act('Unlink items', function () { l.forEach(function (it) { delete it.link; }); }); VE.toast('Unlinked items: ' + l.length);
+  };
+  ops.del = function (withItems) {
+    var s = sel(); if (!s) return; if (withItems !== true && withItems !== false) withItems = null;
     if (s.type === 'clip') {
-      var start = VE.starts()[s.index];
+      var start = VE.starts()[s.index], nl = linkedTo(s.it.id).length;
+      if (nl && withItems == null) return VE.dialog({ title: 'This clip has linked items', text: 'Linked items: ' + nl + '. Keep them on the timeline (unlinked), or delete them with the clip?', column: true,
+        buttons: [{ t: 'Keep, unlink', fn: function () { ops.del(false); } }, { t: 'Delete them too', red: true, fn: function () { ops.del(true); } }, { t: 'Cancel' }] });
       VE.act('Delete', function () {
+        if (withItems === true) { var dl = {}; dl[s.it.id] = 1; VE.linkOpt = { del: dl }; }
         if (s.index === 0 && VE.P.ratio === 'original' && VE.P.clips.length > 1) VE.P.lockedRatio = VE.ratio();   // keep the shape of the video
         VE.P.clips.splice(s.index, 1); if (VE.P.clips.length) VE.P.clips[VE.P.clips.length - 1].trans = null;
         var n = VE.P.clips[s.index] || VE.P.clips[s.index - 1]; st.sel = n ? { type: 'clip', id: n.id } : null;
@@ -137,7 +157,7 @@
           var f = VE.newClip(m); ['fx', 'tf', 'crop'].forEach(function (k) { f[k] = JSON.parse(JSON.stringify(c[k])); }); f.opacity = c.opacity; f.bgBlur = c.bgBlur; f.bgFx = c.bgFx;
           if (off < 50) VE.P.clips.splice(i, 0, f);
           else if (len - off < 50) { f.trans = c.trans; c.trans = null; VE.P.clips.splice(i + 1, 0, f); }
-          else { var r = JSON.parse(JSON.stringify(c)); r.id = VE.id(); r.a = c.a + off * c.speed; c.b = r.a; c.trans = null; c.animOut = null; r.animIn = null; c.fadeOut = 0; r.fadeIn = 0; VE.P.clips.splice(i + 1, 0, f, r); }
+          else { var r = JSON.parse(JSON.stringify(c)); r.id = VE.id(); r.a = c.a + off * c.speed; c.b = r.a; c.trans = null; c.animOut = null; r.animIn = null; c.fadeOut = 0; r.fadeIn = 0; VE.P.clips.splice(i + 1, 0, f, r); var sp = {}; sp[c.id] = { right: r.id, at: start + off }; VE.linkOpt = { splits: sp }; }
           st.sel = { type: 'clip', id: f.id };
         }); VE.emit('sel');
       });
@@ -199,6 +219,7 @@
     if (P.bg.type === 'image' && P.bg.img) out.push('Background image');
     if ([].concat.apply([], P.texts).some(function (t) { return t.animIn || t.animOut; })) out.push('Text animation');
     if ([].concat.apply([], P.audio).some(function (a) { return a.reversed; })) out.push('Reverse audio');
+    if (P.usedSilence) out.push('Remove Silence');
     [].concat.apply([], P.audio).forEach(function (a) { VE.afxPro(a).forEach(function (n) { if (out.indexOf(n) < 0) out.push(n); }); });
     return out;
   };
@@ -212,15 +233,17 @@
     replace: ['find_replace', 'Replace', ops.replace], dup: ['content_copy', 'Duplicate', ops.dup], freeze: ['ac_unit', 'Freeze', ops.freeze], overlay: ['shuffle', 'Overlay', ops.toOverlay], maintrack: ['shuffle', 'Maintrack', ops.toMain],
     afade: ['blur_linear', 'Fade', function () { VE.panels.fade(); }], reverse: ['swap_horiz', 'Reverse', ops.reverse, 1], adel: ['delete', 'Delete', ops.del],
     effects: ['tune', 'Effects', function () { VE.panels.effects(); }, 1], pan: ['hearing', 'Pan', function () { VE.panels.pan(); }, 1], equalizer: ['equalizer', 'Equalizer', function () { VE.panels.equalizer(); }, 1], voicefx: ['record_voice_over', 'Voice Effects', function () { VE.panels.voice(); }, 1], beats: ['graphic_eq', 'Beats', function () { VE.panels.beats(); }],
+    silence: ['graphic_eq', 'Remove Silence', function () { VE.panels.silence(); }, 1],
+    link: ['link', 'Link', ops.link], linkitems: ['link', 'Link items', ops.linkItems], 'export': ['file_download', 'Export', function () { VE.exportClip(); }],
     edit: ['edit', 'Edit', function () { VE.panels.text(); }], shapeedit: ['edit', 'Edit', function () { VE.panels.shapeEdit(); }], layers: ['stacks', 'Layers', function () { VE.panels.layers(); }]
   };
-  var CLIP = ['split', 'speed', 'volume', 'del', 'filters', 'slip', 'adjust', 'extract', 'crop', 'transform', 'animation', 'mask', 'opacity', 'background', 'fade', 'replace', 'dup', 'freeze', 'overlay'];
-  var CLIPGROUPS = [['Cut and timing', ['split', 'speed', 'slip', 'freeze']], ['Look', ['filters', 'adjust', 'mask', 'opacity', 'background']], ['Frame and motion', ['crop', 'transform', 'animation']], ['Sound', ['volume', 'fade', 'extract']], ['Clip', ['dup', 'replace', 'overlay', 'del']]];
+  var CLIP = ['split', 'speed', 'volume', 'del', 'filters', 'slip', 'adjust', 'extract', 'crop', 'transform', 'animation', 'mask', 'opacity', 'background', 'fade', 'replace', 'dup', 'freeze', 'overlay', 'silence', 'export'];
+  var CLIPGROUPS = [['Cut and timing', ['split', 'speed', 'slip', 'freeze']], ['Look', ['filters', 'adjust', 'mask', 'opacity', 'background']], ['Frame and motion', ['crop', 'transform', 'animation']], ['Sound', ['volume', 'fade', 'extract', 'silence']], ['Clip', ['linkitems', 'dup', 'replace', 'overlay', 'export', 'del']]];
   var OVER = ['split', 'volume', 'filters', 'adjust', 'del', 'crop', 'transform', 'animation', 'mask', 'opacity', 'afade', 'replace', 'dup', 'maintrack'];
   var AUDIO = ['adel', 'split', 'volume', 'afade', 'speed', 'effects', 'pan', 'equalizer', 'reverse', 'voicefx', 'beats', 'dup'];   // the app's VideoAudioToolId order
-  var AUDIOGROUPS = [['Edit', ['adel', 'split', 'volume', 'afade', 'speed', 'dup']], ['Effects', ['effects', 'pan', 'equalizer', 'reverse', 'voicefx', 'beats']]];
-  var TEXT = ['edit', 'animation', 'split', 'dup', 'layers', 'del'];
-  var SHAPE = ['layers', 'shapeedit', 'del', 'split', 'dup', 'transform', 'opacity'];
+  var AUDIOGROUPS = [['Edit', ['link', 'adel', 'split', 'volume', 'afade', 'speed', 'dup']], ['Effects', ['effects', 'pan', 'equalizer', 'reverse', 'voicefx', 'beats']]];
+  var TEXT = ['edit', 'animation', 'split', 'dup', 'layers', 'link', 'del'];
+  var SHAPE = ['link', 'layers', 'shapeedit', 'del', 'split', 'dup', 'transform', 'opacity'];
   VE.QUICK = { clip: ['split', 'dup', 'del', 'speed', 'filters'], audio: ['split', 'dup', 'adel', 'volume', 'afade'], text: ['edit', 'dup', 'del', 'animation', 'split'], overlay: ['split', 'dup', 'del', 'crop', 'filters'], shape: ['shapeedit', 'dup', 'del', 'opacity', 'transform'] };
   VE.QUICKALL = { clip: CLIP, audio: AUDIO, text: TEXT, overlay: OVER, shape: SHAPE };
   VE.T = T;
@@ -228,9 +251,11 @@
     var it = s && s.it, o = { icon: T[k][0], label: T[k][1] }; if (!it) return o;
     var photo = it.kind === 'photo', vis = s.type === 'clip' || s.type === 'overlay';
     if (photo && (k === 'speed' || k === 'slip' || k === 'freeze')) o.hidden = true;
-    if (vis && (k === 'volume' || k === 'fade' || k === 'afade' || k === 'extract') && noAudio(it)) { o.disabled = true; o.toast = 'No audio attached to this clip'; if (k === 'volume') o.icon = 'volume_off'; }
+    if (vis && (k === 'volume' || k === 'fade' || k === 'afade' || k === 'extract' || k === 'silence') && noAudio(it)) { o.disabled = true; o.toast = 'No audio attached to this clip'; if (k === 'volume') o.icon = 'volume_off'; }
     if (k === 'extract' && it.detached) { o.label = 'Extracted'; o.active = true; o.disabled = false; o.inert = true; }
     if (k === 'reverse' && it.reversed) o.active = true;
+    if (k === 'link') { if (it.link != null) { o.icon = 'link_off'; o.label = 'Unlink'; o.active = true; } else if (!VE.clipUnder(it.start)) { o.disabled = true; o.toast = 'Move it over a main clip to link it'; } }
+    if (k === 'linkitems') { if (s.type !== 'clip') o.hidden = true; else if (linkableOver(it).length) { /* Link items */ } else if (linkedTo(it.id).length) { o.icon = 'link_off'; o.label = 'Unlink items'; o.active = true; } else o.hidden = true; }   // only when there is something to do
     return o;
   }
   function run(k) { var s = sel(), o = toolState(k, s); if (o.inert) return; if (o.disabled) return VE.toast(o.toast); T[k][2](); }
@@ -239,17 +264,24 @@
   // ── bottom toolbar ──
   var barEl = $('.ve-bar');
   function tbtn(o) { return '<button class="ve-tool' + (o.accent || o.active ? ' accent' : '') + (o.disabled ? ' off' : '') + '" data-k="' + o.k + '"><span>' + ic(o.icon) + (o.star ? STAR : '') + '</span><em>' + o.label + '</em></button>'; }
-  function toolBtns(keys, s) { return keys.map(function (k) { var o = toolState(k, s); if (o.hidden) return ''; o.k = 't:' + k; o.star = T[k][3]; return tbtn(o); }).join(''); }
+  function toolBtns(keys, s, cz) { return keys.map(function (k) { var o = toolState(k, s); if (o.hidden) return ''; o.k = 't:' + k; o.star = T[k][3]; return cz ? tbtn(o).replace('class="ve-tool', 'class="ve-tool cz') : tbtn(o); }).join(''); }
+  // ── Customize: the clip, overlay and audio rows keep the user's own order (saved on this device) ──
+  var ORDER0 = { clip: CLIP, overlay: OVER, audio: AUDIO };
+  function order(type) { var d = ORDER0[type], v = null; try { v = JSON.parse(localStorage.getItem('ve_tools_' + type)); } catch (e) {} if (!Array.isArray(v)) return d; v = v.filter(function (k, i) { return d.indexOf(k) >= 0 && v.indexOf(k) === i; }); return v.concat(d.filter(function (k) { return v.indexOf(k) < 0; })); }
+  function saveOrder(type, l) { try { localStorage.setItem('ve_tools_' + type, JSON.stringify(l)); } catch (e) {} }
+  VE.toolOrder = order;
+  function custBtn() { return st.customize ? tbtn({ k: 'customize', icon: 'check', label: 'Done', accent: 1 }) : tbtn({ k: 'customize', icon: 'dashboard_customize', label: 'Customize' }); }
   var BACK = '<button class="ve-back" data-k="back" aria-label="Back">' + ic('arrow_back') + '</button>', SEP = '<i class="ve-sep"></i>', ALL = tbtn({ k: 'all', icon: 'grid_view', label: 'All tools', accent: 1 });
   function bar() {
     var s = sel(), P = VE.P, m = st.mode, html = '', selected = !!s || m !== 'default' || st.reorder;
+    if (st.customize && !(s && s.type === st.customize && !st.transform && m !== 'background' && !st.slip && !st.reorder)) st.customize = null;   // the mode ends with the row it belongs to
     if (st.slip) html = '<div class="ve-okbar"><button class="ve-btn" data-k="slipcancel">Cancel</button><span>Slide the clip to choose which part plays</span><button class="ve-btn grad" data-k="slipdone">Done</button></div>';
     else if (st.reorder) html = '<div class="ve-okbar"><span>Hold and drag a clip to move it</span><button class="ve-btn grad" data-k="reorderdone">Done</button></div>';
     else if (st.transform && s) html = BACK + '<div class="ve-tools">' + tbtn({ k: 'tf:h', icon: 'flip', label: 'Horizontal' }) + tbtn({ k: 'tf:v', icon: 'flip', label: 'Vertical' }).replace('class="ms"', 'class="ms r90"') + tbtn({ k: 'tf:rot', icon: 'rotate_90_degrees_cw', label: 'Rotate' }) + tbtn({ k: 'tf:reset', icon: 'restart_alt', label: 'Reset' }) + (s.type === 'clip' ? tbtn({ k: 'tf:fill', icon: 'fit_screen', label: s.it.tf.fill ? 'Fit' : 'Fill' }) : '') + tbtn({ k: 'tf:copy', icon: 'content_copy', label: 'Copy' }) + (VE.tfCopy ? tbtn({ k: 'tf:paste', icon: 'content_paste', label: 'Paste' }) : '') + '</div>';
     else if (m === 'background') { var c = selClip(), cur = c && c.bgBlur ? 'blur' : P.bg.type === 'none' ? 'none' : P.bg.type === 'image' ? 'image' : 'color'; html = BACK + '<div class="ve-tools">' + tbtn({ k: 'bg:none', icon: 'block', label: 'None', active: cur === 'none' }) + tbtn({ k: 'bg:color', icon: 'palette', label: 'Color', active: cur === 'color' }) + tbtn({ k: 'bg:image', icon: 'image', label: 'Image', active: cur === 'image' }) + (c ? tbtn({ k: 'bg:blur', icon: 'blur_on', label: 'Blur', active: cur === 'blur', star: 1 }) : '') + '</div>'; }
-    else if (s && s.type === 'clip') html = BACK + '<div class="ve-tools">' + ALL + toolBtns(CLIP, s) + '</div>';
-    else if (s && s.type === 'overlay') html = BACK + '<div class="ve-tools">' + ALL + tbtn({ k: 'addoverlay', icon: 'add', label: 'Add Overlay' }) + SEP + toolBtns(['layers'], s) + toolBtns(OVER, s) + '</div>';
-    else if (s && s.type === 'audio') html = BACK + '<div class="ve-tools">' + ALL + toolBtns(AUDIO, s) + '</div>';
+    else if (s && s.type === 'clip') html = BACK + '<div class="ve-tools">' + ALL + toolBtns(['linkitems'], s) + toolBtns(order('clip'), s, 1) + custBtn() + '</div>';
+    else if (s && s.type === 'overlay') html = BACK + '<div class="ve-tools">' + ALL + tbtn({ k: 'addoverlay', icon: 'add', label: 'Add Overlay' }) + SEP + toolBtns(['link', 'layers'], s) + toolBtns(order('overlay'), s, 1) + custBtn() + '</div>';
+    else if (s && s.type === 'audio') html = BACK + '<div class="ve-tools">' + ALL + toolBtns(['link'], s) + toolBtns(order('audio'), s, 1) + custBtn() + '</div>';
     else if (s && s.type === 'text') html = BACK + '<div class="ve-tools">' + ALL + tbtn({ k: 'addtext', icon: 'add', label: 'Add Text' }) + SEP + toolBtns(TEXT, s) + '</div>';
     else if (m === 'audio') html = BACK + '<div class="ve-tools">' + ALL + tbtn({ k: 'a:extract', icon: 'audiotrack', label: 'Extract' }) + tbtn({ k: 'a:local', icon: 'phone_android', label: 'Local' }) + tbtn({ k: 'a:record', icon: 'mic', label: 'Record' }) + '</div>';
     else if (s && s.type === 'shape') html = BACK + '<div class="ve-tools">' + ALL + tbtn({ k: 'addshape', icon: 'add', label: 'Add Shape' }) + SEP + toolBtns(SHAPE, s) + '</div>';
@@ -257,7 +289,8 @@
     else if (m === 'shape') html = BACK + '<div class="ve-tools center">' + tbtn({ k: 'addshape', icon: 'add', label: 'Add Shape' }) + '</div>';
     else if (m === 'overlay') html = BACK + '<div class="ve-tools center">' + tbtn({ k: 'addoverlay', icon: 'add', label: 'Add Overlay' }) + '</div>';
     else html = '<div class="ve-tools">' + ALL + mainTools().map(tbtn).join('') + '</div>';
-    barEl.innerHTML = html; barEl.classList.toggle('sel', selected);
+    if (cdrag) return;   // a tool is being dragged: the row is rebuilt when it is dropped
+    barEl.innerHTML = html; barEl.classList.toggle('sel', selected); barEl.classList.toggle('cust', !!st.customize);
     var tools = barEl.querySelector('.ve-tools'); if (tools) tools.classList.toggle('fit', !VE.desk && tools.scrollWidth <= tools.clientWidth + 1);
     ctl(); insp();
   }
@@ -279,12 +312,15 @@
     return l;
   }
   function back() {
+    if (st.customize) { st.customize = null; return bar(); }
     if (st.transform) { st.transform = false; return bar(); }
     if (st.mode === 'background' && st.sel) { st.mode = 'default'; return bar(); }
     if (st.mode === 'default') VE.select(null); else { VE.setMode('default'); VE.tl.scrollYTo(0); }
   }
   VE.back = back;
   function action(k) {
+    if (k === 'customize') { var cs = sel(); if (VE.st.panelOpen) VE.closePanel(); st.customize = st.customize ? null : (cs && ORDER0[cs.type] ? cs.type : null); return bar(); }
+    if (st.customize && /^t:/.test(k) && barEl.querySelector('.cz[data-k="' + k + '"]')) return;   // while customizing, the tools are moved, not run
     if (VE.st.panelOpen && k !== 'back') VE.closePanel();
     var p = k.split(':'), a = p[0], b = p[1];
     if (a === 'back') return back();
@@ -307,7 +343,43 @@
     }
   }
   VE.action = action;
-  barEl.addEventListener('click', function (e) { var b = e.target.closest('[data-k]'); if (b) action(b.getAttribute('data-k')); });
+  barEl.addEventListener('click', function (e) { if (cskip) { cskip = false; return; } var b = e.target.closest('[data-k]'); if (b) action(b.getAttribute('data-k')); });
+  // drag a tool to a new place: hold 200 ms (from the normal row this is "quick customize": the row shakes, the tool is dragged right away, the drop ends it)
+  var cdrag = null, cskip = false, cT = 0, cScroll = 0;
+  function cBegin() {
+    var d = cdrag; if (!d || d.on) return; var s = sel(); if (!s || !ORDER0[s.type]) { cdrag = null; return; }
+    d.on = true; d.type = s.type; d.quick = !st.customize; st.customize = s.type; barEl.classList.add('cust'); d.el.classList.add('drag'); try { d.el.setPointerCapture(d.id); } catch (e) {} cMove(d.x, d.y);
+    cScroll = setInterval(function () { var t = barEl.querySelector('.ve-tools'); if (!t || !cdrag || VE.desk) return; var r = t.getBoundingClientRect(), v = cdrag.x < r.left + 36 ? -9 : cdrag.x > r.right - 36 ? 9 : 0; if (v) { t.scrollLeft += v; cMove(cdrag.x, cdrag.y); } }, 30);
+  }
+  function cMove(x, y) {
+    var d = cdrag, el = d.el; el.style.transform = ''; var hit = null;
+    Array.prototype.forEach.call(barEl.querySelectorAll('.ve-tool.cz'), function (o) { if (o === el) return; var r = o.getBoundingClientRect(); if (x >= r.left && x <= r.right && y >= r.top && y <= r.bottom) hit = o; });
+    if (hit) { var after = !!(el.compareDocumentPosition(hit) & Node.DOCUMENT_POSITION_FOLLOWING); hit.parentNode.insertBefore(el, after ? hit.nextSibling : hit); d.moved = true; }
+    var r2 = el.getBoundingClientRect(); el.style.transform = 'translate(' + (x - r2.left - r2.width / 2) + 'px,' + (y - r2.top - r2.height / 2) + 'px) scale(1.08)';
+  }
+  function cEnd(cancel) {
+    clearTimeout(cT); clearInterval(cScroll); var d = cdrag; cdrag = null; if (!d) return; if (!d.on) return;
+    d.el.style.transform = ''; d.el.classList.remove('drag'); cskip = true; setTimeout(function () { cskip = false; }, 60);
+    if (d.moved && !cancel) {   // the tools on screen take their new order; hidden ones (Speed on a photo) keep their places
+      var vis = Array.prototype.map.call(barEl.querySelectorAll('.ve-tool.cz'), function (o) { return o.getAttribute('data-k').slice(2); }), old = order(d.type), n = 0;
+      saveOrder(d.type, old.map(function (k) { return vis.indexOf(k) >= 0 ? vis[n++] : k; }));
+    }
+    if (d.quick) st.customize = null; bar();
+  }
+  barEl.addEventListener('pointerdown', function (e) {
+    if (e.button > 0) return; if (cdrag) cEnd(true); var el = e.target.closest('.ve-tool.cz'); if (!el) return;
+    cdrag = { el: el, id: e.pointerId, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY }; cT = setTimeout(cBegin, 200);
+  });
+  window.addEventListener('pointermove', function (e) {
+    var d = cdrag; if (!d || e.pointerId !== d.id) return; d.x = e.clientX; d.y = e.clientY;
+    if (!d.on) { if (Math.hypot(d.x - d.x0, d.y - d.y0) > 8) { if (st.customize && e.pointerType === 'mouse') { clearTimeout(cT); cBegin(); } else { clearTimeout(cT); cdrag = null; } } return; }   // moved before the hold: the row scrolls (in customize mode a mouse drags at once)
+    cMove(d.x, d.y);
+  });
+  // the end of the press is heard on the window: the held tool is moved about in the row, and a moved node can miss its own pointerup
+  ['pointerup', 'pointercancel'].forEach(function (n) { window.addEventListener(n, function (e) { if (cdrag && e.pointerId === cdrag.id) cEnd(false); }, true); });
+  ['touchend', 'touchcancel'].forEach(function (n) { window.addEventListener(n, function (e) { if (cdrag && !e.touches.length) setTimeout(function () { if (cdrag) cEnd(false); }, 0); }, true); });
+  barEl.addEventListener('touchmove', function (e) { if (cdrag && cdrag.on) e.preventDefault(); }, { passive: false });   // the held tool moves, the row does not scroll
+  barEl.addEventListener('contextmenu', function (e) { if (e.target.closest('.ve-tool.cz')) e.preventDefault(); });
   barEl.addEventListener('wheel', function (e) { if (VE.desk) return; var t = barEl.querySelector('.ve-tools'); if (t && Math.abs(e.deltaY) > Math.abs(e.deltaX)) { t.scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });
 
   // ── All tools sheet (nl_video_all_tools_sheet.dart): 4 per row, 52 px circles ──
@@ -318,7 +390,7 @@
     function g(name, keys) { var t = keys.map(function (k) { var o = toolState(k, s); if (o.hidden) return ''; o.k = 't:' + k; o.star = T[k][3]; return tile(o); }).join(''); if (t) groups.push([name, t]); }
     if (s && s.type === 'clip') CLIPGROUPS.forEach(function (x) { g(x[0], x[1]); });
     else if (s && s.type === 'audio') AUDIOGROUPS.forEach(function (x) { g(x[0], x[1]); });
-    else if (s && s.type === 'overlay') { g('Edit', ['split', 'dup', 'replace', 'maintrack', 'del']); g('Look', ['filters', 'adjust', 'mask', 'opacity']); g('Frame and motion', ['crop', 'transform', 'animation']); g('Sound', ['volume', 'afade']); }
+    else if (s && s.type === 'overlay') { g('Edit', ['link', 'split', 'dup', 'replace', 'maintrack', 'del']); g('Look', ['filters', 'adjust', 'mask', 'opacity']); g('Frame and motion', ['crop', 'transform', 'animation']); g('Sound', ['volume', 'afade']); }
     else if (s && s.type === 'text') g('Text', TEXT);
     else if (s && s.type === 'shape') g('Shape', SHAPE);
     else if (m === 'audio') groups.push(['Your files', tile({ k: 'a:local', icon: 'phone_android', label: 'Local' }) + tile({ k: 'a:extract', icon: 'audiotrack', label: 'Extract' }) + tile({ k: 'a:record', icon: 'mic', label: 'Record' })]);

@@ -61,8 +61,11 @@
     function mediaIn(it, len) {   // len = source ms needed
       var m = VE.media[it.mid];
       if (it.kind === 'photo') return input(['-loop', '1', '-framerate', String(F), '-t', f3(len / 1000 + 0.5), '-i', names[m.id]]);
-      return input(['-ss', f3(it.a / 1000), '-t', f3((it.b - it.a) / 1000 + 0.1), '-i', names[m.id]]);
+      return input(['-ss', f3(it.a / 1000), '-t', f3((it.b - it.a) / 1000 + 0.1), '-an', '-i', names[m.id]]);
     }
+    // the sound of a clip is read through an input of its own: with picture and sound taken from one input, FFmpeg can stop for good
+    // when the pictures wait in a concat while the mixer waits for the sound (seen with several cuts of one file)
+    function soundIn(it) { return '[' + input(['-ss', f3(it.a / 1000), '-t', f3((it.b - it.a) / 1000 + 0.1), '-vn', '-i', names[VE.media[it.mid].id]]) + ':a]'; }
     function still(name, dur) { return input(['-loop', '1', '-framerate', String(F), '-t', f3(dur + 0.5), '-i', name]); }
     function J(c) { return c.length ? c.join(',') : 'null'; }
     // picture of one clip/overlay at its placed size: stream = src + chain
@@ -128,7 +131,7 @@
         else { fl.push('[' + acc + '][' + seg + ']concat=n=2:v=1:a=0[' + x + ']'); accDur += dur; }
         acc = x;
       }
-      if (m.kind === 'video' && hasAudio[m.id] && !c.detached && !P.mainMuted && c.vol > 0) sound('[' + i + ':a]', c, dur, stt[k] / 1000, c.pitch);
+      if (m.kind === 'video' && hasAudio[m.id] && !c.detached && !P.mainMuted && c.vol > 0) sound(soundIn(c), c, dur, stt[k] / 1000, c.pitch);
     });
     if (T - accDur > 0.02 && bgPng) { var tb = still(bgPng, T - accDur + 0.1); fl.push('[' + tb + ':v]' + J(['format=yuv420p', 'setsar=1', 'trim=duration=' + f3(T - accDur + 0.1), 'setpts=PTS-STARTPTS', 'settb=AVTB']) + '[vtail]'); fl.push('[' + acc + '][vtail]concat=n=2:v=1:a=0[vpad]'); acc = 'vpad'; }   // a gradient or picture background goes on after the last clip
     else if (T - accDur > 0.02) { fl.push('[' + acc + ']tpad=stop_mode=add:stop_duration=' + f3(T - accDur + 0.1) + ':color=' + (P.bg.type === 'color' ? hex(P.bg.color) : 'black') + '[vpad]'); acc = 'vpad'; }   // content after the last clip plays over the background
@@ -142,7 +145,7 @@
         ch.push('trim=duration=' + f3(dur), 'setpts=PTS-STARTPTS+' + f3(s) + '/TB');
         fl.push(V.src + J(ch) + '[' + lab + ']');
         fl.push('[' + acc + '][' + lab + "]overlay=" + Math.round(B.cx - w / 2) + ':' + Math.round(B.cy - hh / 2) + ":eof_action=pass:enable='between(t," + f3(s) + ',' + f3(s + dur) + ")'[" + lab + 'm]'); acc = lab + 'm';
-        if (m.kind === 'video' && hasAudio[m.id] && !o.detached && o.vol > 0) sound('[' + i + ':a]', o, dur, s, true);
+        if (m.kind === 'video' && hasAudio[m.id] && !o.detached && o.vol > 0) sound(soundIn(o), o, dur, s, true);
       });
     }
     // shapes: one transparent picture per shape (between overlays and text)
@@ -230,17 +233,19 @@
   }
   function statusFor(p) { return p < 5 ? 'Mixing audio...' : p < 30 ? 'Rendering video...' : p < 70 ? 'Encoding frames...' : p < 95 ? 'Finalizing...' : 'Almost done...'; }
 
-  function run() {
+  function run(clipJob) {   // clipJob {P, pos}: "Export" on one clip — the clip's own small project stands in for the project while it is exported
+    var orig = null; function putBack() { if (!orig) return; VE.P = orig.P; st.pos = orig.pos; orig = null; VE.clipExporting = false; VE.pv.req(); }
+    if (clipJob) { orig = { P: VE.P, pos: st.pos }; VE.clipExporting = true; VE.P = clipJob.P; st.pos = clipJob.pos; }
     var size = VE.exportSize(), W = size.w, H = size.h, F = VE.P.exp.fps, T = VE.total() / 1000, job = { cancelled: false }; running = job;
     var thumb = document.createElement('canvas'), tr = W / H; thumb.width = Math.round(tr >= 1 ? 480 : 480 * tr); thumb.height = Math.round(tr >= 1 ? 480 / tr : 480); VE.render(thumb.getContext('2d'), thumb.width, thumb.height, st.pos, {});
-    show('exporting', '<div class="ve-shead"><b>Exporting</b><span class="grow"></span><button class="ve-btn" data-c="cancel">Cancel</button></div><div class="ve-xbody"><div class="ve-xframe" style="aspect-ratio:' + W + '/' + H + '"><svg viewBox="0 0 100 100" preserveAspectRatio="none"><rect class="tr" x="1.5" y="1.5" width="97" height="97" rx="4" pathLength="100"/><rect class="pg" x="1.5" y="1.5" width="97" height="97" rx="4" pathLength="100"/></svg></div><b class="pc">0%</b><p class="stt">Mixing audio...</p><p>Please keep this screen open.</p></div>');
+    show('exporting', '<div class="ve-shead"><b>' + (clipJob ? 'Exporting clip' : 'Exporting') + '</b><span class="grow"></span><button class="ve-btn" data-c="cancel">Cancel</button></div><div class="ve-xbody"><div class="ve-xframe" style="aspect-ratio:' + W + '/' + H + '"><svg viewBox="0 0 100 100" preserveAspectRatio="none"><rect class="tr" x="1.5" y="1.5" width="97" height="97" rx="4" pathLength="100"/><rect class="pg" x="1.5" y="1.5" width="97" height="97" rx="4" pathLength="100"/></svg></div><b class="pc">0%</b><p class="stt">Mixing audio...</p><p>Please keep this screen open.</p></div>');
     scr.querySelector('.ve-xframe').appendChild(thumb);
-    var pc = scr.querySelector('.pc'), stt = scr.querySelector('.stt'), pg = scr.querySelector('.pg'), ff = null, logs = [], names = {}, hasAudio = {}, is709 = {}, written = [], lastP = 0;
+    var pc = scr.querySelector('.pc'), stt = scr.querySelector('.stt'), pg = scr.querySelector('.pg'), ff = null, logs = [], names = {}, hasAudio = {}, is709 = {}, written = [], lastP = 0; VE.exportLog = logs;
     function prog(p, msg) { if (running !== job) return; p = Math.max(lastP, Math.min(99, Math.round(p))); lastP = p; pc.textContent = p + '%'; stt.textContent = msg || statusFor(p); pg.style.strokeDasharray = p + ' 100'; job.p = p; }
     var onLog = function (e) { var m = e.message || ''; logs.push(m); if (logs.length > 400) logs.splice(0, 200); var x = /time=(\d+):(\d+):(\d+\.\d+)/.exec(m); if (x && job.render) prog(job.base + (+x[1] * 3600 + +x[2] * 60 + +x[3]) / T * (100 - job.base)); };
     scr.onclick = function (e) {
       if (!e.target.closest('[data-c="cancel"]')) return;
-      VE.dialog({ title: 'Cancel Export?', text: 'The video made so far will be lost.', buttons: [{ t: 'Keep exporting' }, { t: 'Cancel export', red: 1, fn: function () { job.cancelled = true; if (running === job) running = null; if (ff) { try { ff.terminate(); } catch (er) {} dead = true; } hide(); } }] });
+      VE.dialog({ title: 'Cancel Export?', text: 'The video made so far will be lost.', buttons: [{ t: 'Keep exporting' }, { t: 'Cancel export', red: 1, fn: function () { job.cancelled = true; if (running === job) running = null; if (ff) { try { ff.terminate(); } catch (er) {} dead = true; } putBack(); hide(); } }] });
     };
     window.VBV.hooks.msg = function (t) { if (running === job) stt.textContent = t; }; window.VBV.hooks.prog = function () {};
     var medias = {}, P = VE.P;
@@ -260,17 +265,54 @@
       return paintWindows(ff, wins, W, H, F, job, written, function (q) { prog(5 + q * 30, 'Rendering video...'); }).then(function () { return b.files.reduce(function (p, f) { return p.then(function () { return typeof f[1] === 'string' ? new TextEncoder().encode(f[1]) : pngBytes(f[1]); }).then(function (d) { written.push(f[0]); return ff.writeFile(f[0], d); }); }, Promise.resolve()).then(function () { prog(base); job.render = true; logs.length = 0; return ff.exec(b.args); }); });
     }).then(function (code) { if (job.cancelled) throw new Error('cancelled'); if (code !== 0) throw new Error('ffmpeg ' + code + '\n' + logs.slice(-12).join('\n')); return ff.readFile('out.mp4'); })
       .then(function (data) {
-        var blob = new Blob([data.buffer], { type: 'video/mp4' }); if (blob.size < 1000) throw new Error('empty'); running = null; doneScreen(blob);
+        var blob = new Blob([data.buffer], { type: 'video/mp4' }); if (blob.size < 1000) throw new Error('empty'); running = null; putBack(); doneScreen(blob, !!clipJob);
       }).catch(function (e) {
-        if (job.cancelled) return; running = null; VE.lastError = String(e && e.message || e); if (ff && /Aborted|memory|RuntimeError/i.test(VE.lastError)) { try { ff.terminate(); } catch (er) {} dead = true; }
+        putBack(); if (job.cancelled) return; running = null; VE.lastError = String(e && e.message || e); if (ff && /Aborted|memory|RuntimeError/i.test(VE.lastError)) { try { ff.terminate(); } catch (er) {} dead = true; }
         show('failed', '<div class="ve-xbody"><div class="ve-dbox"><b class="t">Export Failed</b><p>' + (window.VBV.loaded() ? 'Export failed. Please try again.' : 'The video engine could not be loaded. Check your connection and try again.') + '</p><div class="ve-dbtns"><button class="ve-btn" data-c="back">Back to editor</button><button class="ve-btn grad" data-c="retry">Retry</button></div></div></div>');
-        scr.onclick = function (ev) { var b = ev.target.closest('[data-c]'); if (!b) return; hide(); if (b.getAttribute('data-c') === 'retry') run(); };
+        scr.onclick = function (ev) { var b = ev.target.closest('[data-c]'); if (!b) return; hide(); if (b.getAttribute('data-c') === 'retry') run(clipJob); };
       }).then(function () { if (ff && !dead) { ff.off('log', onLog); written.concat(['out.mp4']).forEach(function (n) { ff.deleteFile(n).catch(function () {}); }); } });
   }
   VE.exportRun = run;
-  function doneScreen(blob) {
-    var url = URL.createObjectURL(blob), name = 'voxbox-video.mp4'; VE.lastExport = { blob: blob, url: url };
-    show('done', '<div class="ve-shead"><button class="ve-x" data-c="back" aria-label="Back">' + ic('arrow_back') + '</button><b>Export Complete</b></div><div class="ve-xbody"><video controls playsinline src="' + url + '"></video><p class="stt">Saved to your downloads · ' + (blob.size / 1048576).toFixed(1) + ' MB</p>' +
+  // ── Export on one clip (clip_export_builder.dart, clip_export_options_sheet.dart): the clip alone, with what lies over it if wanted ──
+  function clipProject(c, opt) {
+    var i = VE.P.clips.indexOf(c), s0 = VE.starts()[i], e0 = s0 + VE.dur(c), Q = JSON.parse(VE.snap()), cc = Q.clips[i];
+    if (Q.ratio === 'original' && !Q.lockedRatio) Q.lockedRatio = VE.ratio();   // the picture keeps the project's shape
+    cc.trans = null; if (!opt.adjust) VE.fxCopyAdj({}, cc.fx); if (!opt.filter) { cc.fx.filter = 0; cc.fx.intensity = 1; } Q.clips = [cc];
+    function fit(tr, keep) {   // the part of each item that lies over the clip (at least 50 ms), moved to the clip's own time
+      if (!keep) return []; var out = [];
+      tr.forEach(function (it) {
+        var a = Math.max(it.start, s0), b = Math.min(it.start + VE.idur(it), e0), d = b - a, cut = a - it.start; if (d < 50) return;
+        if (it.a == null) it.dur = d; else if (it.kind === 'photo') it.b = it.a + d; else { var sp = it.speed || 1; it.a += cut * sp; it.b = it.a + d * sp; }
+        if (it.fadeIn != null) { it.fadeIn = Math.min(it.fadeIn, d / 2); it.fadeOut = Math.min(it.fadeOut, d / 2); }
+        VE.kfTrim(it, cut, Math.round(d)); it.start = a - s0; delete it.link; out.push(it);
+      });
+      return out;
+    }
+    Q.audio = Q.audio.map(function (tr) { return fit(tr, opt.audio); }); Q.texts = Q.texts.map(function (tr) { return fit(tr, opt.text); });
+    Q.overlays = Q.overlays.map(function (tr) { return fit(tr, opt.overlays); }); Q.shapes = Q.shapes.map(function (tr) { return fit(tr, opt.shapes); });
+    return { P: Q, pos: VE.clamp(st.pos - s0, 0, Math.max(0, e0 - s0 - 1)) };
+  }
+  VE.clipProject = clipProject;
+  VE.exportClip = function () {
+    var s = VE.sel(); if (!s || s.type !== 'clip') return; VE.pause(); var c = s.it, P = VE.P, i = P.clips.indexOf(c), s0 = VE.starts()[i], e0 = s0 + VE.dur(c), K = VE.pk;
+    function any(lane) { return lane.some(function (tr) { return tr.some(function (it) { return Math.min(it.start + VE.idur(it), e0) - Math.max(it.start, s0) >= 50; }); }); }
+    var rows = [['audio', 'Audio', 'music_note', any(P.audio)], ['text', 'Text', 'title', any(P.texts)], ['overlays', 'Overlays', 'layers', any(P.overlays)], ['shapes', 'Shapes', 'shapes', any(P.shapes)], ['adjust', 'Adjustments', 'tune', VE.fxAdjusted(c.fx)], ['filter', 'Filter', 'auto_awesome', c.fx.filter > 0]];
+    var opt = {}; rows.forEach(function (r) { opt[r[0]] = true; });
+    function go() {
+      var job = clipProject(c, opt), keep = VE.P; VE.P = job.P; var used = VE.proUsed(); VE.P = keep;   // the same rule as the full export, counting only what this clip uses
+      if (used.length && !(window.vbPro && window.vbPro())) return VE.dialog({ title: 'This video uses Pro features', column: true, html: '<ul class="ve-pro">' + used.map(function (u) { return '<li><img src="/icons/star.svg" alt="">' + esc(u) + '</li>'; }).join('') + '</ul><p>Pro is in the VoxBox app. Get the app to export with these, or go back and remove them.</p>', buttons: [{ t: 'Get the app', grad: 1, href: '/#download' }, { t: 'Back to editor' }] });
+      run(job);
+    }
+    if (!rows.some(function (r) { return r[3]; })) return go();   // nothing over the clip: straight to the export
+    K.open({ title: 'Export Clip', name: 'Export Clip', hint: 'Choose what to include', body: function (b) {
+      b.innerHTML = '';
+      rows.forEach(function (r) { if (!r[3]) return; var w = K.sw(r[1], opt[r[0]], function (v) { opt[r[0]] = v; }); w.setAttribute('data-inc', r[0]); b.appendChild(w); });
+      var f = VE.h('<div class="ve-afoot"></div>'), bt = VE.h('<button class="ve-btn grad" data-clip-export>Export</button>'); bt.addEventListener('click', function () { K.close(); go(); }); f.appendChild(bt); b.appendChild(f);
+    } });
+  };
+  function doneScreen(blob, clip) {
+    var url = URL.createObjectURL(blob), name = clip ? 'voxbox-clip.mp4' : 'voxbox-video.mp4'; VE.lastExport = { blob: blob, url: url };
+    show('done', '<div class="ve-shead"><button class="ve-x" data-c="back" aria-label="Back">' + ic('arrow_back') + '</button><b>' + (clip ? 'Clip exported' : 'Export Complete') + '</b></div><div class="ve-xbody"><video controls playsinline src="' + url + '"></video><p class="stt">Saved to your downloads · ' + (blob.size / 1048576).toFixed(1) + ' MB</p>' +
       '<div class="ve-dbtns col"><a class="ve-btn grad" download="' + name + '" href="' + url + '">' + ic('download') + 'Save</a><button class="ve-btn" data-c="back">Keep editing</button></div></div>');
     scr.onclick = function (e) { if (e.target.closest('[data-c="back"]')) { var v = scr.querySelector('video'); if (v) v.pause(); hide(); } };
     if (!window.__veNoDownload) { var a = scr.querySelector('a[download]'); try { a.click(); } catch (e) {} }
