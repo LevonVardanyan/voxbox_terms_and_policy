@@ -208,11 +208,26 @@
     dialog({ title: title, message: message, onBarrier: function (d) { d.close(); },
       actions: [{ label: 'Keep', onTap: function (d) { d.close(); } }, { label: primary, kind: 'd', onTap: function (d) { d.close(); yes(); } }] });
   }
-  // where the phone opens the paywall
+  // where the phone opens the paywall. Pro is bought on the website when the server's catalog says buying is open
+  // (pay.js): Get Pro keeps the project first, then opens the account page's shop. Otherwise it sends people to the app.
+  function payOn() {
+    if (!window.vbPay) return Promise.resolve(false);
+    return Promise.race([window.vbPay.catalog().then(function (c) { return !!(c && c.enabled); }, function () { return false; }), new Promise(function (ok) { setTimeout(function () { ok(false); }, 3000); })]);
+  }
+  payOn();   // asked once, early: the answer is ready when the paywall opens
+  function keepThenGo(url) {
+    var go = function () { location.href = url; }, p = null;
+    try { watch(); p = saveNow(); } catch (e) {}
+    Promise.race([Promise.resolve(p), new Promise(function (ok) { setTimeout(ok, 4000); })]).then(go, go);
+  }
   function paywall() {
-    dialog({ header: '<div class="dp-mark"><img src="' + STAR + '" alt=""></div>', title: 'Unlimited drum pads', message: 'Add more pads, beats and loops to build bigger tracks.',
-      onClose: function (d) { d.close(); }, onBarrier: function (d) { d.close(); },
-      actions: [{ label: 'Get the app', kind: 'p', href: '/#download', attrs: { 'data-get': '' } }] });
+    payOn().then(function (on) {
+      var app = { label: 'Get the app', kind: on ? '' : 'p', href: '/#download', attrs: { 'data-get': '' } };
+      dialog({ header: '<div class="dp-mark"><img src="' + STAR + '" alt=""></div>', title: 'Unlimited drum pads',
+        message: 'Add more pads, beats and loops to build bigger tracks.' + (on ? ' Get Pro for your VoxBox account. Your project is kept in this browser.' : ''),
+        onClose: function (d) { d.close(); }, onBarrier: function (d) { d.close(); }, stack: on,
+        actions: on ? [{ label: 'Get Pro', kind: 'p', onTap: function (d) { d.close(); keepThenGo('/account/#buy'); } }, app] : [app] });
+    });
   }
   function download(blob, name) { var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 60000); }
 

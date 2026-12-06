@@ -73,6 +73,7 @@
     return saving;
   }
   St.save = saveNow;
+  St.flush = function () { if (cur) stash(); return saveNow(); };   // before leaving the page on purpose (Get Pro)
   function touch() { if (!cur || loading) return; clearTimeout(timer); timer = setTimeout(saveNow, 700); }
   function begin() {   // the first sound of a new project
     var n = 0; list.forEach(function (p) { var m = /^Project (\d+)$/.exec(p.name); if (m) n = Math.max(n, +m[1]); });

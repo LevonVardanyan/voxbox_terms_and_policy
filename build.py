@@ -192,7 +192,7 @@ FOOT = f'''</main>
       <div>{WORD}<p>AI video and audio editor for iPhone, iPad and Android, by Zaza Media Apps.</p></div>
       <div><h4>App</h4><a href="/tools/">All tools</a><a href="/online/">Free online tools</a><a href="/tutorials/">Tutorials</a><a href="/models/">AI video models</a><a href="/app/">About the app</a><a href="/app/#pricing">Pro and credits</a><a href="/get">Download</a></div>
       <div><h4>Help</h4><a href="/faq/">FAQ</a><a href="/support/">Support</a><a href="/press/">Press</a></div>
-      <div><h4>Legal</h4><a href="/privacy-policy">Privacy policy</a><a href="/terms-of-use">Terms of use</a><a href="/refund-policy/">Refund policy</a><a href="/acceptable-use/">Acceptable use</a><a href="/app-ads.txt">app-ads.txt</a></div>
+      <div><h4>Legal</h4><a href="/privacy-policy/">Privacy policy</a><a href="/terms-of-use/">Terms of use</a><a href="/refund-policy/">Refund policy</a><a href="/acceptable-use/">Acceptable use</a><a href="/app-ads.txt">app-ads.txt</a></div>
     </div>
     <div class="foot-bottom"><span>© <span id="year">2026</span> Zaza Media Apps</span><span>{MAIL}</span></div>
   </div>
@@ -237,8 +237,8 @@ HOME_HERO = f'''
 <section class="hero">
   <div class="wrap hero-grid">
     <div>
-      <h1 class="page-title">Make videos, songs and voices with AI.</h1>
-      <p class="lead">VoxBox is one app for everything you hear and see: create with AI, fix your recordings, and finish your clip in a real audio and video editor.</p>
+      <h1 class="page-title">Online video and audio editor, with AI.</h1>
+      <p class="lead">Make videos, songs and voices with AI. VoxBox is one app for everything you hear and see: create with AI, fix your recordings, and finish your clip in a real audio and video editor.</p>
       <div class="hero-web"><a class="btn btn-grad" href="#online"><span class="ms">play_arrow</span>Use the tools online</a><span>{ONLINE_COUNT} tools work right here in your browser. No install.</span></div>
       <p class="small hero-or">Or get the app for everything:</p>
       {stores()}
@@ -429,8 +429,8 @@ app_page += f'''
 <section class="hero">
   <div class="wrap hero-grid">
     <div>
-      <h1 class="page-title">Make videos, songs and voices with AI.</h1>
-      <p class="lead">VoxBox is one app for everything you hear and see: create with AI, fix your recordings, and finish your clip in a real audio and video editor.</p>
+      <h1 class="page-title">AI video and audio editor for iPhone and Android.</h1>
+      <p class="lead">Make videos, songs and voices with AI. VoxBox is one app for everything you hear and see: create with AI, fix your recordings, and finish your clip in a real audio and video editor.</p>
       {stores()}
       <div class="facts">
         <span class="fact"><span class="ms" style="font-size:18px">download</span><b>1M+</b> downloads on Google Play</span>
@@ -669,6 +669,9 @@ for _d, _sub, _f in os.walk(os.path.join(ROOT, "tutorials"), topdown=False):
     _rel = os.path.relpath(_d, ROOT)
     if _rel.startswith(os.path.join("tutorials", "data")) or _rel == "tutorials": continue
     if "index.html" in _f and os.path.join(_rel, "index.html") not in PAGES: shutil.rmtree(_d)
+import seo as _seo   # titles, descriptions, share pictures and structured data (seo.py)
+_seo.prepare(PAGES)
+PAGES = {p: _seo.finish(p, s) for p, s in PAGES.items()}
 for p, s in PAGES.items():
     full = os.path.join(ROOT, p)
     os.makedirs(os.path.dirname(full), exist_ok=True)

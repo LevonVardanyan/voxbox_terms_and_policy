@@ -189,7 +189,7 @@ def pages(head, FOOT, stores, tool_row, icon, ver):
                f'</div></section><script src="{ver("lab.js")}" defer></script>' + (f'<script src="{ver("video.js")}" defer></script>' if js in ("collage.js", "editor.js") else "") + f'<script src="{ver(js)}" defer></script>')
         if slug in PORTS:   # app-exact editor: its own stylesheet and scripts
             p = PORTS[slug]
-            pg = pg[:pg.rindex(f'<script src="{ver(js)}" defer></script>')] + f'<script src="{ver("video.js")}" defer></script>' * (js != "editor.js") + "".join(f'<script src="{ver(x)}" defer></script>' for x in p.SCRIPTS)
+            pg = pg[:pg.rindex(f'<script src="{ver(js)}" defer></script>')] + f'<script src="{ver("video.js")}" defer></script>' * (js != "editor.js") + f'<script src="{ver("pay.js")}" defer></script>' + "".join(f'<script src="{ver(x)}" defer></script>' for x in p.SCRIPTS)
             pg = pg.replace('<div class="page-head tool-head">', f'<link rel="stylesheet" href="{ver(p.CSS)}"><div class="page-head tool-head port-head">', 1)
         out[f"online/{slug}/index.html"] = pg + FOOT
     return out

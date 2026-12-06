@@ -24,10 +24,26 @@
   function closeDlg() { dl.classList.remove('on'); dl.innerHTML = ''; dlAct = null; }
   dl.addEventListener('click', function (e) { var b = e.target.closest('[data-d]'); if (e.target === dl && dlAct && dlAct.shade) return dlAct.shade(); if (!b || !dlAct) return; var k = b.getAttribute('data-d'), f = dlAct[k]; if (k === 'x') closeDlg(); else if (f) f(b); });
   dl.addEventListener('keydown', function (e) { if (e.key === 'Enter' && dlAct && dlAct.ok) dlAct.ok(); if (e.key === 'Escape') closeDlg(); e.stopPropagation(); });
-  // the app's premium dialog; on the web it sends people to the app
+  // the app's premium dialog. Pro is bought on the website when the server's catalog says buying is open
+  // (pay.js): Get Pro keeps the project first, then opens the account page's shop. Otherwise it sends people to the app.
+  function payOn() {
+    if (!window.vbPay) return Promise.resolve(false);
+    return Promise.race([window.vbPay.catalog().then(function (c) { return !!(c && c.enabled); }, function () { return false; }), new Promise(function (ok) { setTimeout(function () { ok(false); }, 3000); })]);
+  }
+  payOn();   // asked once, early: the answer is ready when a Pro feature is used
+  function keepThenGo(url) {
+    var go = function () { location.href = url; }, p = null;
+    try { p = MX.store && MX.store.flush ? MX.store.flush() : null; } catch (e) {}
+    Promise.race([Promise.resolve(p), new Promise(function (ok) { setTimeout(ok, 4000); })]).then(go, go);
+  }
   function premium(feats, hard) {
-    dialog('<div class="mi star">star</div><h3>Premium Features Used</h3><p>' + (hard ? esc(feats[0][0]) + ' is a Pro feature. Get the VoxBox app to use it.' : 'Your project uses ' + (feats.length === 1 ? '1 premium feature' : feats.length + ' premium features') + '. Subscribe to export with all effects.') + '</p>' +
-      '<div class="feats">' + feats.map(function (f) { return '<span>' + mi(f[1]) + esc(f[0]) + '</span>'; }).join('') + '</div><div class="col"><a class="mx-prim" data-get href="/#download">Get the app</a><button class="mx-quiet" data-d="x">Back to editor</button></div>');
+    payOn().then(function (on) {
+      var what = hard ? esc(feats[0][0]) + ' is a Pro feature. ' + (on ? 'Get Pro for your VoxBox account to use it.' : 'Get the VoxBox app to use it.') : 'Your project uses ' + (feats.length === 1 ? '1 premium feature' : feats.length + ' premium features') + '. Subscribe to export with all effects.';
+      dialog('<div class="mi star">star</div><h3>Premium Features Used</h3><p>' + what + (on ? ' Your project is kept in this browser.' : '') + '</p>' +
+        '<div class="feats">' + feats.map(function (f) { return '<span>' + mi(f[1]) + esc(f[0]) + '</span>'; }).join('') + '</div><div class="col">' +
+        (on ? '<button class="mx-prim" data-d="pro">Get Pro</button><a class="mx-quiet" data-get href="/#download">Get the app</a>' : '<a class="mx-prim" data-get href="/#download">Get the app</a>') +
+        '<button class="mx-quiet" data-d="x">Back to editor</button></div>', { pro: function () { closeDlg(); keepThenGo('/account/#buy'); } });
+    });
   }
   MX.gate = function (name, icon) { if (pro()) return true; premium([[name, icon || 'star']], true); return false; };
 

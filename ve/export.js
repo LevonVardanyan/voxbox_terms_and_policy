@@ -34,12 +34,33 @@
   };
 
   // ── Pro check (free to use, checked at Export) ──
+  // Pro is bought on the website when the server's catalog says buying is open (pay.js); otherwise in the app.
+  // Get Pro keeps the project first (it is in this browser), then opens the account page's shop.
+  function payOn() {
+    if (!window.vbPay) return Promise.resolve(false);
+    return Promise.race([window.vbPay.catalog().then(function (c) { return !!(c && c.enabled); }, function () { return false; }), new Promise(function (ok) { setTimeout(function () { ok(false); }, 3000); })]);
+  }
+  payOn();   // asked once, early: the answer is ready when Export is pressed
+  VE.keepThenGo = function (url) {
+    var go = function () { location.href = url; };
+    try { VE.flush(); } catch (e) {}
+    var p; try { p = VE.store && VE.store.save ? VE.store.save() : null; } catch (e) { p = null; }
+    Promise.race([Promise.resolve(p), new Promise(function (ok) { setTimeout(ok, 4000); })]).then(go, go);
+  };
+  VE.proDialog = function (used) {
+    var list = '<ul class="ve-pro">' + used.map(function (u) { return '<li><img src="/icons/star.svg" alt="">' + esc(u) + '</li>'; }).join('') + '</ul>';
+    payOn().then(function (on) {
+      if (on) return VE.dialog({ title: 'This video uses Pro features', column: true, html: list + '<p>Get Pro for your VoxBox account to export with these, or go back and remove them. Your project is kept in this browser.</p>',
+        buttons: [{ t: 'Get Pro', grad: 1, fn: function () { VE.keepThenGo('/account/#buy'); } }, { t: 'Get the app', href: '/#download' }, { t: 'Back to editor' }] });
+      VE.dialog({ title: 'This video uses Pro features', column: true, html: list + '<p>Pro is in the VoxBox app. Get the app to export with these, or go back and remove them.</p>',
+        buttons: [{ t: 'Get the app', grad: 1, href: '/#download' }, { t: 'Back to editor' }] });
+    });
+  };
   VE.exportStart = function () {
     VE.pause(); if (st.panelOpen) VE.closePanel();
     var used = VE.proUsed();
     if (used.length && !(window.vbPro && window.vbPro())) {
-      return VE.dialog({ title: 'This video uses Pro features', column: true, html: '<ul class="ve-pro">' + used.map(function (u) { return '<li><img src="/icons/star.svg" alt="">' + esc(u) + '</li>'; }).join('') + '</ul><p>Pro is in the VoxBox app. Get the app to export with these, or go back and remove them.</p>',
-        buttons: [{ t: 'Get the app', grad: 1, href: '/#download' }, { t: 'Back to editor' }] });
+      return VE.proDialog(used);
     }
     run();
   };
@@ -352,7 +373,7 @@
     var opt = {}; rows.forEach(function (r) { opt[r[0]] = true; });
     function go() {
       var job = clipProject(c, opt), keep = VE.P; VE.P = job.P; var used = VE.proUsed(); VE.P = keep;   // the same rule as the full export, counting only what this clip uses
-      if (used.length && !(window.vbPro && window.vbPro())) return VE.dialog({ title: 'This video uses Pro features', column: true, html: '<ul class="ve-pro">' + used.map(function (u) { return '<li><img src="/icons/star.svg" alt="">' + esc(u) + '</li>'; }).join('') + '</ul><p>Pro is in the VoxBox app. Get the app to export with these, or go back and remove them.</p>', buttons: [{ t: 'Get the app', grad: 1, href: '/#download' }, { t: 'Back to editor' }] });
+      if (used.length && !(window.vbPro && window.vbPro())) return VE.proDialog(used);
       run(job);
     }
     if (!rows.some(function (r) { return r[3]; })) return go();   // nothing over the clip: straight to the export
