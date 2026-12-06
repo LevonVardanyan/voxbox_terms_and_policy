@@ -172,7 +172,7 @@ for _s, _k in VKEY.items(): BODIES[_s] = (lambda k: (lambda: video_body(k)))(_k)
 def rows(icon):
     def grp(name, items, top=0):
         return (f'<div class="group-head big" style="margin-top:{top}px">{name}</div><div class="tcards tiles">' +
-                "".join(ui.card(f"/online/{slug}/", h1, lead, ui.icon_media(icon(ic)), '<span class="need">Free</span>')
+                "".join(ui.card(f"/online/{slug}/", h1, lead, ui.tool_media(slug, icon(ic)), '<span class="need">Free</span>')
                         for slug, title, h1, lead, ic, js, rel, tut in items) + '</div>')
     return grp("Play and create", APPS) + grp("Video tools", VIDEO, 28) + '<div class="group-head big" style="margin-top:28px">Audio tools</div>' 
 

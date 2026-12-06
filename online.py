@@ -117,7 +117,7 @@ STEPS = {"record": ("Record", "Listen"), "join": ("Choose files", "Put them in o
 
 def pages(head, FOOT, stores, tool_row, icon, ver, top_rows=""):
     out = {}
-    rows = "".join(ui.card(f"/online/{slug}/", h1, lead, ui.icon_media(icon(ic)), '<span class="need"><img src="/icons/star.svg" alt="">Pro</span>' if key in PRO else '<span class="need">Free</span>')
+    rows = "".join(ui.card(f"/online/{slug}/", h1, lead, ui.tool_media(slug, icon(ic)), '<span class="need"><img src="/icons/star.svg" alt="">Pro</span>' if key in PRO else '<span class="need">Free</span>')
                    for slug, key, title, h1, lead, ic, acc, rel, tut in TOOLS)
     idx = head("Free online audio tools — VoxBox", "Free tools that work in your browser: trim audio, convert to MP3, video to MP3, change volume and speed, reverse, record, metronome.", "/online/", "/online/")
     idx += (f'<style>:root{{--max:1640px}}</style><div class="page-head tool-head"><div class="wrap"><h1 class="page-title">Free online tools</h1><p class="lead">Quick jobs you can do right here, in your browser. No sign-up. Your files never leave your device.</p></div></div>'

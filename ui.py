@@ -28,3 +28,13 @@ def window_media(src, W, H, x, y, alt=""):
     off = max(0, min(H - win, y * H - win / 2))
     return (f'<img class="winimg" src="{src}" alt="{html.escape(alt)}" loading="lazy" style="top:{-off / win * 100:.2f}%">'
             f'<span class="mk still" style="left:{x * 100:.1f}%;top:{(y * H - off) / win * 100:.1f}%"><i></i></span>')
+
+
+def tool_media(slug, fallback):
+    """Picture for an online tool's tile: its cover in media/web, else the icon."""
+    import os
+    here = os.path.dirname(os.path.abspath(__file__))
+    for ext, pos in (("webp", "50% 50%"), ("jpg", "0 0")):
+        if os.path.exists(os.path.join(here, "media", "web", f"{slug}.{ext}")):
+            return f'<img class="shot" src="/media/web/{slug}.{ext}" alt="" loading="lazy" style="object-position:{pos}">'
+    return icon_media(fallback)

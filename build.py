@@ -229,7 +229,7 @@ _all_online.update({t[0]: (t[3], t[4], t[5]) for t in _on_early.TOOLS})
 ONLINE_PICKS = [(s,) + _all_online[s] for s in ["video-editor", "mixer", "drum-pad", "add-music-to-video", "video-collage", "audio-trimmer", "voice-recorder", "ringtone-maker"]]
 # Home is the hub of the online tools; everything that describes the phone app lives on /app/.
 def _oc(slug, h1, lead, ic, pro=False):
-    return ui.card(f"/online/{slug}/", h1.replace(" online", ""), lead, ui.icon_media(icon(ic)), '<span class="need"><img src="/icons/star.svg" alt="">Pro</span>' if pro else "")
+    return ui.card(f"/online/{slug}/", h1.replace(" online", ""), lead, ui.tool_media(slug, icon(ic)), '<span class="need"><img src="/icons/star.svg" alt="">Pro</span>' if pro else "")
 HOME_HERO = f'''
 <section class="hero">
   <div class="wrap hero-grid">
