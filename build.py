@@ -113,11 +113,13 @@ def tool_row(tid, href=None):
             f'<span class="t"><b>{name}</b><span>{line}</span></span>{web}{tag(kind)}</a>')
 
 import ui
+ROOT_DIR = os.path.dirname(os.path.abspath(__file__))
 def tool_card(tid, href="/#download"):
     # picture card for the Tools page: the app's cover (with its loop) or, for tools without one, the icon
     _, name, line, _, ic, cover, kind, _ = T[tid]
     href = f"/{SLUGS[tid]}/" if tid in SLUGS else f"/online/{WEB[tid]}/" if tid in WEB else href
-    media = cover_media(cover) if cover else ui.icon_media(icon(ic))
+    _w = "drum-pad-photo" if tid == "drumPad" else WEB.get(tid)
+    media = cover_media(cover) if cover else (f'<img class="cv" src="/media/web/{_w}.webp" alt="" loading="lazy">' if _w and os.path.exists(os.path.join(ROOT_DIR, "media", "web", _w + ".webp")) else ui.icon_media(icon(ic)))
     tags = tag(kind) + ('<span class="need web">Try online</span>' if tid in WEB else "")
     return ui.card(href, name, line, media, tags, cid=tid)
 
