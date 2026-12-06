@@ -319,6 +319,59 @@
     [tabs, fadeSw, grid, msg, bar, ft].forEach(function (x) { holder.appendChild(x); }); paint();
     return { stop: function () { clearTimeout(preview.t); } };
   }
+  // ── Text > Animations (widgets/text/animations_tab.dart): None, the 21 per-letter animations (moving tiles), then the 24 whole-item ones; a Duration slider ──
+  var TANIM = [['fade', 'Fade'], ['slideright', 'Slide Left'], ['slideleft', 'Slide Right'], ['slidedown', 'Slide Up'], ['slideup', 'Slide Down'], ['zoomin', 'Zoom In'], ['zoomout', 'Zoom Out'], ['bounce', 'Bounce'], ['spinccw', 'Spin Right'], ['spincw', 'Spin Left'], ['spinzoom', 'Spin Zoom'], ['spinup', 'Spin Up'], ['spindown', 'Spin Down'],
+    ['wiperight', 'Wipe Right'], ['wipeleft', 'Wipe Left'], ['wipeup', 'Wipe Up'], ['wipedown', 'Wipe Down'], ['blur', 'Blur'], ['circle', 'Circle'], ['flip', 'Flip'], ['openhor', 'Open Hor'], ['openvert', 'Open Vert'], ['closehor', 'Close Hor'], ['closevert', 'Close Vert']];
+  function letterStag(i) { return i === 0 || i === 19 || i === 20 ? 0.55 : i >= 15 && i <= 18 ? 0.4 : i === 5 || i === 12 || i === 13 ? 0.05 : 0.15; }   // _previewStaggerFor
+  function letterTile(g, S, idx, prog) {   // _LetterPreviewPainter: "ABC123" in bold, every letter moved by the same math as the preview
+    var txt = 'ABC123', n = txt.length, gap = S * 0.04, fs = VE.clamp(Math.min(S * 0.55, (S - (n - 1) * gap) / n / 0.65), 8, 96), ws = [], tot = (n - 1) * gap, i;
+    g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, S, S); g.font = '700 ' + fs + 'px Roboto, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#FAFBFE';
+    for (i = 0; i < n; i++) { ws[i] = g.measureText(txt[i]).width; tot += ws[i]; }
+    var x = (S - tot) / 2;
+    for (i = 0; i < n; i++) {
+      var d = VE.letterDelta(idx, i, n, prog, letterStag(idx)), a = VE.clamp(d.a, 0, 1), w = ws[i];
+      if (a >= 0.01 && d.cl + d.cr < 0.999 && d.ct + d.cb < 0.999) {
+        g.save(); g.globalAlpha = a; g.translate(x + w / 2 + d.dx * S, S / 2 + d.dy * S * 3); g.rotate(d.rot); g.scale(d.s, d.s);
+        if (d.cl || d.cr || d.ct || d.cb) { g.beginPath(); g.rect(-w / 2 + w * d.cl, -fs * 0.6 + fs * 1.2 * d.ct, w * (1 - d.cl - d.cr), fs * 1.2 * (1 - d.ct - d.cb)); g.clip(); }
+        g.fillText(txt[i], 0, 0); g.restore();
+      }
+      x += w + gap;
+    }
+  }
+  function textAnimUI(holder, it, tab0) {
+    var tab = tab0, len = it.dur, grid = h('<div class="ve-grid4 anim"></div>'), durH = h('<div data-adur></div>'), cvs = [], timer = 0, t0 = performance.now(), pt = 0;
+    var tabs = seg([['animIn', 'In'], ['animOut', 'Out']], tab, function (v) { tab = v; paint(); }, 'half');
+    function maxDur() { var o = tab === 'animIn' ? it.animOut : it.animIn; return VE.clamp(len - (o ? o.dur : 0), 100, 2000); }
+    function pickDur() { var cur = it[tab]; return VE.clamp(cur ? cur.dur : VE.clamp(Math.round(len / 2), 100, maxDur()), 100, maxDur()); }   // a first pick takes half of the text's length
+    function preview() {   // play the picked animation once (onPreviewIn / onPreviewOut)
+      var cur = it[tab]; if (!cur || !VE.find('text', it.id)) return; var from = tab === 'animIn' ? it.start : it.start + len - cur.dur - 300;
+      VE.seek(Math.max(0, from), true); VE.play(); clearTimeout(pt); pt = setTimeout(VE.pause, cur.dur + 500);
+    }
+    function set(v) { it[tab] = v; paint(); upd(); if (v) preview(); }
+    function paint() {
+      var cur = it[tab], key = !cur ? '' : cur.letter != null ? 'L' + cur.letter : cur.type;
+      Array.prototype.forEach.call(grid.children, function (x) { x.classList.toggle('on', x.getAttribute('data-anim') === key); });
+      durH.innerHTML = ''; if (!cur) return; var mx = maxDur();
+      if (mx > 100) durH.appendChild(slider({ label: 'Duration', min: 100, max: mx, step: 10, val: VE.clamp(cur.dur, 100, mx), fmt: function (v) { return (v / 1000).toFixed(1) + 's'; }, on: function (v) { cur.dur = v; upd(); clearTimeout(pt); pt = setTimeout(preview, 350); } }));
+    }
+    function add(key, lbl, inner, fn) { var t = tile(lbl, inner, false); t.setAttribute('data-anim', key); t.addEventListener('click', fn); grid.appendChild(t); return t; }
+    add('', 'None', ic('block'), function () { set(null); });
+    VE.LETTERS.forEach(function (L, i) {
+      var t = add('L' + i, L[1], '', function () {
+        var cur = it[tab], keep = cur && cur.stag != null && cur.stag !== 0.25;   // a stagger the item already carries stays; otherwise the one the tile shows
+        set({ type: '', dur: pickDur(), fade: false, letter: i, stag: keep ? cur.stag : letterStag(i) });
+      });
+      var cv = document.createElement('canvas'); cv.width = cv.height = 96; t.firstChild.appendChild(cv); cvs.push([cv.getContext('2d'), i]);
+    });
+    TANIM.forEach(function (a) {
+      var icn = 'animation'; VE.ANIMS.forEach(function (q) { if (q[0] === a[0]) icn = q[2]; });
+      add(a[0], a[1], ic(icn), function () { var cur = it[tab]; set({ type: a[0], dur: pickDur(), fade: cur && cur.fade != null && cur.letter == null ? cur.fade !== false : a[0] !== 'blur' }); });
+    });
+    function tick() { if (!grid.isConnected) { if (performance.now() - t0 > 1000) clearInterval(timer); return; } var ph = Math.min(1, ((performance.now() - t0) % 1600) / 1100); cvs.forEach(function (x) { letterTile(x[0], 96, x[1], ph); }); }
+    timer = setInterval(tick, 50);
+    [tabs, grid, durH].forEach(function (x) { holder.appendChild(x); }); paint(); tick();
+    return { stop: function () { clearTimeout(pt); clearInterval(timer); } };
+  }
   P.animation = function () {
     var s = VE.sel(); if (!s) return; var it = s.it, len = VE.idur(it), ui = null;
     if (s.type === 'text') return P.text(false, 'anim');
@@ -533,12 +586,27 @@
     ["creative_08","Chalk","Rise","Roboto",40.0,400,1,"center","#FFFFFF","#FFFFFF",1.0,null,1.0,4,0,0,0,1.4],
     ["creative_09","Comic","Beats","Roboto",40.0,900,0,"center","#FFEB3B","#000000",3.0,"#FFFFFF",0.9,24.0,20.0,12.0,0,1],
     ["creative_10","Elegant Center","Flow","Didot",40.0,400,0,"center","#FFFFFF",null,0,"#000000",0.3,0.0,30.0,18.0,5.0,1.5]];
+  // the 12 "featured" looks (data/caption_templates.dart, _kFeaturedTemplates): a display font and a per-letter animation each. They come first in Text > Templates;
+  // Auto Captions leaves out the looks that carry an animation, as the app does.
+  // [id, name, sample, font, size, bold, italic, colour, stroke colour, stroke width, letter spacing, [letter animation, ms, stagger] in, the same out, background [colour, opacity, radius, pad h, pad v]]
+  var FEAT = [["feat_typewriter", "Typewriter", "TYPING…", "JetBrains Mono", 38, 1, 0, "#00E5FF", "#001A20", 3, 2, [0, 900, 0.6]], ["feat_neon_pop", "Neon Pop", "GLOW UP", "Bungee", 44, 0, 0, "#FF4081", "#1A0010", 6, 1.5, [4, 700, 0.25]],
+    ["feat_trending_yellow", "Trending", "VIRAL", "Anton", 50, 0, 0, "#FFD600", "#000000", 5, 1, [1, 600, 0.18]], ["feat_cinematic_slide", "Cinematic", "EPIC", "Playfair Display", 48, 1, 1, "#FFFFFF", null, 0, 1.8, [3, 900, 0.22], [2, 600, 0.15]],
+    ["feat_karaoke_fill", "Karaoke", "SING IT", "Oswald", 46, 1, 0, "#FFEB3B", "#1A1A1A", 5, 1, [19, 1100, 0]], ["feat_wave_pastel", "Wave", "vibes", "Pacifico", 46, 0, 0, "#B388FF", null, 0, 1, [5, 1200, 0.05]],
+    ["feat_drop_serif", "Drop", "FALL", "Abril Fatface", 50, 0, 0, "#FF6E40", "#000000", 3, 0, [10, 800, 0.2]], ["feat_wipe_chrome", "Wipe", "REVEAL", "Black Ops One", 44, 0, 0, "#FFFFFF", "#00B0FF", 3, 2, [15, 900, 0.3]],
+    ["feat_shake_punk", "Shake", "HYPE!", "Bowlby One SC", 46, 0, 0, "#E91E63", "#000000", 4, 0, [12, 700, 0]], ["feat_spin_disco", "Spin", "GROOVE", "Monoton", 42, 0, 0, "#9C27B0", "#FFD700", 2.5, 3, [14, 1000, 0.2]],
+    ["feat_rise_mint", "Rise", "UP", "Righteous", 52, 0, 0, "#00E676", "#003912", 3, 0, [11, 800, 0.15]], ["feat_snap_mono", "Snap", "click.", "Major Mono Display", 38, 0, 0, "#FFFFFF", null, 0, 2, [20, 700, 0.55], null, ["#111111", 0.85, 6, 12, 6]]];
+  function tplFeat(a) {
+    var la = function (q) { return q ? { type: '', dur: q[1], fade: false, letter: q[0], stag: q[2] } : null; }, bg = a[13];
+    return { id: a[0], name: a[1], sample: a[2], style: { font: a[3], size: a[4], weight: ((a[5] ? 'bold' : '') + (a[6] ? 'italic' : '')) || 'normal', align: 'center', color: a[7], grad: null, spacing: a[10], lineH: 1,
+      stroke: { on: !!a[8] && a[9] > 0, color: a[8] || '#000000', width: a[9] || 3 }, shadow: { on: false, color: '#000000', opacity: 0.6, blur: 4, dist: 4, angle: 45 },
+      bgc: bg ? { on: true, color: bg[0], opacity: bg[1], radius: bg[2], padL: bg[3], padR: bg[3], padT: bg[4], padB: bg[4], perLine: false } : { on: false, color: '#000000', opacity: 0.6, radius: 4, padL: 0, padR: 0, padT: 0, padB: 0, perLine: false }, animIn: la(a[11]), animOut: la(a[12]) } };
+  }
   var TSTYLE = ['font', 'size', 'weight', 'align', 'color', 'grad', 'spacing', 'lineH', 'stroke', 'shadow', 'bgc', 'animIn', 'animOut'], TPLKEY = 've_text_templates', tplApplied = null;
   function jc(o) { return o == null ? o : JSON.parse(JSON.stringify(o)); }
   function tplBuiltin(a) {
     return { id: a[0], name: a[1], sample: a[2], style: { font: a[3], size: VE.clamp(a[4], 12, 150), weight: ((a[5] >= 600 ? 'bold' : '') + (a[6] ? 'italic' : '')) || 'normal', align: a[7], color: a[8] || '#FFFFFF', grad: null, spacing: a[16], lineH: a[17],
       stroke: { on: !!a[9] && a[10] > 0, color: a[9] || '#000000', width: a[10] || 3 }, shadow: { on: false, color: '#000000', opacity: 0.6, blur: 4, dist: 4, angle: 45 },
-      bgc: { on: !!a[11] && a[12] > 0, color: a[11] || '#000000', opacity: a[11] ? a[12] : 0.6, radius: a[13], padH: a[14], padV: a[15], perLine: false }, animIn: null, animOut: null } };
+      bgc: { on: !!a[11] && a[12] > 0, color: a[11] || '#000000', opacity: a[11] ? a[12] : 0.6, radius: a[13], padL: a[14], padR: a[14], padT: a[15], padB: a[15], perLine: false }, animIn: null, animOut: null } };
   }
   function tplCustom() { try { var v = JSON.parse(localStorage.getItem(TPLKEY)); return Array.isArray(v) ? v : []; } catch (e) { return []; } }
   function tplSave(l) { try { localStorage.setItem(TPLKEY, JSON.stringify(l.slice(0, 200))); } catch (e) {} }
@@ -547,18 +615,26 @@
     var t = { id: id, name: name, custom: true, sample: (it.text || '').split('\n')[0].slice(0, 14) || 'Aa', style: st2, incStyle: !!inc.style, inc: inc };
     if (inc.pos) { t.x = it.x; t.y = it.y; } if (inc.size) t.scale = it.scale; if (inc.rot) t.rot = it.rot; return t;
   }
+  var tplLive = [], tplTimer = 0;   // the tiles whose look carries a letter animation play it in a loop (TemplatePreview): 1.1 s, then 0.5 s at rest
   function tplCanvas(tp) {   // the tile: the sample text drawn with the look, fitted to the tile
-    var S = 192, c = document.createElement('canvas'); c.width = c.height = S;
-    c.paint = function () {
+    var S = 192, c = document.createElement('canvas'); c.width = c.height = S; var A = tp.style.animIn, live = A && A.letter != null, sc = 0;
+    c.paint = function (prog) {
       var n0 = VE.P.nid, g = c.getContext('2d'), t = Object.assign(VE.newText(0), jc(tp.style), { text: tp.sample || 'Aa', x: 0.5, y: 0.5, scale: 1, rot: 0, opacity: 1, animIn: null, animOut: null }); VE.P.nid = n0;   // a tile is not an item: the project's id counter stays as it was
-      var m = document.createElement('canvas'); m.width = m.height = 4; var b = VE.drawText(m.getContext('2d'), 700, 700, t, 1); t.scale = Math.min(700 * 0.88 / b.w, 700 * 0.62 / b.h, 4);
-      g.clearRect(0, 0, S, S); VE.drawText(g, S, S, t, 1);
+      VE.padFix(t.bgc);
+      if (!sc || prog == null) { var m = document.createElement('canvas'); m.width = m.height = 4; var b = VE.drawText(m.getContext('2d'), 700, 700, t, 1); sc = Math.min(700 * 0.88 / b.w, 700 * 0.62 / b.h, 4); }
+      t.scale = sc; g.clearRect(0, 0, S, S); VE.drawText(g, S, S, t, 1, null, live && prog != null && prog < 1 ? { ia: A.letter, ip: prog, is: A.stag } : null);
     };
-    c.paint(); VE.loadFont(tp.style.font).then(c.paint); return c;
+    c.paint(); VE.loadFont(tp.style.font).then(function () { c.paint(); });
+    if (live) {
+      tplLive.push(c);
+      if (!tplTimer) tplTimer = setInterval(function () { tplLive = tplLive.filter(function (x) { return x.isConnected || performance.now() - x.born < 2000; }); if (!tplLive.length) { clearInterval(tplTimer); tplTimer = 0; return; } var ph = Math.min(1, (performance.now() % 1600) / 1100); tplLive.forEach(function (x) { if (x.isConnected) x.paint(ph); }); }, 50);
+      c.born = performance.now();
+    }
+    return c;
   }
   P.text = function (focus, tab) {
-    var s = VE.sel(); if (!s || s.type !== 'text') return; var it = s.it; if (tab) textTab = tab;
-    open({ title: 'Text', name: 'Edit text', onClose: function () { if (!it.text.trim()) { var f = VE.find('text', it.id); if (f) VE.P.texts[f.track].splice(f.index, 1); st.sel = null; if (VE.hist.undo.some(function (e) { return e.name === 'Add text'; }) && f && f.it.fresh) this.dropAdd = true; } else delete it.fresh; }, body: function (b) {
+    var s = VE.sel(); if (!s || s.type !== 'text') return; var it = s.it, tanim = null; if (tab) textTab = tab; VE.padFix(it.bgc);
+    open({ title: 'Text', name: 'Edit text', onClose: function () { if (tanim) tanim.stop(); if (!it.text.trim()) { var f = VE.find('text', it.id); if (f) VE.P.texts[f.track].splice(f.index, 1); st.sel = null; if (VE.hist.undo.some(function (e) { return e.name === 'Add text'; }) && f && f.it.fresh) this.dropAdd = true; } else delete it.fresh; }, body: function (b) {
       b.innerHTML = ''; var holder = h('<div></div>');
       var ta = h('<textarea class="ve-tin wide" rows="1" placeholder="Enter text..." aria-label="Text"></textarea>'); ta.value = it.text;
       ta.addEventListener('input', function () { it.text = ta.value; ta.style.height = 'auto'; ta.style.height = Math.min(96, ta.scrollHeight) + 'px'; upd(); });
@@ -611,7 +687,7 @@
           var B = it.bgc, onb = function () { B.on = true; upd(); };
           A(sw('Background', B.on, function (v) { B.on = v; upd(); })); A(colors(B.color, function (c) { B.color = c; onb(); style(); }));
           A(slider({ label: 'Opacity', min: 0, max: 100, val: Math.round(B.opacity * 100), fmt: function (v) { return v + '%'; }, on: function (v) { B.opacity = v / 100; onb(); } }));
-          A(slider({ label: 'Radius', min: 0, max: 20, val: B.radius, on: function (v) { B.radius = v; onb(); } })); A(slider({ label: 'Padding left/right', min: 0, max: 40, val: B.padH, on: function (v) { B.padH = v; onb(); } })); A(slider({ label: 'Padding top/bottom', min: 0, max: 20, val: B.padV, on: function (v) { B.padV = v; onb(); } }));
+          A(slider({ label: 'Radius', min: 0, max: 20, val: B.radius, on: function (v) { B.radius = v; onb(); } })); [['Left', 'padL', 40], ['Right', 'padR', 40], ['Top', 'padT', 20], ['Bottom', 'padB', 20]].forEach(function (q) { A(slider({ label: q[0], min: 0, max: q[2], val: Math.round(B[q[1]]), on: function (v) { B[q[1]] = v; onb(); } })); });   // veTextPadLeft / Right / Top / Bottom
           A(sw('Per-line background', !!B.perLine, function (v) { B.perLine = v; if (v) B.on = true; upd(); style(); }));
         }
       }
@@ -629,11 +705,11 @@
         }
         q.addEventListener('input', list); holder.appendChild(q); holder.appendChild(seg(cats.map(function (c) { return [c, c]; }), fontCat, function (v) { fontCat = v; list(); }, 'scroll')); holder.appendChild(grid); list();
       }
-      function anims() { holder.innerHTML = ''; animUI(holder, it, it.dur, st.pos - it.start > it.dur / 2 ? 'animOut' : 'animIn'); }
+      function anims() { if (tanim) tanim.stop(); holder.innerHTML = ''; tanim = textAnimUI(holder, it, st.pos - it.start > it.dur / 2 ? 'animOut' : 'animIn'); }
       function templates() {   // _buildTemplatesTab: "Save as template", the user's own (newest first), then the built-in looks
         holder.innerHTML = ''; var grid = h('<div class="ve-tpls"></div>'), add = h('<button class="ve-tpl add" data-tpl="new">' + ic('add') + '<em>Save as template</em></button>');
         add.addEventListener('click', createDialog); grid.appendChild(add);
-        tplCustom().concat(TPL.map(tplBuiltin)).forEach(function (tp) {
+        tplCustom().concat(FEAT.map(tplFeat), TPL.map(tplBuiltin)).forEach(function (tp) {
           var t = h('<button class="ve-tpl' + (tplApplied === tp.id ? ' on' : '') + (tp.custom ? ' own' : '') + '" data-tpl="' + esc(tp.id) + '" title="' + esc(tp.name) + '" aria-label="' + esc(tp.name) + '"></button>'), lp = 0, held = false;
           t.appendChild(tplCanvas(tp)); if (tp.custom) t.appendChild(h('<em>' + esc(tp.name) + '</em>')); if (tplApplied === tp.id) t.appendChild(h('<i class="ms ck">check</i>'));
           t.addEventListener('click', function () { if (held) { held = false; return; } applyTpl(tp); });
@@ -650,7 +726,7 @@
       }
       function applyTpl(tp) {   // _applyTemplate: the style (when the template carries one), then its position / size / rotation
         tplApplied = tp.id; if (it.kf) VE.kfLoad('text', it);
-        if (tp.incStyle !== false) TSTYLE.forEach(function (k) { it[k] = jc(tp.style[k]); });
+        if (tp.incStyle !== false) { TSTYLE.forEach(function (k) { it[k] = jc(tp.style[k]); }); VE.padFix(it.bgc); }
         if (tp.x != null) { it.x = tp.x; it.y = tp.y; } if (tp.scale != null) it.scale = tp.scale; if (tp.rot != null) it.rot = tp.rot;
         VE.kfSync('text', it); VE.loadFont(it.font).then(function () { upd(); }); upd(); templates();
       }
@@ -663,7 +739,7 @@
           } }] });
         var dl = $('.ve-dialog'), nm = dl.querySelector('[data-tname]'), sv = dl.querySelector('.ve-btn.grad'); sv.disabled = true; nm.addEventListener('input', function () { sv.disabled = !nm.value.trim(); }); setTimeout(function () { nm.focus(); }, 30);
       }
-      function show() { ta.hidden = textTab === 'anim'; textTab === 'style' ? style() : textTab === 'fonts' ? fonts() : textTab === 'tpl' ? templates() : anims(); }
+      function show() { if (tanim) { tanim.stop(); tanim = null; } ta.hidden = textTab === 'anim'; textTab === 'style' ? style() : textTab === 'fonts' ? fonts() : textTab === 'tpl' ? templates() : anims(); }
       b.appendChild(seg([['style', 'Style'], ['fonts', 'Fonts'], ['anim', 'Animations'], ['tpl', 'Templates']], textTab, function (v) { textTab = v; show(); }, 'tabs4'));
       b.appendChild(ta); b.appendChild(holder); show();
       var ps = [].concat.apply([], VE.P.texts);

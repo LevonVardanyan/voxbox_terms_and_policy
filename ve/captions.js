@@ -76,6 +76,7 @@
   function fromTpl(tp, text, start, dur) {   // CaptionTemplate.toTextOverlay + what _runGenerateBody sets
     var t = Object.assign(VE.newText(start), jc(tp.style), { text: text, dur: dur, x: tp.x != null ? tp.x : 0.5, y: tp.y != null ? tp.y : (OFFY[tp.id] || 0.85), align: 'center', animIn: null, animOut: null });
     if (tp.rot != null) t.rot = tp.rot; if (tp.scale != null) t.scale = tp.scale;
+    VE.padFix(t.bgc);
     if (!tp.custom) t.size = Math.round(t.size * 0.85 * 10) / 10;
     return t;
   }

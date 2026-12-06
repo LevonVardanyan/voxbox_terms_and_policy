@@ -218,7 +218,7 @@
     if (all.some(function (c) { return VE.fxAdjusted(c.fx); })) out.push('Adjust');
     if (P.clips.some(function (c) { return c.bgBlur > 0; })) out.push('Background blur');
     if (P.bg.type === 'image' && P.bg.img) out.push('Background image');
-    if ([].concat.apply([], P.texts).some(function (t) { return t.animIn || t.animOut; })) out.push('Text animation');
+    if ([].concat.apply([], P.texts).some(function (t) { return (t.animIn && t.animIn.type) || (t.animOut && t.animOut.type); })) out.push('Text animation');   // as the app: the per-letter ones are not counted
     if ([].concat.apply([], P.audio).some(function (a) { return a.reversed; })) out.push('Reverse audio');
     if (P.usedSilence) out.push('Remove Silence');
     [].concat.apply([], P.audio).forEach(function (a) { VE.afxPro(a).forEach(function (n) { if (out.indexOf(n) < 0) out.push(n); }); });

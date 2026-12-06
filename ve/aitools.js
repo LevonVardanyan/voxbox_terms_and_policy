@@ -449,7 +449,7 @@
   // ── the voices (nl_voices.dart, NlVoiceCatalog). GET /api/ai/tts/voices → { standard: [{ id, name, style, previewUrl }], google: [the same],
   //    premium: [{ voice_id, name, description, preview_url, labels: { description, accent, gender, language } }],
   //    characters: [{ id, voice (a Google voice), style (how it speaks), name: { en, … }, about: { en, … }, previewUrl }] } ──
-  var voices = null, voicesState = '', feel = 'plain', ttsLang = null, curVoice = null, quick = [];
+  var voices = null, voicesState = '', feel = 'plain', voiceLang = null, curVoice = null, quick = [];   // voiceLang: the language the chip row's voices were sorted for
   var FEEL = [['plain', 'Plain', ''], ['calm', 'Calm', 'calm and warm'], ['excited', 'Excited', 'excited and energetic'], ['sad', 'Sad', 'sad and quiet'], ['whisper', 'Whisper', 'whispering softly']];
   var TAGS = ['excited', 'whispers', 'laughs', 'sighs', 'sad', 'angry', 'curious', 'sarcastic'], TAG_RE = /\s*\[(excited|whispers|laughs|sighs|sad|angry|curious|sarcastic)\]/g;
   // Languages the premium and OpenAI voices read badly (GoogleSTTService.lowResourceLanguages): only the Google voices are offered for them.
@@ -473,7 +473,7 @@
     Object.keys(counts).forEach(function (k) { if (!best || counts[k] > counts[best]) best = k; });
     return letters < 6 || !best || counts[best] / letters < 0.7 || !langOf(best) ? null : best;
   }
-  function lang() { if (!ttsLang) { var sv = pref('ve_tts_lang'); ttsLang = sv && langOf(sv) ? sv : 'en'; } return ttsLang; }   // the one picked last, else the page's language
+  function lang() { var sv = pref('ve_tts_lang'); return sv && langOf(sv) ? sv : 'en'; }   // the one picked last, else the page's language
   function cap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
   function parseVoices(j) {   // NlVoiceCatalog.load: characters, premium, standard (OpenAI), Google
     var l = [];
@@ -512,12 +512,13 @@
     var n = A.rate(kind === 'premium' ? 'ttsPremiumCoinsPer1k' : 'ttsStandardCoinsPer1k');
     return (kind === 'characters' ? 'Characters' : kind === 'best' ? 'Best for ' + langName(lang()) : kind === 'premium' ? 'Premium' : 'Standard') + ' · ' + (n === 1 ? '1 credit' : n + ' credits') + ' per 1,000 characters';
   }
-  function setLang(code) { ttsLang = code; pref('ve_tts_lang', code); quick = quickPicks(code); curVoice = quick[0] || defaultVoice(code); }   // _setLanguage: the voices are sorted for it again
+  function setLang(code) { pref('ve_tts_lang', code); voiceLang = code; quick = quickPicks(code); curVoice = quick[0] || defaultVoice(code); }   // _setLanguage: the voices are sorted for it again
   var voicesCb = null;   // the open Text to speech panel repaints its options when the voices arrive
   function loadVoices(then) {
-    voicesCb = then; if (voices || voicesState === 'loading' || A.gate() !== 'ok') return; voicesState = 'loading';
+    voicesCb = then; if (voices && voiceLang !== lang()) { voiceLang = lang(); quick = quickPicks(voiceLang); curVoice = quick[0] || defaultVoice(voiceLang); }   // the saved language changed (or was cleared) since the voices were sorted
+    if (voices || voicesState === 'loading' || A.gate() !== 'ok') return; voicesState = 'loading';
     A.ask('/api/ai/tts/voices').then(function (r) {
-      if (!r.ok) throw 0; var l = parseVoices(r.j); voices = l; voicesState = l.length ? '' : 'none'; quick = quickPicks(lang()); curVoice = quick[0] || defaultVoice(lang()); if (voicesCb) voicesCb();
+      if (!r.ok) throw 0; var l = parseVoices(r.j); voices = l; voicesState = l.length ? '' : 'none'; voiceLang = lang(); quick = quickPicks(voiceLang); curVoice = quick[0] || defaultVoice(voiceLang); if (voicesCb) voicesCb();
     }).catch(function () { voicesState = 'failed'; if (voicesCb) voicesCb(); });
   }
   function voice() { return voices ? curVoice : null; }

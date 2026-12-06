@@ -521,7 +521,7 @@
       if (d.handle === 'r') {
         var endT = T(d.x) - d.grab, sn = VE.snapTo(endT, d.pts); if (sn != null) { endT = sn; snapLine = sn; }
         var b = it.a + (endT - d.cstart) * sp, mx = photo ? Infinity : m.dur; if (b < it.a + mn) { b = it.a + mn; d.limit = true; } if (b > mx) { b = mx; d.limit = true; }
-        it.b = b; st.peek = d.cstart + VE.dur(it) - VE.overlaps()[d.index] - 1;
+        it.b = b; VE.dragFollow(); st.peek = d.cstart + VE.dur(it) - VE.overlaps()[d.index] - 1;
       } else {   // left trim: the right side stays where it is on screen
         var da = (d.x - d.x0) / px * sp, prevDur = VE.dur(it);
         if (photo) { it.a = 0; it.b = VE.clamp(d.b0 - da, mn, 1e9); }

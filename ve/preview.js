@@ -27,7 +27,7 @@
   };
   VE.newText = function (start) {
     return { id: VE.id(), start: start, dur: 3000, text: '', x: 0.5, y: 0.5, scale: 1, rot: 0, size: 50, color: '#FFFFFF', grad: null, opacity: 1, weight: 'bold', align: 'center', spacing: 0, lineH: 1, font: 'Roboto',
-      stroke: { on: false, color: '#000000', width: 3 }, shadow: { on: false, color: '#000000', opacity: 0.6, blur: 4, dist: 4, angle: 45 }, bgc: { on: false, color: '#000000', opacity: 0.6, radius: 4, padH: 8, padV: 4 }, animIn: null, animOut: null };
+      stroke: { on: false, color: '#000000', width: 3 }, shadow: { on: false, color: '#000000', opacity: 0.6, blur: 4, dist: 4, angle: 45 }, bgc: { on: false, color: '#000000', opacity: 0.6, radius: 4, padL: 8, padR: 8, padT: 4, padB: 4 }, animIn: null, animOut: null };
   };
   function rgba(hex, a) { var n = parseInt(hex.slice(1), 16); return 'rgba(' + (n >> 16) + ',' + (n >> 8 & 255) + ',' + (n & 255) + ',' + a + ')'; }
   VE.rgba = rgba;
@@ -51,15 +51,68 @@
     return out;
   };
   VE.karWord = function (t, local) { var s = VE.karSegs(t); for (var i = 0; i < s.length; i++) if (local >= s[i][1] && local < s[i][2]) return s[i][0]; return null; };
-  VE.drawText = function (c, W, H, t, alpha, hw) {   // hw: the index of the word to highlight (karaoke), or null
-    var k = W / 700 * t.scale, L = layoutText(c, t), padH = t.bgc.on ? t.bgc.padH : 0, padV = t.bgc.on ? t.bgc.padV : 0, hl = null;
+  // ── background padding: four sides (TextOverlay.backgroundPaddingLeft / Right / Top / Bottom); older saves carried two values ──
+  VE.padFix = function (B) { if (!B) return B; if (B.padL == null) { var ph = B.padH != null ? B.padH : 8, pv = B.padV != null ? B.padV : 4; B.padL = B.padR = ph; B.padT = B.padB = pv; } delete B.padH; delete B.padV; return B; };
+  function pad4(t) { var B = t.bgc; if (!B.on) return { l: 0, r: 0, t: 0, b: 0 }; if (B.padL == null) return { l: B.padH || 0, r: B.padH || 0, t: B.padV || 0, b: B.padV || 0 }; return { l: B.padL, r: B.padR, t: B.padT, b: B.padB }; }
+  // ── per-letter animation (animation/letter_animation_spec.dart, mirrored by LetterAnimation.kt / .swift) ──
+  // [id, label]: the index is the app's LetterAnimation index. An animation {letter: index, stag: 0..1, dur, type: '', fade: false}.
+  VE.LETTERS = [['typewriter', 'Typewriter'], ['zoomIn', 'Zoom'], ['fadeCascade', 'Fade'], ['slideUp', 'Slide Up'], ['pop', 'Pop'], ['wave', 'Wave'], ['colorCycle', 'Color'], ['slideDown', 'Slide Down'], ['slideLeft', 'Slide Left'], ['slideRight', 'Slide Right'],
+    ['fall', 'Fall'], ['rise', 'Rise'], ['shake', 'Shake'], ['flicker', 'Flicker'], ['spinIn', 'Spin'], ['wipeRight', 'Wipe Right'], ['wipeLeft', 'Wipe Left'], ['wipeUp', 'Wipe Up'], ['wipeDown', 'Wipe Down'], ['textFill', 'Fill'], ['slideToType', 'Snap']];
+  VE.animOn = function (a) { return !!a && (!!a.type || a.letter != null); };
+  function c01(v) { return v <= 0 ? 0 : v >= 1 ? 1 : v; }
+  VE.letterDelta = function (anim, i, n, progress, stagger) {   // LetterAnimationMath.applyIn: progress 0 = away, 1 = at home
+    var d = { dx: 0, dy: 0, s: 1, rot: 0, a: 1, cl: 0, ct: 0, cr: 0, cb: 0 }; if (n <= 0) return d;
+    var p = c01(progress), sg = c01(stagger), gp = p;
+    if (n > 1 && sg > 0) { var wl = 1 / (1 + (n - 1) * sg); gp = c01((p - i * sg * wl) / wl); }
+    var inv = 1 - gp, e = 1 - inv * inv * inv, q;
+    switch (anim) {
+      case 0: q = c01(gp / 0.08); d.a = q * q * (3 - 2 * q); break;
+      case 1: d.s = e; d.a = e; break;
+      case 2: d.a = e; break;
+      case 3: d.dy = (1 - e) * 0.10; d.a = e; break;
+      case 4: q = gp - 1; d.s = 1 + 3.7 * q * q * q + 2.7 * q * q; d.a = c01(gp * 2.5); break;
+      case 5: d.dy = (1 - gp) * 0.06 * Math.sin(i * 0.7 + (1 - gp) * 3); d.a = e; break;
+      case 7: d.dy = -(1 - e) * 0.10; d.a = e; break;
+      case 8: d.dx = (1 - e) * 0.15; d.a = e; break;
+      case 9: d.dx = -(1 - e) * 0.15; d.a = e; break;
+      case 10: d.dy = -(1 - e) * 0.12; d.rot = 1 - e; d.a = e; break;
+      case 11: d.dy = (1 - e) * 0.12; d.s = 0.3 + 0.7 * e; d.a = e; break;
+      case 12: d.dx = (1 - gp) * 0.04 * Math.sin(gp * 18 + i * 1.7); d.a = e; break;
+      case 13: d.a = c01(e - (1 - gp) * 0.6 * (0.5 + 0.5 * Math.sin(gp * 24 + i * 2.3))); break;
+      case 14: d.rot = (1 - e) * 3.14159; d.s = 0.3 + 0.7 * e; d.a = e; break;
+      case 15: d.a = c01(gp * 4); d.cr = 1 - gp; break;
+      case 16: d.a = c01(gp * 4); d.cl = 1 - gp; break;
+      case 17: d.a = c01(gp * 4); d.ct = 1 - gp; break;
+      case 18: d.a = c01(gp * 4); d.cb = 1 - gp; break;
+      case 19: var i0 = i / n, i1 = (i + 1) / n; if (p >= i1) d.a = 1; else if (p <= i0) d.a = 0; else d.cr = 1 - (p - i0) / (i1 - i0); break;   // one front sweeping across all the letters
+      case 20: d.dx = (1 - (gp < 0.85 ? gp / 0.85 : 1)) * 0.18; d.a = c01(gp * 6); break;
+    }
+    return d;
+  };
+  VE.letterState = function (it, local, len) {   // which letter animation runs at this moment (SceneRenderer.computeAnimationProgress + the per-letter path), or null
+    var A = it.animIn, B = it.animOut, s = null, r;
+    if (A && A.letter != null && A.dur > 0 && local < A.dur) { r = c01(local / A.dur); s = { ia: A.letter, ip: r * r * (3 - 2 * r), is: A.stag == null ? 0.25 : A.stag }; }
+    if (B && B.letter != null && B.dur > 0 && len - local < B.dur) { r = c01((len - local) / B.dur); s = s || {}; s.oa = B.letter; s.op = r * r * (3 - 2 * r); s.os = B.stag == null ? 0.25 : B.stag; }
+    return s;
+  };
+  var segm = null; try { segm = new Intl.Segmenter(undefined, { granularity: 'grapheme' }); } catch (e) {}
+  function clusters(s) { if (segm) { var o = []; for (var x of segm.segment(s)) o.push([x.index, x.segment.length]); return o; } var r = [], i = 0; Array.from(s).forEach(function (ch) { r.push([i, ch.length]); i += ch.length; }); return r; }
+  function glyphRects(c, t, L) {   // TextRasterizer._extractGlyphRects: one box per character, as wide as the character and as tall as its line; in the text's own units, from the text's centre
+    var out = [];
+    L.lines.forEach(function (ln, i) {
+      var lw = c.measureText(ln).width, lx = t.align === 'left' ? -L.w / 2 : t.align === 'right' ? L.w / 2 - lw : -lw / 2, top = -L.h / 2 + L.lh * i;
+      clusters(ln).forEach(function (g) { var a = c.measureText(ln.slice(0, g[0])).width, b = c.measureText(ln.slice(0, g[0] + g[1])).width; if (b - a > 0) out.push([lx + a, top, b - a, L.lh]); });
+    });
+    return out;
+  }
+  function textBody(c, t, L, p, k, hw) {   // the text at rest, in its own units; the origin is the centre of the box (text + padding)
+    var hl = null, ox = (p.l - p.r) / 2, oy = (p.t - p.b) / 2;
     if (hw != null && t.kar) { var wn = 0; L.lines.forEach(function (ln, i) { var re = /\S+/g, m; while ((m = re.exec(ln))) { if (wn === hw) hl = { i: i, s: m.index, e: m.index + m[0].length }; wn++; } }); }
-    var an = alpha && alpha.masks ? alpha : REST;
-    c.save(); c.translate(t.x * W, t.y * H); animApply(c, an, W, H); c.rotate(t.rot * Math.PI / 180); c.scale(k, k); c.globalAlpha = an.a * t.opacity; animMask(c, an, L.w + padH * 2, L.h + padV * 2); c.textBaseline = 'middle'; c.lineJoin = 'round';
+    c.save(); c.translate(ox, oy); c.textBaseline = 'middle'; c.lineJoin = 'round';
     if (t.bgc.on && t.bgc.perLine) {   // one rounded box per line, hugging that line (text_overlay_renderer.dart): lines touch, the padding above / below only on the first / last
       c.fillStyle = rgba(t.bgc.color, t.bgc.opacity); var nl = L.lines.length;
-      L.lines.forEach(function (ln, i) { var lw = c.measureText(ln).width; if (lw <= 0) return; var lx = t.align === 'left' ? -L.w / 2 : t.align === 'right' ? L.w / 2 - lw : -lw / 2, top = -L.h / 2 + L.lh * i - (i ? 0 : padV), hh = L.lh + (i ? 0 : padV) + (i === nl - 1 ? padV : 0); c.beginPath(); if (c.roundRect) c.roundRect(lx - padH, top, lw + padH * 2, hh, t.bgc.radius); else c.rect(lx - padH, top, lw + padH * 2, hh); c.fill(); });
-    } else if (t.bgc.on) { c.fillStyle = rgba(t.bgc.color, t.bgc.opacity); c.beginPath(); if (c.roundRect) c.roundRect(-L.w / 2 - padH, -L.h / 2 - padV, L.w + padH * 2, L.h + padV * 2, t.bgc.radius); else c.rect(-L.w / 2 - padH, -L.h / 2 - padV, L.w + padH * 2, L.h + padV * 2); c.fill(); }
+      L.lines.forEach(function (ln, i) { var lw = c.measureText(ln).width; if (lw <= 0) return; var lx = t.align === 'left' ? -L.w / 2 : t.align === 'right' ? L.w / 2 - lw : -lw / 2, top = -L.h / 2 + L.lh * i - (i ? 0 : p.t), hh = L.lh + (i ? 0 : p.t) + (i === nl - 1 ? p.b : 0); c.beginPath(); if (c.roundRect) c.roundRect(lx - p.l, top, lw + p.l + p.r, hh, t.bgc.radius); else c.rect(lx - p.l, top, lw + p.l + p.r, hh); c.fill(); });
+    } else if (t.bgc.on) { c.fillStyle = rgba(t.bgc.color, t.bgc.opacity); c.beginPath(); if (c.roundRect) c.roundRect(-L.w / 2 - p.l, -L.h / 2 - p.t, L.w + p.l + p.r, L.h + p.t + p.b, t.bgc.radius); else c.rect(-L.w / 2 - p.l, -L.h / 2 - p.t, L.w + p.l + p.r, L.h + p.t + p.b); c.fill(); }
     c.textAlign = t.align; var ax = t.align === 'left' ? -L.w / 2 : t.align === 'right' ? L.w / 2 : 0;
     if (hl) {   // where the spoken word sits on its line
       var hln = L.lines[hl.i], hlw = c.measureText(hln).width; hl.x = (t.align === 'left' ? ax : t.align === 'right' ? ax - hlw : ax - hlw / 2) + c.measureText(hln.slice(0, hl.s)).width; hl.w = c.measureText(hln.slice(hl.s, hl.e)).width; hl.y = -L.h / 2 + L.lh * (hl.i + 0.5);
@@ -77,8 +130,33 @@
       c.fillStyle = fill; c.fillText(ln, ax, y); c.shadowColor = 'transparent'; c.shadowBlur = 0; c.shadowOffsetX = c.shadowOffsetY = 0;
       if (hl && hl.i === i) { c.textAlign = 'left'; c.fillStyle = t.kar.color; c.fillText(ln.slice(hl.s, hl.e), hl.x, y); c.textAlign = t.align; }
     });
-    c.restore(); try { c.letterSpacing = '0px'; } catch (e) {}
-    return { cx: t.x * W, cy: t.y * H, w: (L.w + padH * 2 + 8) * k, h: (L.h + padV * 2 + 4) * k, rot: t.rot };
+    c.restore();
+  }
+  var atlas = null;
+  function drawLetters(c, W, H, t, k, an, L, p, hw, la) {   // SceneRenderer.drawTextSourceLetters + CompositorRenderer.drawTextSourceLetter:
+    // the finished text picture is cut into one piece per character and every piece is moved / scaled / turned / faded / clipped on its own.
+    // As in the app only the characters' own boxes are drawn while the animation runs (the padding around the text is not).
+    var bw = L.w + p.l + p.r, bh = L.h + p.t + p.b, ka = Math.min(k, 4096 / (bw + 2), 4096 / (bh + 2)), aw = Math.max(2, Math.ceil(bw * ka) + 2), ah = Math.max(2, Math.ceil(bh * ka) + 2);
+    if (!atlas) atlas = document.createElement('canvas'); if (atlas.width !== aw || atlas.height !== ah) { atlas.width = aw; atlas.height = ah; }
+    var g = atlas.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, aw, ah); g.globalAlpha = 1; g.setTransform(ka, 0, 0, ka, aw / 2, ah / 2); layoutText(g, t); textBody(g, t, L, p, ka, hw); try { g.letterSpacing = '0px'; } catch (e) {}
+    var R = glyphRects(c, t, L), n = R.length, ox = (p.l - p.r) / 2, oy = (p.t - p.b) / 2, rot = t.rot * Math.PI / 180, co = Math.cos(rot), si = Math.sin(rot), cx = t.x * W, cy = t.y * H;
+    for (var i = 0; i < n; i++) {
+      var d = { dx: 0, dy: 0, s: 1, rot: 0, a: 1, cl: 0, ct: 0, cr: 0, cb: 0 };
+      [[la.ia, la.ip, la.is], [la.oa, la.op, la.os]].forEach(function (q) { if (q[0] == null) return; var e = VE.letterDelta(q[0], i, n, q[1], q[2]); d.dx += e.dx; d.dy += e.dy; d.s *= e.s; d.rot += e.rot; d.a *= e.a; d.cl = Math.max(d.cl, e.cl); d.ct = Math.max(d.ct, e.ct); d.cr = Math.max(d.cr, e.cr); d.cb = Math.max(d.cb, e.cb); });
+      d.cl = c01(d.cl); d.ct = c01(d.ct); d.cr = c01(d.cr); d.cb = c01(d.cb); if (d.cl + d.cr >= 0.999 || d.ct + d.cb >= 0.999) continue;
+      var al = an.a * t.opacity * c01(d.a); if (al <= 0) continue;
+      var r = R[i], x0 = r[0] + ox + r[2] * d.cl, y0 = r[1] + oy + r[3] * d.ct, w = r[2] * (1 - d.cl - d.cr), hh = r[3] * (1 - d.ct - d.cb), mx = x0 + w / 2, my = y0 + hh / 2;
+      c.save(); c.globalAlpha = al; c.translate(cx + (mx * co - my * si) * k + d.dx * W, cy + (mx * si + my * co) * k + d.dy * H); c.rotate(rot + d.rot); c.scale(d.s, d.s);
+      c.drawImage(atlas, aw / 2 + x0 * ka, ah / 2 + y0 * ka, w * ka, hh * ka, -w * k / 2, -hh * k / 2, w * k, hh * k); c.restore();
+    }
+  }
+  VE.drawText = function (c, W, H, t, alpha, hw, la) {   // hw: the index of the word to highlight (karaoke), or null; la: the running letter animation (VE.letterState), or null
+    var k = W / 700 * t.scale, L = layoutText(c, t), p = pad4(t), bw = L.w + p.l + p.r, bh = L.h + p.t + p.b;
+    var an = alpha && alpha.masks ? alpha : REST;
+    if (la) drawLetters(c, W, H, t, k, an, L, p, hw, la);
+    else { c.save(); c.translate(t.x * W, t.y * H); animApply(c, an, W, H); c.rotate(t.rot * Math.PI / 180); c.scale(k, k); c.globalAlpha = an.a * t.opacity; animMask(c, an, bw, bh); textBody(c, t, L, p, k, hw); c.restore(); }
+    try { c.letterSpacing = '0px'; } catch (e) {}
+    return { cx: t.x * W, cy: t.y * H, w: (bw + 8) * k, h: (bh + 4) * k, rot: t.rot };
   };
 
   // ── shapes (shape_overlay.dart, shape_overlay_renderer.dart) ──
@@ -288,7 +366,7 @@
     }
     for (ti = VE.P.texts.length - 1; ti >= 0; ti--) {
       if (st.hidden.text[ti]) continue;
-      VE.P.texts[ti].forEach(function (it) { var local = t - it.start; if (local < 0 || local >= it.dur) return; out.push({ type: 'text', id: it.id, b: VE.drawText(c, W, H, VE.kfApply(it, local), animAlpha(it, local, it.dur), VE.karWord(it, local)) }); });
+      VE.P.texts[ti].forEach(function (it) { var local = t - it.start; if (local < 0 || local >= it.dur) return; out.push({ type: 'text', id: it.id, b: VE.drawText(c, W, H, VE.kfApply(it, local), animAlpha(it, local, it.dur), VE.karWord(it, local), VE.letterState(it, local, it.dur)) }); });
     }
     return out;
   };
@@ -522,6 +600,11 @@
     var it = VE.selItem(), n = Object.keys(gp).length; if (it && it.kf && n === 1 && st.sel) VE.kfLoad(st.sel.type, it);
     if (st.maskEdit && it && it.mask && it.mask.type && it.tf && selBox() && !btn) {
       var pts = Object.keys(gp).map(function (q) { return gp[q]; }), mh = e.target.closest('[data-mh]'), A = mAxes(it, selBox()); if (gd && (gd.kind === 'mask' || gd.kind === 'mh')) VE.dragEnd('Move mask');
+      if (mh && n === 1) {   // next to a small picture the handles' touch areas (22 px around each) reach the middle of the mask: a handle's area never comes closer than 12 px to the centre, and a press there moves the mask
+        var hr = mh.getBoundingClientRect(), hcx = hr.left + hr.width / 2, hcy = hr.top + hr.height / 2, c0 = A.out(0, 0), ccx = r.left + c0.x / k, ccy = r.top + c0.y / k;
+        var dh = Math.hypot(e.clientX - hcx, e.clientY - hcy), dc = Math.hypot(e.clientX - ccx, e.clientY - ccy), reach = VE.clamp(Math.hypot(hcx - ccx, hcy - ccy) - 12, 13, 22);
+        if (dh > reach && dc < dh && maskHas(it.mask, A, A.inv(x, y))) mh = null;
+      }
       if (n >= 2) { VE.dragBegin(); gd = { kind: 'mpinch', it: it, d0: Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y), w0: it.mask.w, h0: it.mask.h }; }
       else if (mh) { var hn = mh.getAttribute('data-mh'), hp = maskHandles(it.mask, A).filter(function (q) { return q[0] === hn; })[0], ho = A.out(hp[1], hp[2]), lq = A.loc(ho.x, ho.y); VE.dragBegin(); gd = { kind: 'mh', h: hn, it: it, b: selBox(), ox: x - ho.x, oy: y - ho.y, r0: it.mask.rot || 0, a0: Math.atan2(lq.y, lq.x) }; if (hn === 'rot') { gd.ox = gd.oy = 0; var l2 = A.loc(x, y); gd.a0 = Math.atan2(l2.y, l2.x); } }
       else if (maskHas(it.mask, A, A.inv(x, y))) { VE.dragBegin(); gd = { kind: 'mask', it: it, x0: x, y0: y, cx0: it.mask.cx, cy0: it.mask.cy, geo: maskGeo(it, selBox()) }; }

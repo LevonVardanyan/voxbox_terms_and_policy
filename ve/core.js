@@ -104,7 +104,7 @@
   VE.linkFollow = function (old) {   // LinkedItems.follow: after a main-track change
     var opt = VE.linkOpt || {}; VE.linkOpt = null; var P = VE.P, res = { moved: 0, unlinked: 0, deleted: 0 };
     if (!old || !VE.LANES.some(function (k) { return P[k].some(function (tr) { return tr.some(function (it) { return it.link != null; }); }); })) return res;
-    var np = VE.linkPos(), sp = opt.splits || {}, del = opt.del || {}, rel = opt.relink || {}, splitOld = {}, deltas = {};
+    var np = VE.linkPos(), sp = opt.splits || {}, del = opt.del || {}, rel = opt.relink || {}, splitOld = {}, deltas = {}, landed = [];
     Object.keys(sp).forEach(function (k) { splitOld[sp[k].right] = sp[k].at; });
     if (!opt.noMove) Object.keys(np).forEach(function (id) { var o = old[id] != null ? old[id] : splitOld[id]; if (o != null && Math.abs(o - np[id]) > 0.01) deltas[id] = np[id] - o; });
     VE.LANES.forEach(function (key) { P[key].forEach(function (tr) {
@@ -114,16 +114,32 @@
         if (sp[id] && it.start >= sp[id].at - 0.5) it.link = id = sp[id].right;   // a split hands the items over its right half to that half
         if (rel[id]) { var u = VE.clipUnder(it.start); if (u && u.id !== id) it.link = id = u.id; }
         if (!(id in np)) { delete it.link; res.unlinked++; continue; }           // its clip left the main track
-        if (deltas[id]) { var d = Math.max(deltas[id], -it.start); if (d) { it.start += d; res.moved++; } }   // never before 0:00
+        if (deltas[id]) { var d = Math.max(deltas[id], -it.start); if (d) { it.start += d; res.moved++; if (key !== 'audio') landed.push([key, tr, it]); } }   // never before 0:00
       }
     }); });
+    // An item that followed its clip onto another item of its track: the app leaves the two on top of each other (LinkedItems.follow only shifts).
+    // A web track holds one item at a time (a drop onto another item is refused), so the follower moves to the first track with room, or a new one; its link and time stay.
+    if (!VE.linkLive) landed.forEach(function (q) {
+      var trs = P[q[0]], tr = q[1], it = q[2]; if (tr.indexOf(it) < 0 || VE.fits(tr, it)) return;
+      tr.splice(tr.indexOf(it), 1); for (var t = 0; t < trs.length; t++) if (VE.fits(trs[t], it)) { trs[t].push(it); res.pushed = (res.pushed || 0) + 1; return; }
+      trs.push([it]); res.pushed = (res.pushed || 0) + 1;
+    });
     return res;
   };
+  VE.linkSettle = function (clipIds) {   // after a live follow: the followers that ended on another item of their track get a track with room
+    var P = VE.P; ['texts', 'overlays', 'shapes'].forEach(function (key) { var trs = P[key]; trs.slice().forEach(function (tr) { tr.slice().forEach(function (it) {
+      if (it.link == null || !clipIds[it.link] || VE.fits(tr, it)) return; tr.splice(tr.indexOf(it), 1);
+      for (var t = 0; t < trs.length; t++) if (VE.fits(trs[t], it)) { trs[t].push(it); return; } trs.push([it]);
+    }); }); });
+  };
   VE.act = function (name, fn) { VE.flush(); var b = VE.snap(), lp = VE.linkPos(); VE.linkOpt = null; if (fn() === false) return false; VE.linkFollow(lp); VE.prune(); push(name, b); VE.changed(); return true; };
-  var dragBefore = null, dragLink = null;
+  var dragBefore = null, dragLink = null, dragLink0 = null;
   VE.dragBegin = function () { VE.flush(); dragBefore = VE.snap(); dragLink = VE.linkPos(); };
-  VE.dragEnd = function (name) { if (dragBefore == null) return; VE.linkFollow(dragLink); VE.prune(); if (dragBefore !== VE.snap()) push(name, dragBefore); dragBefore = null; VE.changed(); };
-  VE.dragCancel = function () { if (dragBefore != null) { VE.P = JSON.parse(dragBefore); dragBefore = null; VE.changed(); } };
+  VE.dragFollow = function () {   // while the right edge of a main clip is dragged, the items linked to the later clips move with them (the app sends a trim event per move)
+    if (dragBefore == null) return; if (!dragLink0) dragLink0 = dragLink; VE.linkLive = true; var o = VE.linkOpt; VE.linkFollow(dragLink); VE.linkOpt = o; VE.linkLive = false; dragLink = VE.linkPos();
+  };
+  VE.dragEnd = function (name) { if (dragBefore == null) return; if (dragLink0) { var lp = VE.linkPos(), mv = {}; Object.keys(lp).forEach(function (id) { if (dragLink0[id] != null && Math.abs(dragLink0[id] - lp[id]) > 0.01) mv[id] = 1; }); dragLink0 = null; VE.linkSettle(mv); } VE.linkFollow(dragLink); VE.prune(); if (dragBefore !== VE.snap()) push(name, dragBefore); dragBefore = null; VE.changed(); };
+  VE.dragCancel = function () { dragLink0 = null; if (dragBefore != null) { VE.P = JSON.parse(dragBefore); dragBefore = null; VE.changed(); } };
   function restore(from, to, word) {
     var e = from.pop(), was = VE.st.sel; if (!e) return;
     to.push({ name: e.name, s: VE.snap(), pos: VE.st.pos }); VE.P = JSON.parse(e.s); VE.st.pos = e.pos;

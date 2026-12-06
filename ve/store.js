@@ -105,6 +105,7 @@
           var P = JSON.parse(rec.P), lost = 0, ok = function (it) { if (map[it.mid]) { it.mid = map[it.mid]; if (it.ai && VE.aiRemap) VE.aiRemap(it, map); return true; } lost++; return false; };
           var pkToNew = {}; Object.keys(rec.mm).forEach(function (old) { if (map[old]) pkToNew[rec.mm[old]] = map[old]; });
           P.clips = P.clips.filter(ok); P.overlays = P.overlays.map(function (t) { return t.filter(ok); });
+          (P.texts || []).forEach(function (tr) { tr.forEach(function (t) { VE.padFix(t.bgc); }); });   // saves made before the four padding sliders carried two values
           P.audio = P.audio.map(function (t) { return t.filter(function (a) {
             var sig = a.apk ? a.apk.slice(a.apk.indexOf('#') + 1) : null, oldSrc = a.mid; if (!ok(a)) return false;
             if (sig) { var pr = (rec.proc || []).filter(function (q) { return q.sig === sig && q.src === rec.mm[oldSrc]; })[0]; if (pr && pkToNew[pr.pk] && VE.aproc) { a.apk = a.mid + '#' + sig; VE.aproc[a.apk] = pkToNew[pr.pk]; VE.media[pkToNew[pr.pk]].isProc = true; } else delete a.apk; }

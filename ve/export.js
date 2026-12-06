@@ -253,7 +253,7 @@
   VE.exportWindows = function (F) {   // [{s (seconds, on the frame grid), n frames}]
     var P = VE.P, r = [], stt = VE.starts(), ov = VE.overlaps(), T = VE.total();
     function add(a, b) { if (b > a) r.push([Math.max(0, a), Math.min(T, b)]); }
-    function item(it, start, len) { if (needsPainter(it)) return add(start, start + len); if (it.animIn && it.animIn.type) add(start, start + it.animIn.dur); if (it.animOut && it.animOut.type) add(start + len - it.animOut.dur, start + len); }
+    function item(it, start, len) { if (needsPainter(it)) return add(start, start + len); if (VE.animOn(it.animIn)) add(start, start + it.animIn.dur); if (VE.animOn(it.animOut)) add(start + len - it.animOut.dur, start + len); }
     P.clips.forEach(function (c, i) { item(c, stt[i], VE.dur(c)); if (ov[i] > 0 && c.trans && !VE.XFADE[c.trans.type]) add(stt[i + 1], stt[i + 1] + ov[i]); });
     P.overlays.forEach(function (tr, ti) { if (!st.hidden.overlay[ti]) tr.forEach(function (o) { item(o, o.start, VE.idur(o)); }); });
     P.texts.forEach(function (tr, ti) { if (!st.hidden.text[ti]) tr.forEach(function (o) { item(o, o.start, o.dur); }); });
