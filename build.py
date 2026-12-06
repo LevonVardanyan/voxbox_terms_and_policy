@@ -139,7 +139,7 @@ def phone(src, alt):
 
 import tutorials as _tut0
 TUT_INDEX = [[t['title'], f"/tutorials/{a['slug']}/{t['slug']}/", a['name']] for a in _tut0.load() for t in a['tutorials']]
-NAV = [("/online/", "Online tools"), ("/tutorials/", "Tutorials"), ("/app/", "The app"), ("/tools/", "App tools"), ("/models/", "AI models"), ("/app/#pricing", "Pricing"), ("/faq/", "FAQ"), ("/support/", "Support")]
+NAV = [("/online/", "Online tools"), ("/ai/", "AI tools"), ("/tutorials/", "Tutorials"), ("/app/", "The app"), ("/tools/", "App tools"), ("/models/", "AI models"), ("/app/#pricing", "Pricing"), ("/support/", "Support")]
 WORD = '<a class="word" href="/"><b>VoxBox</b><small>AI Media Editor</small></a>'
 
 def head(title, desc, path, current=None):
@@ -656,6 +656,8 @@ PAGES.update(_online.pages(head, FOOT, stores, tool_row, icon, ver, _studio.rows
 PAGES.update(_studio.pages(head, FOOT, stores, tool_row, icon, ver))
 import account as _account
 PAGES.update(_account.pages(head, FOOT, ver))
+import ai as _ai
+PAGES.update(_ai.pages(head, FOOT, stores, tool_row, icon, ver))
 # stale tutorial pages (a tutorial was renamed or dropped): remove their folders
 import shutil
 for _d, _sub, _f in os.walk(os.path.join(ROOT, "tutorials"), topdown=False):
