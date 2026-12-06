@@ -15,7 +15,9 @@ def ctl(key, icon, label, cls=""):
 
 
 def body():
-    top = ('<div class="dp-top"><b>Drum Pad</b><span class="grow"></span>'
+    top = ('<div class="dp-top"><button class="dp-home" data-a="home" aria-label="Home" title="Home"><img src="/dp/icons/ic_home.svg" alt=""><span>Home</span></button>'
+           '<b>Drum Pad</b><span class="dp-saved" aria-live="polite"></span><span class="grow"></span>'
+           '<button class="dp-quiet" data-a="take" hidden>Last recording</button>'
            '<button class="dp-quiet" data-a="example">Open example</button></div>')
     ctls = ('<div class="dp-ctl">' + ctl("grid", "grid_on", "Beat grid", "o") + ctl("rec", "fiber_manual_record", "Record")
             + ctl("add", "add", "Add pad") + ctl("remove", "remove", "Remove pad") + ctl("stop", "stop_circle", "Stop All", "o") + '</div>')
@@ -41,4 +43,9 @@ def body():
             '<div class="dp-busy" hidden><div class="dp-bcard"><svg viewBox="0 0 36 36"><circle class="t" cx="18" cy="18" r="15"/><circle class="p" cx="18" cy="18" r="15"/></svg><span></span></div></div>'
             '<div class="dp-toast" hidden>' + mi("info") + '<span></span></div>'
             '<input type="file" accept="audio/*" hidden>')
-    return '<div id="drum" class="dpx">' + top + ctls + side + main + tail + over + '</div>'
+    # the start screen: the projects kept in this browser (rows as in the app's Projects tab) above New project
+    start = ('<div class="dp-start" hidden><div class="dp-sin"><b class="dp-st" data-yours>Your projects</b><div class="dp-plist"></div>'
+             '<b class="dp-st">New project</b>'
+             '<button class="dp-new" data-a="new"><span class="dp-newi">' + mi("add") + '</span><span class="dp-pinfo"><b>New drum kit</b><em>Empty pads to fill with your sounds</em></span></button>'
+             '<p class="dp-keep">Projects are saved automatically and kept in this browser on this device.</p><p class="dp-snote" data-note></p></div></div>')
+    return '<div id="drum" class="dpx">' + top + ctls + side + main + tail + start + over + '</div>'

@@ -1,7 +1,7 @@
 """The VoxBox Audio Mixer for the web: the app's mixer screen, ported (see mx/*.js).
 studio.py plugs this module in: body() is the page's tool markup, SCRIPTS load in order, CSS is its stylesheet."""
 
-SCRIPTS = ["mx/core.js", "mx/timeline.js", "mx/ui.js"]
+SCRIPTS = ["mx/core.js", "mx/timeline.js", "mx/ui.js", "mx/store.js"]
 CSS = "mx/mx.css"
 
 

@@ -188,18 +188,22 @@
 
 /* desktop (1000 px and wider): a tool bar across the top, the pads filling the stage, and an inspector column
    on the right that holds the beat grid, the pad's settings, the sound chooser and the save options. */
-.dpx.desk { display: grid; grid-template-columns: auto minmax(0, 1fr) auto 400px; grid-template-rows: auto minmax(0, 1fr) auto auto; --s: 1; }
+.dpx.desk { display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto 400px; grid-template-rows: auto minmax(0, 1fr) auto auto; --s: 1; }
 .dpx.desk .dp-top, .dpx.desk .dp-main, .dpx.desk .dp-right { display: contents; }
 .dpx.desk .dp-top b, .dpx.desk .dp-top .grow { display: none; }
-.dpx.desk .dp-top [data-a="example"] { grid-column: 3; grid-row: 1; align-self: center; margin-right: 16px; background: var(--grad) !important; height: 40px; padding: 0 18px !important; border-radius: 20px; font-size: 14px !important; }
-.dpx.desk .dp-ctl { grid-column: 1; grid-row: 1; padding: 14px 10px 12px; }
-.dpx.desk .dp-c { flex: none; width: 92px; }
-.dpx.desk .dp-hint { grid-column: 2; grid-row: 1; align-self: center; justify-content: flex-start; text-align: left; font-size: 14px; padding: 0 16px; }
+.dpx.desk .dp-top .dp-quiet { grid-column: 4; grid-row: 1; align-self: center; margin-right: 16px; white-space: nowrap; background: var(--grad) !important; height: 40px; padding: 0 18px !important; border-radius: 20px; font-size: 14px !important; }
+.dpx.desk .dp-ctl { grid-column: 2; grid-row: 1; padding: 14px 10px 12px 0; }
+.dpx.desk .dp-home { grid-column: 1; grid-row: 1; align-self: start; width: 84px; height: auto; margin: 14px 0 12px 10px; border-radius: 0; flex-direction: column; gap: 6px; background: none !important; }
+.dpx.desk .dp-home img { width: 24px; height: 24px; padding: 12px; box-sizing: content-box; border-radius: 50%; background: var(--surface); }
+.dpx.desk .dp-home span { display: block; font-size: 12px; color: var(--soft); }
+.dpx.desk .dp-saved { grid-column: 3; grid-row: 1; align-self: end; justify-self: start; margin: 0 0 14px 16px; }
+.dpx.desk .dp-c { flex: none; width: 84px; }
+.dpx.desk .dp-hint { grid-column: 3; grid-row: 1; align-self: center; justify-content: flex-start; text-align: left; font-size: 14px; padding: 0 16px; }
 .dpx.desk .dp-hint .mi { font-size: 18px; }
-.dpx.desk .dp-pads { grid-column: 1 / 4; grid-row: 2; margin: 0 8px 8px; }
-.dpx.desk .dp-note { grid-column: 1 / 4; grid-row: 3; font-size: 13px; }
-.dpx.desk .dp-rec { grid-column: 1 / 4; grid-row: 4; justify-self: center; width: min(440px, calc(100% - 32px)); margin-bottom: 14px; }
-.dpx.desk .dp-side { display: flex; flex-direction: column; position: relative; grid-column: 4; grid-row: 1 / 5; min-height: 0; overflow-y: auto; background: var(--surface); border-left: 1px solid rgba(255,255,255,.08); scrollbar-width: thin; scrollbar-color: var(--control) transparent; }
+.dpx.desk .dp-pads { grid-column: 1 / 5; grid-row: 2; margin: 0 8px 8px; }
+.dpx.desk .dp-note { grid-column: 1 / 5; grid-row: 3; font-size: 13px; }
+.dpx.desk .dp-rec { grid-column: 1 / 5; grid-row: 4; justify-self: center; width: min(440px, calc(100% - 32px)); margin-bottom: 14px; }
+.dpx.desk .dp-side { display: flex; flex-direction: column; position: relative; grid-column: 5; grid-row: 1 / 5; min-height: 0; overflow-y: auto; background: var(--surface); border-left: 1px solid rgba(255,255,255,.08); scrollbar-width: thin; scrollbar-color: var(--control) transparent; }
 .dpx.desk .dp-beat { padding: 6px 4px 0; }
 .dpx.desk .dp-card { border-radius: 0; }
 .dpx.desk .dp-idle { display: flex; flex-direction: column; gap: 14px; padding: 22px 20px; }
@@ -218,6 +222,30 @@
 .dpx.desk .dp-dlg.dock { place-items: stretch end; padding: 0; background: rgba(0,0,0,.55); }
 .dpx.desk .dp-dlg.dock .dp-dcard { width: 400px; max-width: 400px; border-radius: 0; border-left: 1px solid rgba(255,255,255,.08); overflow-y: auto; }
 .dpx.desk .dp-toast { left: calc(50% - 200px); bottom: 28px; }
+/* a narrow desktop has no room for the hint next to a button in the tool row; the inspector says the same */
+@media (max-width: 1399px) { .dpx.desk:has(.dp-top .dp-quiet:not([hidden])) .dp-hint { display: none; } .dpx.desk .dp-top .dp-quiet { grid-column: 3 / 5; justify-self: end; } }
+/* Home, the Saved mark, and the start screen: Your projects (rows as in the app's Projects tab) above New project */
+.dp-home { flex: none; width: calc(40 * var(--u)); height: calc(40 * var(--u)); margin-left: calc(-8 * var(--u)); border-radius: 50%; display: flex !important; align-items: center; justify-content: center; }
+.dp-home img { width: calc(22 * var(--u)); height: calc(22 * var(--u)); } .dp-home span { display: none; }
+.dp-home:disabled { opacity: .4; cursor: default; }
+.dp-saved { font-size: 12px; color: var(--label); white-space: nowrap; margin-left: 4px; } .dp-saved.bad { color: #FFB74D; }
+.dp-bpms.drag { cursor: grabbing; } .dp-bpms.drag button { pointer-events: none; }
+.dp-start { position: absolute; inset: 0; z-index: 12; background: var(--screen); overflow-y: auto; display: flex; flex-direction: column; align-items: center; padding: 20px 16px 28px; }
+.dp-sin { width: min(720px, 100%); display: flex; flex-direction: column; gap: 10px; text-align: left; margin: auto 0; }
+.dp-st { font-size: 18px; font-weight: 700; margin-top: 6px; }
+.dp-plist { display: grid; grid-template-columns: 1fr; gap: 8px; } .dpx.desk .dp-plist { grid-template-columns: 1fr 1fr; }
+.dp-pcard, .dp-new { display: flex !important; align-items: center; gap: 12px; padding: 8px 6px 8px 8px !important; border-radius: 18px; background: var(--surface) !important; cursor: pointer; min-width: 0; border: 1px solid transparent !important; text-align: left; }
+.dp-pcard:hover, .dp-pcard:focus-visible, .dp-new:hover, .dp-new:focus-visible { border-color: var(--control) !important; outline: none; }
+.dp-pthumb, .dp-newi { flex: none; width: 64px; height: 64px; border-radius: 12px; background: #0C0C0E center / cover no-repeat; display: grid; place-items: center; }
+.dp-newi { background: var(--grad); } .dp-newi .mi { font-size: 30px; color: #fff; }
+.dp-pinfo { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; } .dp-pinfo b { font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .dp-pinfo em { font-style: normal; font-size: 12.5px; color: var(--label); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dp-pmore { flex: none; width: 40px; height: 40px; border-radius: 50%; display: grid !important; place-items: center; color: var(--soft) !important; } .dp-pmore:hover { background: var(--control) !important; } .dp-pmore svg { pointer-events: none; }
+.dp-new { width: 100%; } .dpx.desk .dp-new { width: calc(50% - 4px); }
+.dp-keep, .dp-snote { margin: 4px 0 0; font-size: 12.5px; color: var(--label); } .dp-snote { color: #FFB74D; } .dp-snote:empty { display: none; }
+.dp-menuback { position: absolute; inset: 0; z-index: 15; }
+.dp-menu { position: absolute; min-width: 180px; padding: 6px; border-radius: 16px; background: var(--raised); box-shadow: 0 8px 24px rgba(0,0,0,.5); display: flex; flex-direction: column; }
+.dp-menu button { height: 44px; padding: 0 14px !important; border-radius: 10px; text-align: left; font-size: 15px !important; } .dp-menu button:hover { background: var(--item) !important; } .dp-menu button.red { color: #FF6B6B !important; }
+.dp-in { width: 100%; height: 48px; margin-top: 14px; padding: 0 14px; border-radius: 14px; border: 1px solid var(--control); background: var(--raised); color: #fff; font: 400 16px Roboto, system-ui, sans-serif; outline: none; user-select: text; -webkit-user-select: text; } .dp-in:focus { border-color: var(--acc); }
 /* this page only (the stylesheet loads on the drum pad page): one slim title line above the workspace */
 @media (min-width: 1000px) {
   .tool-head { padding: 10px 0 6px !important; }

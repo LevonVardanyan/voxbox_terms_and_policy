@@ -13,7 +13,8 @@
   function G() {
     var w = root.clientWidth, desk = w >= 1000, land = !desk && w > 760, mult = S.settings.trackSize, th = 72 * mult, b = desk ? Math.min(32, th - 14) : (th - 6) / 2, lane = S.recording ? 72 : 0, n = S.tracks.length;
     var o = { desk: desk, land: land, off: desk ? 150 : land ? 280 : 170, th: th, b: b, colW: desk ? 150 : 4 + b + 2 + b + 4, top: 25 + lane, lane: lane, n: n, right: land ? 60 : 0 };
-    o.underY = o.top + n * th + (land || desk ? 0 : 34); o.contentH = o.underY + 48 + (desk ? 12 : 44); return o;
+    o.gap = land ? 0 : desk ? 40 : 34;   // room for the quick actions under a clip of the last track
+    o.underY = o.top + n * th + o.gap; o.contentH = o.underY + 48 + (desk ? 12 : 44); return o;
   }
   MX.geom = G;
   function X(t) { return G().off + px(t) - S.scrollX; }
@@ -110,7 +111,7 @@
     }
     if (snapAt >= 0) { var sx = X(snapAt); g.fillStyle = '#FFA726'; g.fillRect(sx - 1, q.top, 2, q.n * q.th); g.beginPath(); g.moveTo(sx - 6, q.top); g.lineTo(sx + 6, q.top); g.lineTo(sx, q.top + 8); g.closePath(); g.fill(); }
     // the row under the tracks
-    var uy = y0 + q.n * q.th + (q.land || q.desk ? 0 : 34), cy = uy + 24, bx = q.desk ? q.off + 8 : 2;
+    var uy = y0 + q.n * q.th + q.gap, cy = uy + 24, bx = q.desk ? q.off + 8 : 2;
     circle(bx + 13, cy, 13, '#3A3A41'); icon('first_page', bx + 13, cy, 18, 'rgba(255,255,255,.8)'); circle(bx + 43, cy, 13, '#3A3A41'); icon('last_page', bx + 43, cy, 18, 'rgba(255,255,255,.8)');
     circle(bx + 79, cy, 13, S.multi ? '#5DB3E3' : '#3A3A41'); icon('check', bx + 79, cy, 18, S.multi ? '#0C0C0E' : 'rgba(255,255,255,.55)');
     text('Multi-select', bx + 98, cy, (S.multi ? '600 ' : '') + '12px Roboto, sans-serif', S.multi ? '#5DB3E3' : 'rgba(255,255,255,.8)', 'middle'); var mw = g.measureText('Multi-select').width;
@@ -155,7 +156,7 @@
   }
   function placeQuick(q, y0) {   // the Quick-actions toolbar under the selected clip
     var c = S.sel.length === 1 && MX.find(S.sel[0]), show = !!c && S.settings.quick && !drag && !S.floating && !S.recording && !S.playing;
-    if (show) { var top = y0 + c.ti * q.th + q.th - 4 + 6; show = top > q.top - 10 && top < H - 30; if (show) { quick.style.top = top + 'px'; var ql = q.desk ? Math.max(q.off + 6, X(vs(c.c)) + 6) : q.off + 8; if (q.desk && quickAt && quickAt.id === c.c.id) { ql = quickAt.x; quick.style.top = Math.min(H - 40, quickAt.y + 6) + 'px'; } quick.style.left = Math.max(4, Math.min(W - q.right - quick.offsetWidth - 4, ql)) + 'px'; } }
+    if (show) { var top = y0 + c.ti * q.th + q.th - 4 + 6; show = top > q.top - 10 && top < H - 30; if (show) { quick.style.top = top + 'px'; var ql = q.desk ? Math.max(q.off + 72, X(vs(c.c)) + 6) : q.off + 8; /* desktop: clear of the delete icon of an empty track below */ if (q.desk && quickAt && quickAt.id === c.c.id) { ql = quickAt.x; quick.style.top = Math.min(H - 40, quickAt.y + 6) + 'px'; } quick.style.left = Math.max(4, Math.min(W - q.right - quick.offsetWidth - 4, ql)) + 'px'; } }
     quick.classList.toggle('on', show);
   }
   function ask() { if (!need) { need = true; requestAnimationFrame(draw); } }
@@ -202,7 +203,7 @@
 
   // ── tap ──
   function tap(p) {
-    var q = G(), uy = q.top - S.scrollY + q.n * q.th + (q.land || q.desk ? 0 : 34), i, bx = UR.bx || 2; quickAt = null;
+    var q = G(), uy = q.top - S.scrollY + q.n * q.th + q.gap, i, bx = UR.bx || 2; quickAt = null;
     if (S.floating) {
       if (Math.hypot(p.x - (W - q.right - 28), p.y - 28) < 22) return MX.cancelFloating();
       if (S.floating.items.some(function (it) { return it.c._fx && Math.hypot(p.x - it.c._fx[0], p.y - it.c._fx[1]) < 16; })) return MX.cancelFloating();
@@ -243,7 +244,9 @@
     if (q.desk && p.y < 25 && p.x >= q.off && !S.recording) { d.mode = 'seek'; S.ph = Math.max(0, ms(p.x - q.off + S.scrollX)); MX.changed('scroll'); return d; }   // desktop: click or drag on the ruler moves the playhead
     var h = !S.recording && handleAt(p, q);
     if (h) { d.cand = 'trim'; d.clip = h.c; d.side = h.side; d.o = { so: h.c.so, eo: h.c.eo }; d.pts = snapPoints([h.c.id]); return d; }
-    var hits = S.playing || S.recording ? [] : clipsAt(p, q).filter(function (c) { return S.sel.indexOf(c.id) >= 0; });
+    var under = S.playing || S.recording ? [] : clipsAt(p, q), hits = under.filter(function (c) { return S.sel.indexOf(c.id) >= 0; });
+    // a mouse on the desktop: pressing a clip that is not selected yet selects it, so it can be dragged in the same move
+    if (!hits.length && under.length && q.desk && e.pointerType === 'mouse') { var c0 = under[under.length - 1]; if (!c0.failed && !S.tracks[trackAt(p.y, q)].lock) { if (S.multi) S.sel.push(c0.id); else S.sel = [c0.id]; d.pre = c0; hits = [c0]; quickAt = null; MX.changed('sel'); } }
     if (hits.length && !MX.selClips().some(function (c) { return MX.find(c.id).t.lock; })) { d.cand = 'drag'; d.clip = hits[0]; d.orig = MX.selClips().map(function (c) { return { c: c, pos: c.pos }; }); d.pts = snapPoints(S.sel); }
     else d.cand = 'scroll';
     return d;
@@ -278,8 +281,11 @@
   }
   function finish(d, cancel) {
     clearInterval(auto); snapAt = -1; var q = G();
-    if (!d.mode) { if (!cancel && performance.now() - d.t0 <= (MX.TAP_MS || 300)) { lastUp = { t: performance.now(), x: d.x, y: d.y }; tap({ x: d.x0, y: d.y0 }); } return; }
+    if (!d.mode && d.pre) { var pc = d.pre, ph0 = MX.playhead(); lastTap.x = d.x0; lastTap.y = d.y0; if (!S.multi && (ph0 < vs(pc) || ph0 > endOf(pc))) MX.animateTo(ph0 < vs(pc) ? vs(pc) : endOf(pc)); return; }   // it was a click: the clip stays selected
+    if (!d.mode) { if (!cancel && performance.now() - d.t0 <= (MX.TAP_MS || 700)) { lastUp = { t: performance.now(), x: d.x, y: d.y }; tap({ x: d.x0, y: d.y0 }); } return; }
     if (d.mode === 'seek') { if (S.playing) MX.play(); return; }
+    // a second quick tap that did not move is a tap, not a one-hand zoom: two buttons next to each other, or the same one twice
+    if (d.mode === 'zoom') { if (!cancel && Math.hypot(d.x - d.x0, d.y - d.y0) < 8 && performance.now() - d.t0 <= (MX.TAP_MS || 700)) { if (S.zoom !== d.z0) MX.zoomTo(d.z0); lastUp = { t: 0, x: 0, y: 0 }; tap({ x: d.x0, y: d.y0 }); } return; }
     if (d.mode === 'trim') { MX.hist.push('Cut Sample'); MX.changed(); }
     else if (d.mode === 'drag') {
       var mv = d.orig.map(function (o) { return MX.find(o.c.id); }), ok = d.dTrack !== 0 && !mv.some(function (x) { var t = S.tracks[x.ti + d.dTrack]; return !t || t.lock; });

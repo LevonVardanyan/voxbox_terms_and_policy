@@ -28,7 +28,7 @@
   function now() { return ac().currentTime; }
 
   // ── built-in sounds (the synthesized set of the first web drum pad) ──
-  function noise(o, sec) { var b = o.createBuffer(1, Math.floor(SR * sec), SR), d = b.getChannelData(0); for (var i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; var s = o.createBufferSource(); s.buffer = b; return s; }
+  function noise(o, sec) { var b = o.createBuffer(1, Math.floor(SR * sec), SR), d = b.getChannelData(0); var z = 0x9E3779B9 ^ d.length; for (var i = 0; i < d.length; i++) { z = (z + 0x6D2B79F5) | 0; var t = Math.imul(z ^ (z >>> 15), 1 | z); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; d[i] = ((t ^ (t >>> 14)) >>> 0) / 2147483648 - 1; } var s = o.createBufferSource(); s.buffer = b; return s; }
   function env(o, peak, sec, at) { var g = o.createGain(); at = at || 0; g.gain.setValueAtTime(0.0001, 0); g.gain.setValueAtTime(peak, at); g.gain.exponentialRampToValueAtTime(0.0001, at + sec); return g; }
   function tone(o, type, f0, f1, sweep, peak, sec) { var x = o.createOscillator(), g = env(o, peak, sec); x.type = type; x.frequency.setValueAtTime(f0, 0); if (f1) x.frequency.exponentialRampToValueAtTime(f1, sweep); x.connect(g); g.connect(o.destination); x.start(0); x.stop(sec + 0.02); }
   function hiss(o, type, f, peak, sec, at) { var n = noise(o, sec + (at || 0) + 0.05), q = o.createBiquadFilter(), g = env(o, peak, sec, at); q.type = type; q.frequency.value = f; n.connect(q); q.connect(g); g.connect(o.destination); n.start(0); }
@@ -60,7 +60,7 @@
   // ── state (the fields of _DrumPadScreenState) ──
   var desk = false, uid = 0, pads = [], tapped = {}, removeMode = false, seqVisible = false, seqSel = -1, panelPad = null, busy = null;
   var bpm = 120, seqOn = false, recording = false, lastToast = '';
-  function newPad() { var st = []; for (var i = 0; i < STEPS; i++) st.push(false); return { id: ++uid, mode: 'empty', name: '', color: null, steps: st, src: null, proc: null, buf: null, durMs: 0 }; }
+  function newPad() { var st = []; for (var i = 0; i < STEPS; i++) st.push(false); return { id: ++uid, mode: 'empty', name: '', color: null, steps: st, src: null, proc: null, buf: null, durMs: 0, kit: null, blob: null, fname: '', fx: null, rev: 0, mk: 0, stored: false }; }
   function isEmpty(p) { return p.mode === 'empty'; }
   function hasSteps(p) { return p.steps.some(Boolean); }
   function padLabel(p) { var n = (p.name || '').trim(); return (isEmpty(p) || !n || /^button_\d+$/.test(n)) ? null : n; }
@@ -148,7 +148,7 @@
       if (d > 0) hits.push({ padIndex: i, startTimeMs: st, durationMs: d, startOffsetMs: h.off || 0 });
     });
     recHits = []; paint();
-    if (hits.length) { lastTake = { hits: hits, totalDurationMs: total }; saveDialog(lastTake); } else toast(L.nothing);
+    if (hits.length) { lastTake = { hits: hits, totalDurationMs: total, id: Date.now() }; paint(); saveDialog(lastTake); } else toast(L.nothing);
   }
   // _exportRecordingToAudio: every hit mixed at its place into 44100 Hz stereo, hard-limited, 500 ms of tail
   function renderTake(take) {
@@ -250,7 +250,7 @@
     return s || 'button_' + Date.now();
   }
   function decodeBlob(blob) { return blob.arrayBuffer().then(function (ab) { return new Promise(function (ok, no) { var pr = ac().decodeAudioData(ab, ok, no); if (pr && pr.catch) pr.catch(function () {}); }); }); }
-  function applyAudio(p, bufPromise, name, source, quiet) {
+  function applyAudio(p, bufPromise, name, source, quiet, origin) {   // origin: {kit: i} for a built-in sound, {blob, fname} for the user's own file or recording
     setBusy(L.adding, 0);
     return bufPromise.then(function (b) {
       if (b.duration * 1000 > MAXMS) { toast(L.tooLong, true); return false; }
@@ -259,6 +259,7 @@
         setBusy(L.finalizing, 0.8);
         if (pads.indexOf(p) < 0) return false;
         p.src = w; p.proc = null; p.buf = w; p.durMs = Math.floor(w.duration * 1000); p.name = soundName(name, source);
+        p.kit = origin && origin.kit != null ? origin.kit : null; p.blob = (origin && origin.blob) || null; p.fname = (origin && origin.fname) || ''; p.fx = null; p.mk = 0; p.stored = false; p.rev = ++uid;
         if (p.mode === 'empty') { p.mode = 'shot'; p.color = NEON[Math.floor(Math.random() * NEON.length)]; }
         if (!quiet) openPanel(p);
         return true;
@@ -292,7 +293,7 @@
       var same = chAud && chAud.i === i; chStopAud(); if (same) return; ac().resume();
       kit(i).then(function (buf) { if (chEl.hidden) return; chStopAud(); var s = ac().createBufferSource(); s.buffer = buf; s.connect(out()); s.onended = function () { if (chAud && chAud.s === s) chStopAud(); }; s.start(); chAud = { s: s, i: i }; b.innerHTML = mi('stop'); b.setAttribute('aria-label', 'Stop'); });
     }
-    else if (k === 'add') { closeChooser(); applyAudio(p, kit(i), KIT[i][0], 'sounds_beats'); }
+    else if (k === 'add') { closeChooser(); applyAudio(p, kit(i), KIT[i][0], 'sounds_beats', false, { kit: i }); }
     else if (k === 'pick') fileIn.click();
     else if (k === 'rec') {
       chStopAud(); ac().resume();
@@ -307,10 +308,10 @@
     else if (k === 'rec-use' && chRec) {
       var r = chRec, done = new Promise(function (ok) { r.mr.onstop = function () { ok(new Blob(r.chunks, { type: r.mr.mimeType })); }; });
       clearInterval(r.clock); r.mr.stop(); r.stream.getTracks().forEach(function (t) { t.stop(); }); chRec = null; closeChooser();
-      applyAudio(p, done.then(decodeBlob), '', 'record');
+      var org = { fname: 'Recording' }; applyAudio(p, done.then(function (bl) { org.blob = bl; return decodeBlob(bl); }), '', 'record', false, org);
     }
   });
-  fileIn.addEventListener('change', function () { var f = fileIn.files[0], p = chPad; fileIn.value = ''; if (!f || !p) return; closeChooser(); applyAudio(p, decodeBlob(f), f.name, 'file'); });
+  fileIn.addEventListener('change', function () { var f = fileIn.files[0], p = chPad; fileIn.value = ''; if (!f || !p) return; closeChooser(); applyAudio(p, decodeBlob(f), f.name, 'file', false, { blob: f, fname: f.name }); });
 
   // ── the pad panel (ButtonSettingsPanel): preview, color, Cut / Speed / Volume / Replace / Remove, Done ──
   var panelEl = $('.dp-panel'), panelPlayer = null;
@@ -331,7 +332,7 @@
   }
   function clearSource(p) {   // _clearEditingSource
     voices.slice().forEach(function (v) { if (v.pad === p) { if (v.at > now()) cancel(v); else cut(v, now()); } });
-    p.mode = 'empty'; p.color = null; p.steps = p.steps.map(function () { return false; }); p.src = p.proc = p.buf = null; p.durMs = 0; p.name = '';
+    p.mode = 'empty'; p.color = null; p.steps = p.steps.map(function () { return false; }); p.src = p.proc = p.buf = null; p.durMs = 0; p.name = ''; p.kit = p.blob = p.fx = null; p.fname = ''; p.mk = 0; p.stored = false; p.rev = ++uid;
     closePanel();
   }
   panelEl.addEventListener('click', function (e) {
@@ -370,7 +371,7 @@
       cache = null; labels(); prev.refresh();
     });
     var d = dialog({ title: { cut: 'Cut', speed: 'Speed', volume: 'Volume' }[kind], body: body, onBarrier: null,
-      actions: [{ label: 'Cancel', onTap: function (x) { prev.stop(); x.close(); } }, { label: 'Done', kind: 'p', onTap: function (x) { prev.stop(); if (pads.indexOf(p) >= 0 && p.src) { p.proc = res(); p.buf = p.proc; p.durMs = Math.floor(p.buf.duration * 1000); if (panelPlayer && panelPad === p) panelPlayer.refresh(); } x.close(); paint(); } }] });
+      actions: [{ label: 'Cancel', onTap: function (x) { prev.stop(); x.close(); } }, { label: 'Done', kind: 'p', onTap: function (x) { prev.stop(); if (pads.indexOf(p) >= 0 && p.src) { p.proc = res(); p.buf = p.proc; p.durMs = Math.floor(p.buf.duration * 1000); p.fx = { kind: kind, v: { a: v.a, b: v.b, g: v.g, r: v.r } }; p.rev = ++uid; if (panelPlayer && panelPad === p) panelPlayer.refresh(); } x.close(); paint(); } }] });
     d.back = function (x) { prev.stop(); x.close(); };
     prev = makePlayer($('.dp-player', body), res); labels();
     return d;
@@ -382,7 +383,7 @@
     body.innerHTML = '<button class="dp-opt tap" data-o="audio">' + mi('audiotrack', 1) + '<span class="txt"><b>Save as audio' + (premium ? '<img src="' + STAR + '" alt="">' : '') + '</b><span>One sound file, WAV or MP3</span></span>' + mi('chevron_right') + '</button>'
       + (premium ? '<p class="dp-pnote"><img src="' + STAR + '" alt=""><span>This set has more than ' + FREE + ' pads. Saving it needs VoxBox Pro.</span></p>' : '');
     var d = dialog({ title: 'Keep this recording?', message: take.hits.length + ' hits recorded', body: body, dock: true,
-      actions: [{ label: 'Discard', onTap: function (x) { x.close(); stopAllVoices(); paint(); } }] });
+      actions: [{ label: 'Discard', onTap: function (x) { x.close(); stopAllVoices(); lastTake = null; paint(); } }] });
     $('[data-o="audio"]', body).addEventListener('click', function () {
       if (premium) { paywall(); return; }   // the take stays in place under the paywall
       d.close(); exportTake(take);
@@ -420,7 +421,7 @@
   function toggleRemoveMode() {
     if (recording) return;
     if (removeMode) { exitRemoveMode(); return; }
-    if (panelPad) closePanel();
+    if (panelPad) closePanel(); if (!chEl.hidden) closeChooser();
     if (pads.length <= 1) { toast(L.cantRemoveLast); return; }
     removeMode = true;
   }
@@ -429,6 +430,7 @@
     stopAllVoices(); if (panelPad === p) closePanel();
     if (seqSel === pos) seqSel = -1; else if (seqSel > pos) seqSel--;
     pads.splice(pos, 1);
+    if (lastTake) { var hs = lastTake.hits.filter(function (h) { return h.padIndex !== pos; }).map(function (h) { return h.padIndex > pos ? Object.assign({}, h, { padIndex: h.padIndex - 1 }) : h; }); lastTake = hs.length ? { hits: hs, totalDurationMs: lastTake.totalDurationMs, id: Date.now() } : null; }   // a kept take points at pads by their place
     if (pads.length <= 1 && removeMode) exitRemoveMode();
     paint();
   }
@@ -452,7 +454,7 @@
     while (pads.length < 4) pads.push(newPad());
     setBusy(L.adding);
     return Promise.all(set.map(function (s) { return kit(s[0]); })).then(function (bs) {
-      set.forEach(function (s, i) { var p = pads[i]; p.src = p.buf = bs[i]; p.proc = null; p.durMs = Math.floor(bs[i].duration * 1000); p.name = KIT[s[0]][0]; p.mode = 'shot'; p.color = s[1]; });
+      set.forEach(function (s, i) { var p = pads[i]; p.src = p.buf = bs[i]; p.proc = null; p.durMs = Math.floor(bs[i].duration * 1000); p.name = KIT[s[0]][0]; p.mode = 'shot'; p.color = s[1]; p.kit = s[0]; p.blob = null; p.fx = null; p.mk = 0; p.rev = ++uid; });
       setBusy(null);
     });
   }
@@ -546,10 +548,203 @@
     }
     var note = $('.dp-note'); note.hidden = !(atLimit && !recording && !busy); $('span', note).textContent = FREE + ' pads are free. More pads need VoxBox Pro.';
     $('.dp-rec').hidden = !recording;
-    $('[data-a="example"]').hidden = !allEmpty || recording;
+    $('[data-a="example"]').hidden = !allEmpty || recording || !!lastTake;
+    $('[data-a="take"]').hidden = !lastTake || recording; $('[data-a="home"]').disabled = recording || !!busy;
+    watch();
     $('.dp-idle').hidden = !!panelPad;
     paintPads(); drawHead(); paintPanel();
   }
+
+
+  // ── projects: kept in this browser (IndexedDB) — the pads with their sounds, colors and steps, the BPM, the last take ──
+  // Saved 0.7 s after every change and when the tab is hidden. Home saves and returns to the list.
+  var db = null, dbOpening = null, cur = null, plist = [], saveT = 0, saving = null, dirty = false, loading = false, quota = false, lastSig = null, listOn = false;
+  var startEl = $('.dp-start'), plistEl = $('.dp-plist'), savedEl = $('.dp-saved'), menuEl = null;
+  function dbOpen() {
+    if (db) return Promise.resolve(db);
+    if (dbOpening) return dbOpening;
+    return (dbOpening = new Promise(function (ok, no) {
+      var r, t = setTimeout(function () { dbOpening = null; no(new Error('storage is busy')); }, 5000); try { r = indexedDB.open('voxbox-drum-pad', 1); } catch (e) { clearTimeout(t); dbOpening = null; return no(e); }
+      r.onupgradeneeded = function () { var d = r.result; if (!d.objectStoreNames.contains('projects')) d.createObjectStore('projects', { keyPath: 'id' }); if (!d.objectStoreNames.contains('media')) d.createObjectStore('media', { keyPath: 'key' }); };
+      r.onsuccess = function () { clearTimeout(t); db = r.result; db.onversionchange = function () { db.close(); db = null; dbOpening = null; }; db.onclose = function () { db = null; dbOpening = null; }; ok(db); };
+      r.onerror = function () { clearTimeout(t); dbOpening = null; no(r.error); };
+    }));
+  }
+  function tx(names, mode, fn) {   // fn(stores…) may return a request whose result is the answer
+    return dbOpen().then(function (d) { return new Promise(function (ok, no) {
+      var t = d.transaction(names, mode), res, r = fn.apply(null, names.map(function (n) { return t.objectStore(n); }));
+      if (r && 'onsuccess' in r) r.onsuccess = function () { res = r.result; };
+      t.oncomplete = function () { ok(res); }; t.onerror = t.onabort = function () { no(t.error || new Error('storage')); };
+    }); });
+  }
+  function range(pid) { return IDBKeyRange.bound(pid + ':', pid + ':￿'); }
+  function newId() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+  function allProjects() { return tx(['projects'], 'readonly', function (p) { return p.getAll(); }).then(function (a) { a = a || []; a.sort(function (x, y) { return y.edited - x.edited; }); plist = a; return a; }, function () { plist = []; return []; }); }
+  function stepsOf(p) { return p.steps.reduce(function (a, on, k) { if (on) a.push(k); return a; }, []); }
+  function sig() { return JSON.stringify([bpm, lastTake ? lastTake.id : 0, pads.map(function (p) { return [p.mode, p.name, p.color, p.rev, stepsOf(p).join('.')]; })]); }
+  function thumbOf(list) {   // the pad colors, as the pads lie on the phone
+    try {
+      var n = list.length, cols = n <= 12 ? 3 : (n <= 20 ? 4 : (n <= 30 ? 5 : 6)), rows = Math.ceil(n / cols), S = 128, gap = 6, c = document.createElement('canvas'), g = c.getContext('2d');
+      c.width = c.height = S; var sz = (S - gap * (Math.max(cols, rows) + 1)) / Math.max(cols, rows), x0 = (S - cols * sz - (cols - 1) * gap) / 2, y0 = (S - rows * sz - (rows - 1) * gap) / 2;
+      g.fillStyle = '#0C0C0E'; g.fillRect(0, 0, S, S);
+      list.forEach(function (col, i) { var x = x0 + (i % cols) * (sz + gap), y = y0 + Math.floor(i / cols) * (sz + gap), r = Math.min(8, sz / 4); g.fillStyle = col || '#2B2B30'; g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + sz, y, x + sz, y + sz, r); g.arcTo(x + sz, y + sz, x, y + sz, r); g.arcTo(x, y + sz, x, y, r); g.arcTo(x, y, x + sz, y, r); g.fill(); });
+      return c.toDataURL('image/png');
+    } catch (e) { return null; }
+  }
+  function mark(t, cls) { savedEl.textContent = t; savedEl.className = 'dp-saved ' + (cls || ''); savedEl.title = cls === 'bad' ? 'The browser has no room left for this project. Save your recording as audio before closing.' : 'Projects are kept in this browser on this device'; }
+  function saveNow() {
+    if (!cur || loading) return Promise.resolve(); if (saving) { dirty = true; return saving; }
+    clearTimeout(saveT); saveT = 0; dirty = false; var pid = cur.id, me = cur; mark('Saving…');
+    // a sound that came with no file of its own is kept as WAV
+    var wavs = pads.filter(function (p) { return !isEmpty(p) && p.kit == null && !p.blob && p.src; }).map(function (p) { var src = p.src; return VB.wav(src).then(function (b) { if (p.src === src && !p.blob) { p.blob = b; p.fname = (p.name || 'sound') + '.wav'; } }); });
+    saving = Promise.all(wavs).then(function () {
+      var b = record(me), puts = b.puts, used = b.used, rec = b.rec;
+      return puts.reduce(function (q, x) {   // one file per transaction: a big file does not hold the others back
+        return q.then(function () { return tx(['media'], 'readwrite', function (m) { m.put({ key: pid + ':' + x.mk, blob: x.blob, name: x.name, type: x.blob.type }); }).then(function () { if (x.p.mk === x.mk && x.p.pid === pid) x.p.stored = true; }); });
+      }, Promise.resolve()).then(function () { return tx(['projects'], 'readwrite', function (s) { s.put(rec); }); })
+        .then(function () { return tx(['media'], 'readwrite', function (m) { var r = m.getAllKeys(range(pid)); r.onsuccess = function () { r.result.forEach(function (k) { if (!used[k]) m.delete(k); }); }; }).catch(function () {}); });   // sounds no pad uses any more
+    }).then(function () {
+      saving = null; quota = false; if (cur === me) mark('Saved', 'ok'); if (dirty && cur === me) return saveNow();
+    }, function (e) {
+      saving = null; var full = e && (e.name === 'QuotaExceededError' || /quota/i.test(e.message || '')); if (cur === me) mark('Not saved', 'bad');
+      if (!quota) { quota = true; toast(full ? 'The browser has no room left to keep this project' : 'This browser could not save the project', true); }
+    });
+    return saving;
+  }
+  function record(me) {   // the project as it is stored, and the sound files not stored yet
+    var pid = me.id, puts = [], used = {};
+    {
+      var rec = { id: pid, name: me.name, created: me.created, edited: Date.now(), bpm: bpm, take: lastTake, nk: 0, n: pads.length, sounds: pads.filter(function (p) { return !isEmpty(p); }).length, thumb: thumbOf(pads.map(function (p) { return p.color; })),
+        pads: pads.map(function (p) {
+          if (isEmpty(p)) return { mode: 'empty' };
+          if (p.kit == null && p.blob) { if (!p.mk || p.pid !== pid) { p.mk = me.nk++; p.pid = pid; p.stored = false; } used[pid + ':' + p.mk] = 1; if (!p.stored) puts.push({ p: p, mk: p.mk, blob: p.blob, name: p.fname }); }
+          return { mode: p.mode, name: p.name, color: p.color, steps: stepsOf(p), kit: p.kit, mk: p.kit == null ? p.mk : 0, fname: p.fname, fx: p.fx };
+        }) };
+      rec.nk = me.nk; return { rec: rec, puts: puts, used: used };
+    }
+  }
+  // the page is going away: what changed is handed to the database at once, in one go (no waiting for a timer)
+  function flush() {
+    if (!cur || loading || !(saveT || saving)) return;
+    if (!db || pads.some(function (p) { return !isEmpty(p) && p.kit == null && !p.blob; })) { saveNow(); return; }
+    clearTimeout(saveT); saveT = 0; if (saving) dirty = true;
+    var me = cur, b = record(me);
+    // a closing page may not get its database write through: the small record (no sound files in it) also goes where writing is instant
+    if (!b.puts.length) try { localStorage.setItem(JKEY, JSON.stringify(b.rec)); } catch (e) {}
+    try { var t = db.transaction(['projects', 'media'], 'readwrite'), m = t.objectStore('media'); b.puts.forEach(function (x) { m.put({ key: me.id + ':' + x.mk, blob: x.blob, name: x.name, type: x.blob.type }); }); t.objectStore('projects').put(b.rec); t.oncomplete = function () { b.puts.forEach(function (x) { if (x.p.mk === x.mk) x.p.stored = true; }); try { localStorage.removeItem(JKEY); } catch (e) {} if (cur === me) mark('Saved', 'ok'); }; } catch (e) { saveNow(); }
+  }
+  var JKEY = 'voxbox-drum-pad:last';
+  function replay() {   // a record left by a page that closed before the database took it
+    var j = null; try { j = JSON.parse(localStorage.getItem(JKEY) || 'null'); localStorage.removeItem(JKEY); } catch (e) {}
+    if (!j || !j.id || !j.pads) return Promise.resolve();
+    return tx(['projects'], 'readwrite', function (p) { var r = p.get(j.id); r.onsuccess = function () { if (r.result ? r.result.edited < j.edited : j.pads.every(function (d) { return !d.mk; })) { if (r.result) j.name = r.result.name; p.put(j); } }; }).catch(function () {});
+  }
+  function touch() { if (!cur || loading) return; clearTimeout(saveT); saveT = setTimeout(saveNow, 700); }
+  function begin() {   // the first sound of a new project
+    var n = 0; plist.forEach(function (p) { var m = /^Drum kit (\d+)$/.exec(p.name); if (m) n = Math.max(n, +m[1]); });
+    cur = { id: newId(), name: 'Drum kit ' + (n + 1), created: Date.now(), nk: 1 };
+    try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function () {}); } catch (e) {}
+  }
+  function watch() {   // called from paint(): anything that belongs to the project changed?
+    if (loading || listOn) return; var s = sig(); if (lastSig == null) { lastSig = s; return; } if (s === lastSig) return; lastSig = s;
+    if (!cur) { if (pads.every(isEmpty)) return; begin(); }
+    touch();
+  }
+  document.addEventListener('visibilitychange', function () { if (document.hidden) flush(); });
+  window.addEventListener('pagehide', flush);
+  function quiet() {   // every sound and every open surface goes away
+    seqStop(); stopAllVoices(); closeChooser(); if (panelPad) closePanel(); dlgs.slice().forEach(function (d) { d.close(); }); closeMenu();
+    removeMode = false; seqVisible = false; seqSel = -1;
+  }
+  function blank() { pads = []; for (var i = 0; i < FREE; i++) pads.push(newPad()); bpm = 120; lastTake = null; lastBuf = lastFile = null; cur = null; clearTimeout(saveT); saveT = 0; mark(''); lastSig = null; }
+  function showList(on) { listOn = on; startEl.hidden = !on; root.classList.toggle('listing', on); if (on) startEl.scrollTop = 0; }
+  function goHome() {   // saved, back to the list; nothing is lost
+    if (recording || busy || loading) return Promise.resolve();
+    quiet(); paint();
+    return saveNow().then(function () { return saving; }).then(function () { blank(); showList(true); paint(); return renderList(); });
+  }
+  function newProject() { quiet(); blank(); showList(false); paint(); }
+  function removeProject(id) { return tx(['projects', 'media'], 'readwrite', function (p, m) { p.delete(id); m.delete(range(id)); }); }
+  function renameProject(id, name) { return tx(['projects'], 'readwrite', function (p) { var r = p.get(id); r.onsuccess = function () { if (r.result) { r.result.name = name; p.put(r.result); } }; }); }
+  function duplicateProject(id) {
+    var nid = newId();
+    return tx(['projects'], 'readonly', function (p) { return p.get(id); }).then(function (rec) {
+      if (!rec) return;
+      return tx(['media'], 'readonly', function (m) { return m.getAll(range(id)); }).then(function (ms) {
+        var names = {}; plist.forEach(function (x) { names[x.name] = 1; }); var nm = rec.name + ' copy', i = 2; while (names[nm]) nm = rec.name + ' copy ' + i++;
+        rec = Object.assign({}, rec, { id: nid, name: nm, created: Date.now(), edited: Date.now() });
+        return (ms || []).reduce(function (q, x) { return q.then(function () { return tx(['media'], 'readwrite', function (m) { m.put(Object.assign({}, x, { key: nid + x.key.slice(x.key.indexOf(':')) })); }); }); }, Promise.resolve())
+          .then(function () { return tx(['projects'], 'readwrite', function (p) { p.put(rec); }); }, function (e) { return removeProject(nid).then(function () { throw e; }); });
+      });
+    });
+  }
+  function openProject(id) {
+    if (loading || busy) return Promise.resolve(); loading = true; var note = $('[data-note]', startEl); note.textContent = ''; setBusy('Opening…');
+    return tx(['projects'], 'readonly', function (p) { return p.get(id); }).then(function (rec) {
+      if (!rec) throw new Error('gone');
+      return tx(['media'], 'readonly', function (m) { return m.getAll(range(id)); }).then(function (ms) {
+        var by = {}, lost = 0; (ms || []).forEach(function (x) { by[x.key.slice(x.key.indexOf(':') + 1)] = x; });
+        return Promise.all(rec.pads.map(function (d) {
+          var p = newPad(), x = null, bp; if (!d || d.mode === 'empty') return p;
+          if (d.kit != null && KIT[d.kit]) bp = kit(d.kit); else { x = by[d.mk]; if (!x) { lost++; return p; } bp = decodeBlob(x.blob).then(to441); }
+          return bp.then(function (b) {
+            p.src = b; p.fx = d.fx || null; p.proc = p.fx ? process(p.fx.kind, b, p.fx.v) : null; p.buf = p.proc || b; p.durMs = Math.floor(p.buf.duration * 1000);
+            p.mode = d.mode; p.name = d.name || ''; p.color = d.color || NEON[0]; (d.steps || []).forEach(function (k) { if (k >= 0 && k < STEPS) p.steps[k] = true; });
+            if (x) { p.blob = x.blob; p.fname = x.name || d.fname || ''; p.mk = d.mk; p.pid = id; p.stored = true; } else p.kit = d.kit;
+            p.rev = ++uid; return p;
+          }, function () { lost++; return newPad(); });
+        })).then(function (ps) {
+          quiet(); if (!ps.length) ps.push(newPad());
+          pads = ps; bpm = rec.bpm || 120; lastTake = rec.take || null; lastBuf = lastFile = null; cur = { id: id, name: rec.name, created: rec.created, nk: rec.nk || 1 };
+          clearTimeout(saveT); saveT = 0; showList(false); lastSig = sig(); loading = false; mark('Saved', 'ok'); setBusy(null);
+          if (lost) toast(lost + ' sound' + (lost > 1 ? 's' : '') + ' could not be opened', true);
+        });
+      });
+    }).catch(function () { loading = false; setBusy(null); note.textContent = 'This project could not be opened.'; });
+  }
+  function ago(t) {
+    var sx = Math.max(0, (Date.now() - t) / 1000), m = Math.floor(sx / 60), hr = Math.floor(m / 60), d = Math.floor(hr / 24);
+    if (m < 1) return 'Edited just now'; if (m < 60) return 'Edited ' + m + ' minute' + (m > 1 ? 's' : '') + ' ago'; if (hr < 24) return 'Edited ' + hr + ' hour' + (hr > 1 ? 's' : '') + ' ago';
+    if (d === 1) return 'Edited yesterday'; if (d < 30) return 'Edited ' + d + ' days ago'; return 'Edited ' + new Date(t).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+  }
+  var DOTS = '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><circle cx="6" cy="12" r="2" fill="currentColor"/><circle cx="12" cy="12" r="2" fill="currentColor"/><circle cx="18" cy="12" r="2" fill="currentColor"/></svg>';
+  function renderList() {
+    return allProjects().then(function (a) {
+      plistEl.hidden = !a.length; $('[data-yours]', startEl).hidden = !a.length;
+      plistEl.innerHTML = a.map(function (p) {
+        var sn = p.sounds || 0;
+        return '<div class="dp-pcard" role="button" tabindex="0" data-id="' + esc(p.id) + '" aria-label="Open ' + esc(p.name) + '"><span class="dp-pthumb"' + (p.thumb ? ' style="background-image:url(' + p.thumb + ')"' : '') + '></span>'
+          + '<span class="dp-pinfo"><b>' + esc(p.name) + '</b><em>' + sn + ' sound' + (sn === 1 ? '' : 's') + ' · ' + (p.bpm || 120) + ' BPM · ' + ago(p.edited) + '</em></span><button class="dp-pmore" data-more aria-label="More" title="More">' + DOTS + '</button></div>';
+      }).join('');
+      return a;
+    });
+  }
+  function closeMenu() { if (menuEl) { menuEl.remove(); menuEl = null; } }
+  function nameDialog(p) {
+    var body = el('div'), inp; body.innerHTML = '<input class="dp-in" maxlength="60" aria-label="Project name">'; inp = body.firstChild; inp.value = p.name;
+    function save(d) { var v = inp.value.trim(); d.close(); if (v && v !== p.name) renameProject(p.id, v).then(renderList); }
+    var d = dialog({ title: 'Rename', body: body, onBarrier: function (x) { x.close(); }, actions: [{ label: 'Cancel', onTap: function (x) { x.close(); } }, { label: 'Save', kind: 'p', onTap: save }] });
+    inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); save(d); } else if (e.key === 'Escape') d.close(); });
+    inp.focus(); inp.select();
+  }
+  function projectMenu(id, btn) {
+    var p = plist.filter(function (x) { return x.id === id; })[0]; if (!p) return; closeMenu();
+    var r = root.getBoundingClientRect(), b = btn.getBoundingClientRect(), back = el('div', 'dp-menuback'), m = el('div', 'dp-menu'); m.setAttribute('role', 'menu');
+    [['Rename', function () { nameDialog(p); }],
+      ['Duplicate', function () { duplicateProject(id).then(renderList, function () { $('[data-note]', startEl).textContent = 'The browser has no room left for a copy.'; renderList(); }); }],
+      ['Delete project', function () { confirmDlg('Delete project', 'Delete "' + p.name + '"? It will be removed from this browser.', 'Delete', function () { removeProject(id).then(renderList); }); }]].forEach(function (x) {
+      var e = el('button', x[0] === 'Delete project' ? 'red' : ''); e.textContent = x[0]; e.setAttribute('role', 'menuitem'); e.addEventListener('click', function () { closeMenu(); x[1](); }); m.appendChild(e);
+    });
+    back.addEventListener('pointerdown', function (e) { if (e.target === back) closeMenu(); }); back.appendChild(m); root.appendChild(back); menuEl = back;
+    m.style.left = Math.max(8, Math.min(b.right - r.left - m.offsetWidth, r.width - m.offsetWidth - 8)) + 'px'; m.style.top = Math.max(8, Math.min(b.bottom - r.top + 4, r.height - m.offsetHeight - 8)) + 'px';
+  }
+  startEl.addEventListener('click', function (e) {
+    if (e.target.closest('[data-a="new"]')) { newProject(); return; }
+    var c = e.target.closest('.dp-pcard'); if (!c) return; var id = c.getAttribute('data-id'), more = e.target.closest('[data-more]');
+    if (more) projectMenu(id, more); else openProject(id);
+  });
+  startEl.addEventListener('keydown', function (e) { if ((e.key === 'Enter' || e.key === ' ') && e.target.classList.contains('dp-pcard')) { e.preventDefault(); openProject(e.target.getAttribute('data-id')); } });
+  replay().then(renderList).then(function (a) { if (a.length && !cur && pads.every(isEmpty) && !recording && !busy) { quiet(); showList(true); paint(); } });   // someone with projects starts at the list
 
   // ── input ──
   root.addEventListener('click', function (e) {
@@ -562,7 +757,7 @@
     }
     var a = e.target.closest('[data-a]'); if (a && !a.disabled) {
       ac().resume(); var w = a.getAttribute('data-a');
-      if (w === 'example') example(); else if (w === 'recstop') stopRecording();
+      if (w === 'example') example(); else if (w === 'recstop') stopRecording(); else if (w === 'home') { goHome(); return; } else if (w === 'take') { if (lastTake && !dlgs.length) saveDialog(lastTake); }
       else if (w === 'seq') { if (seqOn) seqStop(); else seqPlay(); }
       else if (w === 'clear') { if (seqSel >= 0 && pads[seqSel]) pads[seqSel].steps = pads[seqSel].steps.map(function () { return false; }); }
       paint(); return;
@@ -571,6 +766,12 @@
     var bp = e.target.closest('[data-bpm]'); if (bp) { setBpm(+bp.getAttribute('data-bpm')); paint(); }
   });
   bpmsEl.addEventListener('wheel', function (e) { if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) { bpmsEl.scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });
+  var bd = null;
+  bpmsEl.addEventListener('pointerdown', function (e) { if (e.pointerType !== 'mouse' || e.button) return; bd = { x: e.clientX, l: bpmsEl.scrollLeft, moved: false, id: e.pointerId }; });
+  window.addEventListener('pointermove', function (e) { if (!bd || e.pointerId !== bd.id) return; var dx = e.clientX - bd.x; if (!bd.moved && Math.abs(dx) < 5) return; if (!bd.moved) { bd.moved = true; try { bpmsEl.setPointerCapture(bd.id); } catch (er) {} bpmsEl.classList.add('drag'); } bpmsEl.scrollLeft = bd.l - dx; });
+  function bdEnd(e) { if (!bd || e.pointerId !== bd.id) return; var m = bd.moved; bd = null; bpmsEl.classList.remove('drag'); if (m) { bdSkip = Date.now() + 80; } }
+  var bdSkip = 0; window.addEventListener('pointerup', bdEnd); window.addEventListener('pointercancel', bdEnd);
+  bpmsEl.addEventListener('click', function (e) { if (Date.now() < bdSkip) { e.stopPropagation(); e.preventDefault(); } }, true);
   var ptr = {}, skip = null, lastType = '';
   function padOf(t) { var b = t.closest && t.closest('.dp-pad'); if (!b) return null; var id = +b.getAttribute('data-id'); for (var i = 0; i < pads.length; i++) if (pads[i].id === id) return pads[i]; return null; }
   padsEl.addEventListener('pointerdown', function (e) {
@@ -593,8 +794,9 @@
   function typing(e) { return /INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || e.target.isContentEditable; }
   document.addEventListener('keydown', function (e) {
     if (e.metaKey || e.ctrlKey || e.altKey || typing(e)) return;
+    if (menuEl) { if (e.key === 'Escape') closeMenu(); return; }
     if (e.key === 'Escape') { if (recording || dlgs.length || !chEl.hidden || panelPad || removeMode) { back(); paint(); } return; }
-    if (busy || dlgs.length || !chEl.hidden) return;
+    if (busy || dlgs.length || !chEl.hidden || listOn) return;
     if (e.key === ' ') { if (!seqVisible) return; e.preventDefault(); if (e.repeat) return; ac().resume(); if (seqOn) seqStop(); else seqPlay(); paint(); return; }
     var i = KEYS.indexOf(e.key.toLowerCase()); if (i < 0 || i >= pads.length || e.repeat || removeMode) return;
     held[e.key.toLowerCase()] = pads[i]; padDown(pads[i]);
@@ -618,6 +820,7 @@
     loadBuffer: function (i, buf, name) { return applyAudio(pads[i], Promise.resolve(buf), name, 'file', true).then(function (r) { paint(); return r; }); },
     example: function () { return example().then(paint); }, setSteps: function (i, ks) { pads[i].steps = pads[i].steps.map(function (_, k) { return ks.indexOf(k) >= 0; }); paint(); },
     seqLog: function () { return seqLog.slice(); }, clearLog: function () { seqLog = []; }, take: function () { return lastTake; }, renderTake: function (t) { return renderTake(t || lastTake); },
+    project: function () { return cur ? { id: cur.id, name: cur.name } : null; }, projects: function () { return allProjects().then(function (a) { return a.map(function (p) { return { id: p.id, name: p.name, n: p.n, sounds: p.sounds, bpm: p.bpm }; }); }); }, saved: function () { return savedEl.textContent; }, listOn: function () { return listOn; }, buf: function (i) { return pads[i].buf; }, save: saveNow,
     lastBuf: function () { return lastBuf; }, lastFile: function () { return lastFile; }, master: out, ac: ac, paint: paint, back: back, kitNames: KIT.map(function (k) { return k[0]; })
   };
 })();

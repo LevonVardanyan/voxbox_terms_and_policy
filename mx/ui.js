@@ -12,7 +12,11 @@
   // ── toast, busy ──
   var toastEl = $('.mx-toast'), toastT = 0;
   MX.toast = function (t, kind) { toastEl.className = 'mx-toast on ' + (kind === 'err' ? 'err' : kind === 'warn' ? '' : 'plain'); toastEl.querySelector('.mi').textContent = kind === 'err' ? 'error' : 'warning'; toastEl.querySelector('span').textContent = t; clearTimeout(toastT); toastT = setTimeout(function () { toastEl.classList.remove('on'); }, 2400); MX.lastToast = t; };
-  MX.busy = function (t) { var b = $('.mx-busy'); b.classList.toggle('on', !!t); if (t) b.querySelector('span').textContent = t; };
+  MX.busy = function (t) {
+    var b = $('.mx-busy'), ring = t && dl.querySelector('.ring');
+    if (ring) { var hh = dl.querySelector('.mx-dlg h3'); if (hh) hh.textContent = t; b.classList.remove('on'); return; }   // while exporting, the message goes into the export dialog: its Cancel stays reachable
+    b.classList.toggle('on', !!t); if (t) b.querySelector('span').textContent = t;
+  };
 
   // ── dialogs ──
   var dl = $('.mx-dlgs'), dlAct = null;
@@ -387,6 +391,7 @@
     dialog('', { ok: function () { S.metro.bpm = d.bpm; S.metro.beats = d.beats; MX.savePrefs(); closeDlg(); } }); mdlg = d; paint();
   }
   var _close = closeDlg; closeDlg = function () { mdlg = null; _close(); };
+  MX.dialog = dialog; MX.closeDlg = function () { closeDlg(); }; MX.settings = function (on) { settings(on); }; MX.closeExport = function () { exEl.classList.remove('on'); EX = null; };
 
   // ── export ──
   var exEl = $('.mx-export'), EX = null;
@@ -399,7 +404,7 @@
   function paintExport() {
     var e = EX, sec = Math.round(MX.end() / 1000), durT = Math.floor(sec / 60) + ':' + ('0' + sec % 60).slice(-2), lossy = e.format === 'mp3' || e.format === 'aac';
     if (e.done) { exEl.innerHTML = '<div class="sh"><button class="mx-back" data-x="back">' + mi('arrow_back') + '</button><h3>Save</h3></div><div class="sb"><div class="mx-done">' + mi('check_circle') + '<h3>Audio saved successfully</h3><a class="dl" href="' + e.done.url + '" download="' + esc(e.done.name) + '">' + esc(e.done.name) + ' · ' + kb(e.done.size) + '</a><audio controls src="' + e.done.url + '" style="width:100%"></audio></div></div><div class="sf"><button class="mx-prim" data-x="back">Back to editor</button></div>'; return; }
-    exEl.innerHTML = '<div class="sh"><button class="mx-back" data-x="back" aria-label="Back">' + mi('arrow_back') + '</button><h3>Save</h3></div><div class="sb"><div class="proj">' + mi('graphic_eq') + '<div><b>Mixer project</b><span>' + durT + ' · ' + kb(exSize(e.format, e.kbps, e.mono, e.rate)) + '</span></div></div>' +
+    exEl.innerHTML = '<div class="sh"><button class="mx-back" data-x="back" aria-label="Back">' + mi('arrow_back') + '</button><h3>Save</h3></div><div class="sb"><div class="proj">' + mi('graphic_eq') + '<div><b>' + esc(MX.store && MX.store.cur() ? MX.store.cur().name : 'Mixer project') + '</b><span>' + durT + ' · ' + kb(exSize(e.format, e.kbps, e.mono, e.rate)) + '</span></div></div>' +
       '<label>Name</label><input class="name" value="' + esc(e.name) + '" maxlength="80"><label>Quality</label><div class="mx-pre">' + Object.keys(PRE).map(function (k) { var p = PRE[k]; return '<button data-x="pre" data-v="' + k + '"' + (e.preset === k ? ' class="on"' : '') + '><b>' + p[0] + '</b><span>' + p[1] + '</span><em>' + p[2].toUpperCase() + ' · ' + kb(exSize(p[2], p[3], e.mono, p[5])) + '</em>' + (k === 'high' ? '<i class="mi">star</i>' : '') + '</button>'; }).join('') + '</div>' +
       '<label>More settings</label><div class="mx-opts"><button data-x="opt" data-v="format">Output Format<span>' + e.format.toUpperCase() + mi('chevron_right') + '</span></button><button data-x="opt" data-v="channel">Channel<span>' + (e.mono ? 'Mono' : 'Stereo') + mi('chevron_right') + '</span></button>' +
       (lossy ? '<button data-x="opt" data-v="bitrate">Bitrate<span>' + e.kbps + ' kb/s ' + e.mode + mi('chevron_right') + '</span></button>' : '') + '<button data-x="opt" data-v="rate">Sample Rate<span>' + e.rate + 'Hz' + mi('chevron_right') + '</span></button>' +
@@ -410,7 +415,7 @@
     if (!MX.count()) return MX.toast('Add audio first. There is nothing to export yet.', 'warn');
     var mp = MX.muteProblem(); if (mp) return MX.toast(mp === 'all' ? 'All tracks are muted. Unmute at least one track to export.' : 'All solo tracks are muted or empty. Unmute a solo track or remove solo to export audio.', 'warn');
     var used = MX.proUsed(); if (used.length && !pro()) return premium(used);
-    closeSheet(); EX = { name: 'Mixer project mixer', preset: 'standard', format: 'mp3', mono: false, kbps: 192, mode: 'CBR', rate: 44100, lame: 7 }; paintExport(); exEl.classList.add('on');
+    closeSheet(); EX = { name: (MX.store && MX.store.cur() ? MX.store.cur().name : 'Mixer project') + ' mixer', preset: 'standard', format: 'mp3', mono: false, kbps: 192, mode: 'CBR', rate: 44100, lame: 7 }; paintExport(); exEl.classList.add('on');
   }
   function exList(kind) {
     var e = EX, items = kind === 'format' ? FORMATS.map(function (f) { return [f[0], f[1], f[2], e.format === f[0]]; }) : kind === 'channel' ? [['1', 'Mono', 0, e.mono], ['2', 'Stereo', 0, !e.mono]] :
@@ -422,7 +427,7 @@
   function saveExport() {
     var e = EX; e.name = (exEl.querySelector('input.name').value || '').trim(); if (!e.name) return MX.toast('Please enter a file name', 'warn');
     if (exPremium() && !MX.gate('High quality export', 'star')) return;
-    var cancelled = false, ring = function (p) { var r = dl.querySelector('.ring'); if (r) { r.style.setProperty('--p', Math.round(p * 100)); r.querySelector('span').textContent = Math.round(p * 100) + '%'; } };
+    var cancelled = false, ring = function (p) { var r = dl.querySelector('.ring'); if (r) { r.style.setProperty('--p', Math.round(p * 100)); r.querySelector('span').textContent = Math.round(p * 100) + '%'; var hh = dl.querySelector('.mx-dlg h3'); if (hh && p > 0 && hh.textContent !== 'Exporting audio…') hh.textContent = 'Exporting audio…'; } };
     dialog('<div class="ring" style="--p:0"><span>0%</span></div><h3 style="text-align:center;font-size:17px">Exporting audio…</h3><div class="btns"><button class="mx-quiet" data-d="cancel">Cancel</button></div>', { cancel: function () { cancelled = true; MX.ffKill(); closeDlg(); } });   // Cancel stops the encoder: its worker is terminated
     var vb = e.mode === 'VBR' ? VBR.filter(function (b) { return b[0] === e.kbps; })[0] : null, ext = { mp3: 'mp3', aac: 'm4a', flac: 'flac', wav: 'wav' }[e.format];
     MX.exportMix({ format: e.format, mono: e.mono, rate: e.rate, kbps: e.kbps, vbr: e.format === 'mp3' && vb ? vb[1] : null, lame: e.lame }, function (p) { if (!cancelled) ring(Math.min(0.99, p)); }).then(function (blob) {
@@ -451,7 +456,7 @@
   file.addEventListener('cancel', function () { fixId = null; file.multiple = true; });
   ['dragover', 'dragenter'].forEach(function (n) { root.addEventListener(n, function (e) { e.preventDefault(); root.classList.add('mx-over'); }); });
   ['dragleave', 'drop'].forEach(function (n) { root.addEventListener(n, function (e) { e.preventDefault(); root.classList.remove('mx-over'); }); });
-  root.addEventListener('drop', function (e) { if (e.dataTransfer && e.dataTransfer.files.length) MX.addFiles(e.dataTransfer.files); });
+  root.addEventListener('drop', function (e) { if (e.dataTransfer && e.dataTransfer.files.length) { if (root.classList.contains('home') && MX.store) MX.store.fresh(); MX.addFiles(e.dataTransfer.files); } });
   var metroBtn = $('[data-a="metro"]');
   metroBtn.addEventListener('pointerdown', function () { lpFired = false; clearTimeout(lp); lp = setTimeout(function () { lpFired = true; metroDialog(); }, 500); });
   ['pointerup', 'pointerleave', 'pointercancel'].forEach(function (n) { metroBtn.addEventListener(n, function () { clearTimeout(lp); }); });
@@ -459,7 +464,7 @@
   root.addEventListener('click', function (e) {
     var t = e.target.closest('[data-tool]'); if (t && t.closest('.mx-tools')) return reo ? null : runTool(t.getAttribute('data-tool'));
     var b = e.target.closest('[data-a]'); if (!b) return; var a = b.getAttribute('data-a'), why = S.recording ? 'Stop recording first' : 'Stop playback first';
-    if (a === 'home') location.href = '/online/';
+    if (a === 'home') { if (MX.store) MX.store.close(); else location.href = '/online/'; }
     else if (a === 'undo' || a === 'redo') { if (S.playing || S.recording) return MX.toast(why, 'warn'); closeSheet(); MX.hist.go(a === 'undo' ? -1 : 1); }
     else if (a === 'metro') { if (lpFired) { lpFired = false; return; } MX.metronome(!S.metro.on); }
     else if (a === 'settings') settings(true); else if (a === 'export') openExport();
@@ -471,7 +476,7 @@
     else if (a === 'chev') { var r = rowEl; if (root.classList.contains('land')) r.scrollBy({ top: r.scrollTop + r.clientHeight >= r.scrollHeight - 4 ? -r.scrollHeight : 180, behavior: 'smooth' }); else r.scrollBy({ left: r.scrollLeft + r.clientWidth >= r.scrollWidth - 4 ? -r.scrollWidth : 220, behavior: 'smooth' }); }
   });
   document.addEventListener('keydown', function (e) {
-    if (/INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || e.target.isContentEditable || dl.classList.contains('on') || exEl.classList.contains('on')) return; var r = root.getBoundingClientRect(); if (r.bottom < 0 || r.top > innerHeight) return;
+    if (/INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || e.target.isContentEditable || dl.classList.contains('on') || exEl.classList.contains('on') || root.classList.contains('home')) return; var r = root.getBoundingClientRect(); if (r.bottom < 0 || r.top > innerHeight) return;
     if (e.code === 'Space') { e.preventDefault(); if (!S.recording) MX.playToggle(); }
     else if ((e.key === 'Delete' || e.key === 'Backspace') && S.sel.length && !S.playing && !S.recording && !S.floating) { e.preventDefault(); runTool('delete'); }
     else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); if (S.playing || S.recording) return MX.toast('Stop playback first', 'warn'); closeSheet(); MX.hist.go(e.shiftKey ? 1 : -1); }

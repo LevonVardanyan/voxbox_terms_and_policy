@@ -169,7 +169,10 @@
     var lo = 0, hi = 255, acc = 0; for (i = 0; i < 256; i++) { acc += hist[i]; if (acc >= n * 0.05) { lo = i; break; } } acc = 0; for (i = 0; i < 256; i++) { acc += hist[i]; if (acc >= n * 0.99) { hi = i; break; } }
     if (hi <= lo) hi = lo + 1; return { g: u, lo: lo, hi: hi, per: 5 };
   }
-  MX.addSource = function (b, name) { b = stereo(b); var id = 's' + (nid++); srcs[id] = { buf: b, name: name, gains: gainsOf(b), ms: Math.round(b.duration * 1000) }; return id; };
+  // blob: the original file bytes when there are any (kept with the saved project); without them the project stores a WAV
+  MX.addSource = function (b, name, blob, id) { b = stereo(b); id = id || 's' + (nid++); srcs[id] = { buf: b, name: name, gains: gainsOf(b), ms: Math.round(b.duration * 1000), blob: blob || null }; return id; };
+  MX.bump = function (n) { if (n >= nid) nid = n + 1; };
+  MX.failedSource = function (id, name) { srcs[id] = { buf: null, name: name, gains: null, ms: 5000 }; };
   MX.bufOf = function (c) { return c.pk && proc[c.pk] ? proc[c.pk] : srcs[c.src]; };
   function interleave(b) { var L = b.getChannelData(0), R = b.getChannelData(1), o = new Float32Array(b.length * 2); for (var i = 0; i < b.length; i++) { o[2 * i] = L[i]; o[2 * i + 1] = R[i]; } return o; }
   function fromRaw(u8) { var f = new Float32Array(u8.buffer, u8.byteOffset, Math.floor(u8.byteLength / 8) * 2), n = f.length / 2, b = MX.ac().createBuffer(2, Math.max(1, n), SR), L = b.getChannelData(0), R = b.getChannelData(1); for (var i = 0; i < n; i++) { L[i] = f[2 * i]; R[i] = f[2 * i + 1]; } return b; }
@@ -206,19 +209,19 @@
     });
   }
   // render a clip's effects (cached) and rescale its trims when the length changed, as EditorBloc does
-  MX.process = function (c) {
+  MX.process = function (c, keep) {
     var plan = MX.chain(c), key = plan ? c.src + '#' + plan.sig : '';
     var p = !key || proc[key] ? Promise.resolve() : runChain(srcs[c.src].buf, plan).then(function (b) { for (var ch = 0; ch < 2; ch++) { var d = b.getChannelData(ch); for (var i = 0; i < d.length; i++) if (d[i] > 1) d[i] = 1; else if (d[i] < -1) d[i] = -1; }   // the app keeps the edited clip as a 16-bit WAV: it clips at full scale
       proc[key] = { buf: b, gains: gainsOf(b), ms: Math.round(b.duration * 1000) }; });
     return p.then(function () {
       var nd = key ? proc[key].ms : srcs[c.src].ms, od = c.real;
       if (nd !== od && od > 0) { var k = nd / od, v = vs(c), so = Math.round(c.so * k), eo = Math.round(c.eo * k); c.real = nd; c.pos = Math.max(0, v - so); c.so = 0; c.eo = 0; MX.trimStart(c, so, true); MX.trimEnd(c, eo, true); }
-      c.pk = key; c.beats = null;
+      c.pk = key; if (!keep) c.beats = null;
     });
   };
-  MX.applyFx = function (clips, label, quiet) {
+  MX.applyFx = function (clips, label, keep) {
     MX.stop(); S.busy = true; MX.busy('Applying…'); var i = 0;
-    var next = function () { return i < clips.length ? MX.process(clips[i++]).then(next) : null; };
+    var next = function () { return i < clips.length ? MX.process(clips[i++], keep).then(next) : null; };
     return Promise.resolve().then(next).then(function () { S.busy = false; MX.busy(null); if (label) MX.hist.push(label); MX.changed(); return true; },
       function (e) { S.busy = false; MX.busy(null); MX.toast(window.VBV && VBV.loaded() ? 'Error applying effect' : 'The audio engine could not be loaded. Check your connection and try again.', 'err'); if (window.console) console.warn(e); MX.changed(); return false; });
   };
@@ -247,7 +250,7 @@
     S.floating = { items: [{ c: c, ti: 0 }], label: label || 'Add Sample', kind: 'add' }; S.sel = [c.id]; MX.changed(); return false;
   };
   MX.toggle = function (ti, k) { if (S.playing) return; var t = S.tracks[ti]; if (!t) return; t[k] = !t[k]; MX.changed(); };
-  MX.removeTrack = function (ti) { var t = S.tracks[ti]; if (!t || t.clips.length || S.tracks.length < 2) return; S.tracks.splice(ti, 1); MX.changed(); };
+  MX.removeTrack = function (ti) { var t = S.tracks[ti]; if (!t || t.clips.length || S.tracks.length < 2) return; S.tracks.splice(ti, 1); hist.push('Remove Track'); MX.changed(); };
   MX.select = function (id) {
     var i = S.sel.indexOf(id); if (i >= 0) S.sel.splice(i, 1); else if (S.multi) S.sel.push(id); else S.sel = [id]; MX.changed('sel'); return i < 0;
   };
@@ -314,7 +317,7 @@
   MX.play = function (keepRec) {
     if (S.floating || S.busy || (S.recording && !keepRec)) return; if (!MX.count()) return MX.toast('Add audio first. There is nothing to play yet.', 'warn');
     var mp = MX.muteProblem(); if (mp) return MX.toast(mp === 'all' ? 'All tracks are muted. Unmute at least one track to play audio.' : 'All solo tracks are muted or empty. Unmute a solo track or remove solo to hear audio.', 'warn');
-    var from = MX.seekPos != null ? MX.seekPos : MX.playhead(); if (from >= MX.end() && !keepRec) return;   // at or past the end the app's Play does nothing
+    var from = MX.seekPos != null ? MX.seekPos : MX.playhead(); if (from >= MX.end() && !keepRec) { from = 0; MX.setPlayhead(0); }   // at the end Play starts again from the beginning (in the app it does nothing there)
     halt(); MX.seekPos = null;
     var c = MX.ac(); c.resume(); master = c.createGain(); master.connect(c.destination); playFrom = from; playAt = c.currentTime + 0.06; live = graph(c, master, from, playAt); S.playing = true; tick(); MX.changed('play');
   };
@@ -329,7 +332,7 @@
 
   // ── adding audio ──
   MX.decode = function (ab) {
-    return new Promise(function (ok, no) { MX.ac().decodeAudioData(ab.slice(0), ok, no); }).catch(function () {   // a container the browser cannot read: let FFmpeg try
+    return new Promise(function (ok, no) { var p = MX.ac().decodeAudioData(ab.slice(0), ok, no); if (p && p.catch) p.catch(function () {}); }).catch(function () {   // a container the browser cannot read: let FFmpeg try
       return MX.ff(function (f) { return f.writeFile('mx_src', new Uint8Array(ab)).then(function () { return f.exec(['-y', '-i', 'mx_src', '-vn'].concat(RAW, ['mx_dec.f32'])); }).then(function (code) { if (code !== 0) throw new Error('decode'); return f.readFile('mx_dec.f32'); }).then(function (d) { f.deleteFile('mx_src').catch(function () {}); f.deleteFile('mx_dec.f32').catch(function () {}); return fromRaw(d); }); });
     });
   };
@@ -337,7 +340,7 @@
     files = Array.prototype.slice.call(files || []); if (!files.length) return Promise.resolve(); MX.stop(); S.busy = true; MX.busy('Opening…'); var bad = 0, at = MX.playhead();
     return files.reduce(function (p, f) {
       return p.then(function () { return f.arrayBuffer().then(MX.decode).then(function (b) {
-        var video = /^video\//.test(f.type) || /\.(mp4|mov|mkv|webm|avi|m4v)$/i.test(f.name), id = MX.addSource(b, f.name);
+        var video = /^video\//.test(f.type) || /\.(mp4|mov|mkv|webm|avi|m4v)$/i.test(f.name), id = MX.addSource(b, f.name, f);
         MX.place(MX.newClip(id, f.name.replace(/\.[^.]+$/, ''), video ? 'videoExtract' : 'file', at), 'Add Sample');
       }, function () { bad++; var id = 's' + (nid++); srcs[id] = { buf: null, name: f.name, gains: null, ms: 5000 }; var k = MX.newClip(id, f.name.replace(/\.[^.]+$/, ''), 'file', at); k.failed = true; MX.place(k, 'Add Sample'); }); });
     }, Promise.resolve()).then(function () { S.busy = false; MX.busy(null); if (bad) MX.toast(bad > 1 ? bad + ' files could not be opened' : 'This file could not be opened', 'err'); MX.changed(); });
@@ -345,13 +348,13 @@
   // "Tap to fix": a clip that could not be loaded gets another file
   MX.fixFile = function (id, f) {
     var x = MX.find(id); if (!x || !f) return Promise.resolve(false); S.busy = true; MX.busy('Opening…');
-    return f.arrayBuffer().then(MX.decode).then(function (b) { var c = x.c; c.src = MX.addSource(b, f.name); c.name = f.name.replace(/\.[^.]+$/, ''); c.real = srcs[c.src].ms; c.so = c.eo = 0; c.pk = ''; delete c.failed; S.busy = false; MX.busy(null); hist.push('Edit Source'); MX.changed(); return true; },
+    return f.arrayBuffer().then(MX.decode).then(function (b) { var c = x.c; c.src = MX.addSource(b, f.name, f); c.name = f.name.replace(/\.[^.]+$/, ''); c.real = srcs[c.src].ms; c.so = c.eo = 0; c.pk = ''; delete c.failed; S.busy = false; MX.busy(null); hist.push('Edit Source'); MX.changed(); return true; },
       function () { S.busy = false; MX.busy(null); MX.toast('This file could not be opened', 'err'); return false; });
   };
   MX.demo = function () {
     MX.stop(); S.busy = true; MX.busy('Opening…'); var parts = [['sp_vocals', 'Vocals'], ['sp_drums', 'Drums'], ['sp_bass', 'Bass'], ['sp_other', 'Other']];
-    return Promise.all(parts.map(function (p) { return fetch('/media/demo/' + p[0] + '.m4a').then(function (r) { return r.arrayBuffer(); }).then(MX.decode); })).then(function (bs) {
-      S.tracks = []; bs.forEach(function (b, i) { var t = MX.addTrack(true); t.clips.push(MX.newClip(MX.addSource(b, parts[i][1]), parts[i][1], 'file', 0)); });
+    return Promise.all(parts.map(function (p) { return fetch('/media/demo/' + p[0] + '.m4a').then(function (r) { return r.arrayBuffer(); }).then(function (ab) { var bl = new Blob([ab], { type: 'audio/mp4' }); return MX.decode(ab).then(function (b) { b._blob = bl; return b; }); }); })).then(function (bs) {
+      S.tracks = []; bs.forEach(function (b, i) { var t = MX.addTrack(true); t.clips.push(MX.newClip(MX.addSource(b, parts[i][1], b._blob), parts[i][1], 'file', 0)); });
       S.sel = []; S.busy = false; MX.busy(null); MX.setPlayhead(0); hist.push('Add Sample'); MX.changed();
     }, function () { S.busy = false; MX.busy(null); MX.toast('The example could not be loaded', 'err'); });
   };
@@ -368,7 +371,7 @@
       mr.onstop = function () {
         stream.getTracks().forEach(function (t) { t.stop(); }); cancelAnimationFrame(S.recording.raf); var took = performance.now() - S.recording.t0; S.recording = null; if (S.playing) { halt(); S.playing = false; }
         S.busy = true; MX.busy('Saving the recording…'); MX.changed();
-        new Blob(chunks, { type: mr.mimeType }).arrayBuffer().then(MX.decode).then(function (b) { S.busy = false; MX.busy(null); MX.place(MX.newClip(MX.addSource(b, 'Recording'), 'Recording', 'record', at), 'Add Sample'); MX.setPlayhead(at + Math.round(b.duration * 1000)); MX.changed(); },
+        var take = new Blob(chunks, { type: mr.mimeType }); take.arrayBuffer().then(MX.decode).then(function (b) { S.busy = false; MX.busy(null); MX.place(MX.newClip(MX.addSource(b, 'Recording', take), 'Recording', 'record', at), 'Add Sample'); MX.setPlayhead(at + Math.round(b.duration * 1000)); MX.changed(); },
           function () { S.busy = false; MX.busy(null); MX.toast('The recording could not be read', 'err'); MX.changed(); });
       };
       S.recording = { mr: mr, at: at, t0: performance.now(), ms: 0, raf: 0 }; mr.start();
@@ -406,6 +409,13 @@
     for (var i = 0; i < n; i++) { var x = mono ? (L[i] + R[i]) / 2 : L[i]; x = x > 1 ? 1 : x < -1 ? -1 : x; v.setInt16(o, x < 0 ? x * 32768 : x * 32767, true); o += 2; if (!mono) { x = R[i]; x = x > 1 ? 1 : x < -1 ? -1 : x; v.setInt16(o, x < 0 ? x * 32768 : x * 32767, true); o += 2; } }
     return new Blob([v], { type: 'audio/wav' });
   };
+  MX.wavFloat = function (b) {   // 32-bit float WAV: what a saved project keeps for a sound that has no file (a merged clip)
+    var n = b.length, v = new DataView(new ArrayBuffer(44 + n * 8)), L = b.getChannelData(0), R = b.getChannelData(b.numberOfChannels > 1 ? 1 : 0);
+    function w(p, s) { for (var i = 0; i < s.length; i++) v.setUint8(p + i, s.charCodeAt(i)); }
+    w(0, 'RIFF'); v.setUint32(4, 36 + n * 8, true); w(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 3, true); v.setUint16(22, 2, true); v.setUint32(24, b.sampleRate, true); v.setUint32(28, b.sampleRate * 8, true); v.setUint16(32, 8, true); v.setUint16(34, 32, true); w(36, 'data'); v.setUint32(40, n * 8, true);
+    for (var i = 0, o = 44; i < n; i++, o += 8) { v.setFloat32(o, L[i], true); v.setFloat32(o + 4, R[i], true); }
+    return new Blob([v], { type: 'audio/wav' });
+  };
   // o: { format: wav|mp3|aac|flac, mono, rate, kbps, vbr (mp3 -q:a) , lame }  — the same FFmpeg options as AudioRepository.convertAudio
   MX.exportMix = function (o, onp) {
     return MX.renderMix().then(function (b) {
@@ -421,6 +431,13 @@
     });
   };
 
-  // a new project: two empty tracks
+  // a new project: two empty tracks. MX.reset() empties the editor again (Home), MX.reset(tracks) shows an opened project.
+  MX.reset = function (tracks) {
+    if (S.playing) { halt(); S.playing = false; } if (S.metro.on) MX.metronome(false);
+    if (!tracks) { Object.keys(srcs).forEach(function (k) { delete srcs[k]; }); Object.keys(proc).forEach(function (k) { delete proc[k]; }); }
+    S.sel = []; S.floating = null; S.multi = false; S.busy = false; MX.seekPos = null; MX.preview = null; S.scrollX = 0; S.scrollY = 0; S.ph = 0; S.zoom = 1;
+    if (tracks) S.tracks = tracks; else { S.tracks = []; MX.addTrack(true); MX.addTrack(true); }
+    hist.st = []; hist.i = -1; hist.push('Initialize'); MX.changed();
+  };
   MX.addTrack(true); MX.addTrack(true); hist.push('Initialize');
 })();
