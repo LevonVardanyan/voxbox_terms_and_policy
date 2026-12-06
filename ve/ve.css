@@ -321,3 +321,6 @@
 .ve-picker .ve-drop, .ve-picker > .ve-btn { flex: none; }
 .ve-maskdot { position: absolute; width: 18px; height: 18px; margin: -9px; border-radius: 50%; border: 2px solid #fff; background: rgba(93,179,227,.9); box-shadow: 0 1px 4px rgba(0,0,0,.5); pointer-events: none; z-index: 3; }
 .vex:not(.desk) .ve-gbox[data-type="clip"] button { display: none !important; }   /* phone: the app shows only the blue frame; drag and pinch do the work */
+.ve-gbox[data-type="clip"] [data-g="size"], .ve-gbox[data-type="clip"] [data-g="scale"], .ve-gbox[data-type="clip"] [data-g="rot"] { right: auto; bottom: auto; }
+.ve-gbox[data-type="clip"] [data-g="size"] { margin: -8px; } .ve-gbox[data-type="clip"] [data-g="scale"], .ve-gbox[data-type="clip"] [data-g="rot"] { margin: -13px; }
+.ve-hsw { margin-left: 10px; flex: none; width: auto !important; padding: 0 !important; background: none !important; } .ve-hsw span { display: none; }

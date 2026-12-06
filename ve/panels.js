@@ -8,7 +8,7 @@
 
   // ── frame ──
   function head(o) {
-    return '<i class="ve-grab"></i><div class="ve-ph">' + (o.back ? '<button class="ve-rb" data-x="back" aria-label="Back">' + ic('arrow_back') + '</button>' : '') + '<b>' + esc(o.title) + '</b><span class="grow"></span>' +
+    return '<i class="ve-grab"></i><div class="ve-ph">' + (o.back ? '<button class="ve-rb" data-x="back" aria-label="Back">' + ic('arrow_back') + '</button>' : '') + '<b>' + esc(o.title) + '</b>' + (function () { var s = o.sw && o.sw(); return s ? '<label class="ve-sw ve-hsw" title="On / off"><input type="checkbox" data-hsw aria-label="On"' + (s.on ? ' checked' : '') + '><i></i></label>' : ''; })() + '<span class="grow"></span>' +
       (o.actions || []).map(function (a, i) { return '<button class="ve-rb' + (a.off ? ' off' : '') + '" data-x="act' + i + '" aria-label="' + esc(a.label) + '" title="' + esc(a.label) + '">' + ic(a.icon) + '</button>'; }).join('') +
       (o.reset ? '<button class="ve-rb" data-x="reset" aria-label="Reset" title="Reset">' + ic('restart_alt') + '</button>' : '') + '<button class="ve-done" data-x="done">Done</button></div>' + (o.hint ? '<p class="ve-hint">' + esc(o.hint) + '</p>' : '') + '<div class="ve-pb"></div>';
   }
@@ -35,7 +35,8 @@
   // undo / redo while a panel is open: the panel's change is recorded, the step is taken, and on desktop the panel comes back for the same item
   P.suspend = function () { if (!cur) return null; var re = cur.re; close(); return re ? function () { if (P[re.k]) P[re.k].apply(null, re.args); } : null; };
   P.wrap = function () { Object.keys(P).forEach(function (k) { var f = P[k]; if (typeof f !== 'function' || f.wrapped || /^(suspend|wrap|reopen|quick|slip|slipEnd|bgImageSet)$/.test(k)) return; P[k] = function () { var was = cur, r = f.apply(this, arguments); if (cur && cur !== was) cur.re = { k: k, args: [].slice.call(arguments) }; return r; }; P[k].wrapped = true; }); };
-  P.reopen = function () { if (cur) { var o = cur; o.body(el.querySelector('.ve-pb')); } };
+  P.reopen = function () { if (cur) { var o = cur, sc = el.scrollTop; if (o.sw) el.innerHTML = head(o); o.body(el.querySelector('.ve-pb')); el.scrollTop = sc; } };
+  el.addEventListener('change', function (e) { if (cur && cur.sw && e.target.hasAttribute && e.target.hasAttribute('data-hsw')) { var s = cur.sw(); if (s) s.set(e.target.checked); } });   // the header switch: the tool on or off
   el.addEventListener('click', function (e) { var b = e.target.closest('[data-x]'); if (!b || !cur) return; var x = b.getAttribute('data-x'); if (x === 'done') { if (cur.done) cur.done(); else close(); } else if (x === 'reset') { cur.reset(); P.reopen(); } else if (x === 'back') cur.back(); else if (/^act/.test(x)) { var a = cur.actions[+x.slice(3)]; if (a && !a.off) a.fn(b); } });
 
   // ── controls ──

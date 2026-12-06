@@ -419,6 +419,14 @@
     if (!b || st.playing) { box.hidden = true; return; }
     box.hidden = false; box.style.width = b.w * k + 'px'; box.style.height = b.h * k + 'px'; box.style.left = (b.cx - b.w / 2) * k + 'px'; box.style.top = (b.cy - b.h / 2) * k + 'px'; box.style.transform = 'rotate(' + b.rot + 'deg)';
     box.setAttribute('data-type', s.type); box.classList.toggle('turned', !!b.rot);
+    if (s.type === 'clip') {   // the handles stay inside the visible picture even when the clip is larger than the canvas
+      var th = b.rot * Math.PI / 180, co = Math.cos(th), si = Math.sin(th), W2 = cv.width, H2 = cv.height, m = 18 / k, hw = Math.max(0, b.w / 2 - m), hh = Math.max(0, b.h / 2 - m);
+      [['.c1', -hw, -hh], ['.c2', hw, -hh], ['.c3', -hw, hh], ['[data-g="scale"]', hw, hh], ['[data-g="rot"]', 0, -hh]].forEach(function (q) {
+        var px = VE.clamp(b.cx + q[1] * co - q[2] * si, m, W2 - m), py = VE.clamp(b.cy + q[1] * si + q[2] * co, m, H2 - m), dx = px - b.cx, dy = py - b.cy, el = box.querySelector(q[0]);
+        if (q[0] === '[data-g="rot"]' && Math.abs(px - VE.clamp(b.cx, m, W2 - m)) < 1 && b.w * k < 90) py = VE.clamp(py + 30 / k, m, H2 - m), dy = py - b.cy;
+        el.style.left = (b.w / 2 + dx * co + dy * si) * k + 'px'; el.style.top = (b.h / 2 - dx * si + dy * co) * k + 'px';
+      });
+    } else Array.prototype.forEach.call(box.querySelectorAll('[data-g]'), function (el) { el.style.left = el.style.top = ''; });
   }
   function hitBox(x, y) {
     for (var i = boxes.length - 1; i >= 0; i--) { var o = boxes[i], b = o.b; if (o.type === 'clip') continue; var a = -b.rot * Math.PI / 180, dx = x - b.cx, dy = y - b.cy, rx = dx * Math.cos(a) - dy * Math.sin(a), ry = dx * Math.sin(a) + dy * Math.cos(a); if (Math.abs(rx) <= b.w / 2 + 6 && Math.abs(ry) <= b.h / 2 + 6) return o; }
@@ -487,7 +495,7 @@
   function snapRot(r) { return Math.abs(r % 90) < 3 || Math.abs(Math.abs(r % 90) - 90) < 3 ? Math.round(r / 90) * 90 : r; }
   wrap.addEventListener('wheel', function (e) {
     var it = VE.selItem(), has = it && selBox() && !st.playing, zoomKey = e.ctrlKey || e.metaKey;
-    if (!has) {
+    if (!has || !zoomKey) {   // a plain two-finger scroll never resizes anything: only a pinch (Ctrl/⌘ + wheel) or the handles do
       if (zoomKey) { e.preventDefault(); var wr = wrap.getBoundingClientRect(), px = e.clientX - wr.left - wr.width / 2, py = e.clientY - wr.top - wr.height / 2, z0 = view.z, nz = VE.clamp(z0 * Math.exp(-e.deltaY / 100), 1, 8); view.x = px - (px - view.x) / z0 * nz; view.y = py - (py - view.y) / z0 * nz; view.z = nz; applyView(); }
       else if (view.z > 1) { e.preventDefault(); view.x -= e.deltaX; view.y -= e.deltaY; applyView(); }
       return;

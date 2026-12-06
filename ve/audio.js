@@ -189,7 +189,7 @@
       EFFECTS.forEach(function (k) { var on = H[k](c), t = h('<button class="ve-fxtile' + (on ? ' on' : '') + '" data-fx="' + k + '">' + ic(FXI[k][1]) + '<em>' + FXI[k][0] + '</em>' + (on ? '<i class="ms ck">check_circle</i>' : '') + '</button>'); t.addEventListener('click', function () { detail(k); }); g.appendChild(t); });
       b.appendChild(g); b.appendChild(foot({}));
     }
-    function toGrid() { K.page({ title: 'Effects', hint: GRID_HINT, back: null, done: null, body: grid }); }
+    function toGrid() { K.page({ title: 'Effects', hint: GRID_HINT, back: null, done: null, body: grid, sw: null }); }
     function detail(key) {
       var en = key + 'Enabled', d, ft, pick = function (o) { var r = {}; FXF[key].forEach(function (f) { r[f] = clone(o[f]); }); return r; };
       function fresh() { d = pick(fxOf(it)); ['chorusIntensity', 'flangerIntensity', 'phaserIntensity'].forEach(function (f) { if (f in d && !d[f]) d[f] = 50; }); }
@@ -238,7 +238,7 @@
         else { preset(key === 'flanger' ? FLANGER : PHASER, key + 'Preset'); S('Intensity', key + 'Intensity', 0, 100, 1, pct); }
         ft = foot({ can: can, reset: function () { run(function (k) { Object.assign(k, clone(pick(VE.AFX0))); derive(k); }); }, apply: function () { run(function (k) { Object.assign(k, clone(d)); derive(k); k[en] = true; }); } }); A(ft);
       }
-      fresh(); K.page({ title: FXI[key][0], hint: '', back: toGrid, done: toGrid, body: body });
+      fresh(); K.page({ title: FXI[key][0], hint: '', back: toGrid, done: toGrid, body: body, sw: function () { var c = fxOf(it), on = Object.assign({}, c); on[en] = true; return H[key](on) ? { on: !!c[en], set: function (v) { run(function (k) { k[en] = v; }); } } : null; } });
     }
     K.open({ title: 'Effects', name: 'Effects', hint: GRID_HINT, body: grid });
   };
@@ -249,7 +249,7 @@
     function cur() { var c = fxOf(it); return { pan: c.pan, auto: c.autoPanEnabled, mode: c.autoPanMode, speed: c.autoPanSpeed }; }
     function send(v) { return applyNow(it, function (k) { k.pan = v.pan; k.autoPanEnabled = v.auto; k.autoPanMode = v.mode; k.autoPanSpeed = v.speed; k.panEnabled = true; }, 'Applying pan...').then(function () { d = cur(); K.panels.reopen(); }); }
     d = cur();
-    K.open({ title: 'Pan', name: 'Pan', hint: 'Moves the sound to the left or the right ear.', body: function (b) {
+    K.open({ title: 'Pan', name: 'Pan', sw: function () { var c = fxOf(it); return c.pan !== 0 ? { on: !!c.panEnabled, set: function (v) { applyNow(it, function (k) { k.panEnabled = v; }, 'Applying pan...').then(function () { d = cur(); K.panels.reopen(); }); } } : null; }, hint: 'Moves the sound to the left or the right ear.', body: function (b) {
       b.innerHTML = ''; var mark = function () { ft.mark(); };
       b.appendChild(K.slider({ label: 'Pan', min: -100, max: 100, step: 1, val: d.pan, center: true, snap: 0, fmt: function (v) { v = Math.round(v); return v === 0 ? 'Center' : v < 0 ? -v + '% L' : v + '% R'; }, on: function (v) { d.pan = v; mark(); } }));
       b.appendChild(h('<p class="ve-info two ve-lr"><span>L</span><span>R</span></p>'));
@@ -266,7 +266,7 @@
     function arr(m) { return EQ_FREQS.map(function (f) { return m && m[f] != null ? m[f] : 10; }); }
     var d = arr(fxOf(it).equalizerBandMap);
     function run(mut) { return applyNow(it, mut, 'Applying equalizer...').then(function () { d = arr(fxOf(it).equalizerBandMap); K.panels.reopen(); }); }
-    K.open({ title: 'Equalizer', name: 'Equalizer', hint: 'Makes the lows, mids and highs louder or quieter.', body: function (b) {
+    K.open({ title: 'Equalizer', name: 'Equalizer', sw: function () { var c = fxOf(it); return c.equalizerBandMap ? { on: !!c.equalizerEnabled, set: function (v) { run(function (k) { k.equalizerEnabled = v; }); } } : null; }, hint: 'Makes the lows, mids and highs louder or quieter.', body: function (b) {
       b.innerHTML = ''; var c = fxOf(it);
       if (c.equalizerBandMap) b.appendChild(K.sw('Equalizer', c.equalizerEnabled, function (v) { run(function (k) { k.equalizerEnabled = v; }); }));
       var pre = EQ_PRESETS.filter(function (p) { return p[2].join() === d.join(); })[0];
@@ -287,7 +287,7 @@
   K.panels.voice = function () {
     var it = selAudio(); if (!it) return; var d = fxOf(it).voiceChangeType, ft;
     function run(mut, name) { return applyNow(it, mut, 'Applying ' + name + ' voice...').then(function () { d = fxOf(it).voiceChangeType; K.panels.reopen(); }); }
-    K.open({ title: 'Voice Effects', name: 'Voice Effects', hint: 'Changes how a voice sounds. Pick a voice, then listen.', body: function (b) {
+    K.open({ title: 'Voice Effects', name: 'Voice Effects', sw: function () { var c = fxOf(it); return c.voiceChangeType !== 'none' ? { on: !!c.voiceChangeEnabled, set: function (v) { run(function (k) { k.voiceChangeEnabled = v; }, 'the'); } } : null; }, hint: 'Changes how a voice sounds. Pick a voice, then listen.', body: function (b) {
       b.innerHTML = ''; var c = fxOf(it), g = h('<div class="ve-grid4 voices"></div>');
       if (c.voiceChangeType !== 'none') b.appendChild(K.sw('Voice effects', c.voiceChangeEnabled, function (v) { run(function (k) { k.voiceChangeEnabled = v; }, nameOf(c.voiceChangeType)); }));
       function nameOf(v) { return (VOICES.filter(function (x) { return x[0] === v; })[0] || [])[1] || ''; }

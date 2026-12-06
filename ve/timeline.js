@@ -27,7 +27,7 @@
   var desk = false, HDR = 132, PAD = 18, scrollX = 0;   // PAD: room for the first clip's left trim handle
   function X(t) { return desk ? HDR + PAD + t * ppm() - scrollX + shiftPx : W / 2 + (t - st.pos) * ppm() + shiftPx; }
   function T(x) { return desk ? (x - HDR - PAD - shiftPx + scrollX) / ppm() : st.pos + (x - W / 2 - shiftPx) / ppm(); }
-  function maxScroll() { return Math.max(0, VE.contentEnd() * ppm() - (W - HDR) * 0.5); }
+  function maxScroll() { return Math.max(0, VE.contentEnd() * ppm() + PAD + 160 - (W - HDR)); }   // content that fits never scrolls: time 0 stays at the header's edge
   function setScroll(v) { scrollX = VE.clamp(v, 0, maxScroll()); }
   var followPos = -1;
   function follow() {   // keep the playhead in view: at ~35% while playing, just visible otherwise (only when the playhead itself moved)
@@ -366,6 +366,7 @@
     if (drag.kind === 'ohz') { zoomTo(drag.z0 * Math.exp(dy / 180)); return; }
     if (drag.kind === 'pending') {
       if (drag.handle && Math.abs(dx) > 3 && !st.playing) { startTrim(); }
+      else if (desk && e.pointerType === 'mouse' && drag.hit && drag.hit.type === 'clip' && !st.playing && !reo && !st.slip && VE.P.clips.length > 1 && Math.abs(dx) > 6 && Math.abs(dx) > Math.abs(dy)) { clearTimeout(lpT); longPress(true); }   // a mouse drags a main clip straight into the reorder strip
       else if (desk && e.pointerType === 'mouse' && drag.hit && drag.hit.type !== 'clip' && !st.playing && !reo && !st.slip && Math.hypot(dx, dy) > 4) { clearTimeout(lpT); longPress(true); if (drag.kind === 'move') drag.moved = true; }
       else if (Math.hypot(dx, dy) > 8) { clearTimeout(lpT); drag.moved = true; drag.kind = Math.abs(dy) > Math.abs(dx) * 1.5 && drag.y0 > RUL + VH ? 'vscroll' : 'scroll'; if (st.playing) VE.emit('pause'); }
     }

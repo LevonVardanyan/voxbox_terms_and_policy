@@ -45,7 +45,7 @@
     clearTimeout(timer); timer = 0; dirty = false; var pid = cur.id, P = VE.P, ids = usedMedia(), mm = {}, puts = [];
     ids.forEach(function (id) { var m = VE.media[id]; if (!m.pk || m.pid !== pid) { m.pk = cur.nk++; m.pid = pid; m.stored = false; } mm[id] = m.pk; if (!m.stored) puts.push(m); });
     var proc = []; if (VE.aproc) Object.keys(VE.aproc).forEach(function (k) { var id = VE.aproc[k], src = +k.split('#')[0]; if (mm[id] && mm[src]) proc.push({ sig: k.slice(k.indexOf('#') + 1), src: mm[src], pk: mm[id] }); });
-    var rec = { id: pid, name: cur.name, created: cur.created, edited: Date.now(), dur: VE.total(), thumb: (!st.playing && thumb()) || cur.thumb || null, P: VE.snap(), mm: mm, proc: proc, nk: cur.nk, ui: { hidden: st.hidden, amuted: st.amuted }, n: P.clips.length };
+    var rec = { id: pid, name: cur.name, created: cur.created, edited: Date.now(), dur: VE.total(), thumb: (!st.playing && thumb()) || cur.thumb || null, P: VE.snap(), mm: mm, proc: proc, nk: cur.nk, ui: { hidden: st.hidden, amuted: st.amuted, pos: Math.round(st.pos), zoom: st.zoom }, n: P.clips.length };
     cur.thumb = rec.thumb; mark('Saving…');
     saving = puts.reduce(function (p, m) {   // one file per transaction: a big file does not hold the others back
       return p.then(function () { return tx(['media'], 'readwrite', function (s) { s.put({ key: pid + ':' + m.pk, blob: m.file, name: m.name, type: m.file.type, kind: m.kind, isRev: !!m.isRev }); }).then(function () { m.stored = true; }); });
@@ -111,7 +111,7 @@
           if (!P.clips.length) throw new Error('media');
           VE.reset(); VE.P = P; VE.prune(); cur = { id: id, name: rec.name, created: rec.created, nk: rec.nk || 1, thumb: rec.thumb };
           st.hidden = (rec.ui && rec.ui.hidden) || { text: {}, overlay: {}, shape: {} }; st.amuted = (rec.ui && rec.ui.amuted) || {};
-          note.textContent = ''; VE.setState('editor'); loading = false; VE.changed(); VE.seek(0); mark('Saved', 'ok'); clearTimeout(timer); timer = 0;
+          note.textContent = ''; VE.setState('editor'); loading = false; if (rec.ui && rec.ui.zoom) VE.tl.zoomTo(rec.ui.zoom); VE.changed(); VE.seek((rec.ui && rec.ui.pos) || 0, true); mark('Saved', 'ok'); clearTimeout(timer); timer = 0;
           if (lost) VE.toast(lost + ' item' + (lost > 1 ? 's' : '') + ' could not be opened');
         });
       });
