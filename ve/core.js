@@ -18,7 +18,7 @@
   VE.FX0 = { filter: 0, intensity: 1, exposure: 0, contrast: 0, saturation: 0, warmth: 0, tint: 0, sharpness: 0, vignette: 0, highlights: 0, shadows: 0, fade: 0, vibrance: 0, whites: 0, blacks: 0 };
   VE.TF0 = { flipH: false, flipV: false, rot: 0, fill: false, x: 0.5, y: 0.5, scale: 1 };
   function blank() {
-    return { nid: 1, ratio: 'original', lockedRatio: null, bg: { type: 'none', color: '#000000', grad: { kind: 'linear', angle: 90, c1: '#3F51B5', c2: '#E91E63' }, img: null },
+    return { nid: 1, zv: 1, ratio: 'original', lockedRatio: null, bg: { type: 'none', color: '#000000', grad: { kind: 'linear', angle: 90, c1: '#3F51B5', c2: '#E91E63' }, img: null },
       clips: [], audio: [], texts: [], overlays: [], shapes: [], mainMuted: false, exp: { res: '720P', fps: 30, mbps: 10, mute: false } };
   }
   VE.P = blank();
@@ -72,6 +72,49 @@
   };
   VE.selItem = function () { var s = VE.st.sel; if (!s) return null; var f = VE.find(s.type, s.id); return f ? f.it : null; };
   VE.fits = function (track, it, skip) { var s = it.start, e = s + VE.idur(it); return track.every(function (o) { return o === skip || o.id === it.id || e <= o.start + 0.5 || s >= o.start + VE.idur(o) - 0.5; }); };
+  // ── layers (services/layer_order.dart): every overlay, shape and text has a depth of its own (it.z, higher is in front) across all kinds.
+  //    The bands are where a kind starts in a project that was never reordered: overlays < shapes < text. ──
+  VE.ZBAND = { overlay: 0, shape: 75000, text: 100000 };
+  var VIS = VE.VIS = [['overlay', 'overlays'], ['shape', 'shapes'], ['text', 'texts']];
+  function visEach(fn) { VIS.forEach(function (k) { (VE.P[k[1]] || []).forEach(function (tr, ti) { tr.forEach(function (it) { fn(it, k[0], ti); }); }); }); }
+  VE.zFix = function () {
+    var P = VE.P;
+    if (!P.zv) {   // a project saved before items had a depth: the depth comes from the track order (track 0 in front), so the picture stays as it was
+      VIS.forEach(function (k) { var trs = P[k[1]] || []; trs.forEach(function (tr, ti) { tr.forEach(function (it) { if (it.z == null) it.z = VE.ZBAND[k[0]] + trs.length - ti; }); }); }); P.zv = 1;
+    }
+    var front = 0, miss = []; visEach(function (it, type) { if (it.z == null) miss.push([it, type]); else if (it.z > front) front = it.z; });
+    miss.forEach(function (m) { front = m[0].z = Math.max(front + 1, VE.ZBAND[m[1]] + 1); });   // a new item goes in front of every layer, whatever its kind (_frontZOrder)
+  };
+  function zCmp(a, b) { return b.z - a.z || VE.ZBAND[b.type] - VE.ZBAND[a.type] || a.track - b.track; }
+  // the visual layers FRONT first: those on screen at t, or (all) every layer of the project, a set of auto captions being one layer shown by its first caption
+  VE.layers = function (t, all) {
+    var out = [], sets = {};
+    visEach(function (it, type, ti) {
+      var e = { it: it, id: it.id, type: type, track: ti, z: it.z == null ? 1e9 : it.z, sid: it.cap ? it.cap.sid : null };
+      if (!all) { var l = t - it.start; if (l < 0 || l >= VE.idur(it)) return; }
+      else if (e.sid != null) { var o = sets[e.sid]; if (o) { if (it.start < o.it.start) { o.it = it; o.id = it.id; o.track = ti; } return; } sets[e.sid] = e; }
+      out.push(e);
+    });
+    return out.sort(zCmp);
+  };
+  // LayerOrder.reorder: entry `from` of the listed layers goes to place `to`. The listed layers keep the depths they had between them and only swap them.
+  VE.zReorder = function (layers, from, to) {
+    if (from === to || from < 0 || from >= layers.length) return {};
+    var moved = layers.slice(), e = moved.splice(from, 1)[0]; moved.splice(VE.clamp(to, 0, moved.length), 0, e);
+    var slots = layers.map(function (l) { return l.z; }).sort(function (a, b) { return a - b; }), out = {}, i;
+    for (i = 1; i < slots.length; i++) if (slots[i] <= slots[i - 1]) slots[i] = slots[i - 1] + 1;
+    for (i = 0; i < moved.length; i++) out[moved[i].id] = slots[slots.length - 1 - i];
+    return out;
+  };
+  function setMates(id, fn) {   // the item, and with it the whole caption set it belongs to
+    var sid = null; visEach(function (it) { if (it.id === id && it.cap) sid = it.cap.sid; });
+    visEach(function (it) { if (it.id === id || (sid != null && it.cap && it.cap.sid === sid)) fn(it); });
+  }
+  VE.layerMove = function (layers, from, to) {   // one undo step
+    var z = VE.zReorder(layers, from, to); if (!Object.keys(z).length) return false;
+    return VE.act('Reorder layers', function () { Object.keys(z).forEach(function (id) { setMates(+id, function (it) { it.z = z[id]; }); }); });
+  };
+  VE.layerFlag = function (id, key, on) { return VE.act(key === 'hidden' ? (on ? 'Hide layer' : 'Show layer') : (on ? 'Lock layer' : 'Unlock layer'), function () { setMates(id, function (it) { if (on) it[key] = true; else delete it[key]; }); }); };
   VE.place = function (type, it, forceNew) {   // first track where it fits, otherwise a new track
     var trs = VE.P[VE.KEY[type]];
     if (!forceNew) for (var t = 0; t < trs.length; t++) if (VE.fits(trs[t], it)) { trs[t].push(it); return t; }
@@ -151,6 +194,7 @@
 
   VE.changed = function () {
     var s = VE.st.sel; if (s && !VE.find(s.type, s.id)) VE.st.sel = null;
+    VE.zFix();
     VE.st.pos = VE.clamp(VE.st.pos, 0, Math.max(0, VE.total() - 1));
     VE.emit('change');
   };

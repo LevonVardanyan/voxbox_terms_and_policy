@@ -141,28 +141,25 @@
     });
     if (T - accDur > 0.02 && bgPng) { var tb = still(bgPng, T - accDur + 0.1); fl.push('[' + tb + ':v]' + J(['format=yuv420p', 'setsar=1', 'trim=duration=' + f3(T - accDur + 0.1), 'setpts=PTS-STARTPTS', 'settb=AVTB']) + '[vtail]'); fl.push('[' + acc + '][vtail]concat=n=2:v=1:a=0[vpad]'); acc = 'vpad'; }   // a gradient or picture background goes on after the last clip
     else if (T - accDur > 0.02) { fl.push('[' + acc + ']tpad=stop_mode=add:stop_duration=' + f3(T - accDur + 0.1) + ':color=' + (P.bg.type === 'color' ? hex(P.bg.color) : 'black') + '[vpad]'); acc = 'vpad'; }   // content after the last clip plays over the background
-    // overlays: last track first, track 0 in front
-    for (var ti = P.overlays.length - 1; ti >= 0; ti--) {
-      if (st.hidden.overlay[ti]) continue;
-      P.overlays[ti].forEach(function (o) {
-        if (o.start >= T * 1000) return; var m = VE.media[o.mid], dur = VE.idur(o) / 1000, s = o.start / 1000, i = mediaIn(o, VE.idur(o)), V = visual(o, i, false, dur), B = V.B, lab = 'o' + (seq++), ch = V.chain.slice(), w = V.w, hh = V.h;
-        ch.push('format=rgba'); if (o.opacity < 0.999) ch.push('colorchannelmixer=aa=' + f3(o.opacity)); ch = ch.concat(fades(o, dur));
-        if (o.rot) { var r = o.rot * Math.PI / 180, nw = even(Math.abs(w * Math.cos(r)) + Math.abs(hh * Math.sin(r))), nh = even(Math.abs(w * Math.sin(r)) + Math.abs(hh * Math.cos(r))); ch.push('rotate=' + f3(r) + ':ow=' + nw + ':oh=' + nh + ':c=black@0'); w = nw; hh = nh; }
-        ch.push('trim=duration=' + f3(dur), 'setpts=PTS-STARTPTS+' + f3(s) + '/TB');
-        fl.push(V.src + J(ch) + '[' + lab + ']');
-        fl.push('[' + acc + '][' + lab + "]overlay=" + Math.round(B.cx - w / 2) + ':' + Math.round(B.cy - hh / 2) + ":eof_action=pass:enable='between(t," + f3(s) + ',' + f3(s + dur) + ")'[" + lab + 'm]'); acc = lab + 'm';
-        if (m.kind === 'video' && hasAudio[m.id] && hasAudio[sndId(o, m)] && !o.detached && o.vol > 0) sound(soundIn(o), o, dur, s, true);
-      });
+    // layers: every overlay, shape and text has a depth of its own across the kinds (core.js, layers). They are laid over the video back to front,
+    // in the order the preview's painter draws them.
+    function putOverlay(o) {
+      if (o.start >= T * 1000) return; var m = VE.media[o.mid], dur = VE.idur(o) / 1000, s = o.start / 1000;
+      if (o.hidden) { if (m.kind === 'video' && hasAudio[m.id] && hasAudio[sndId(o, m)] && !o.detached && o.vol > 0) sound(soundIn(o), o, dur, s, true); return; }   // a hidden layer: no picture, its sound stays
+      var i = mediaIn(o, VE.idur(o)), V = visual(o, i, false, dur), B = V.B, lab = 'o' + (seq++), ch = V.chain.slice(), w = V.w, hh = V.h;
+      ch.push('format=rgba'); if (o.opacity < 0.999) ch.push('colorchannelmixer=aa=' + f3(o.opacity)); ch = ch.concat(fades(o, dur));
+      if (o.rot) { var r = o.rot * Math.PI / 180, nw = even(Math.abs(w * Math.cos(r)) + Math.abs(hh * Math.sin(r))), nh = even(Math.abs(w * Math.sin(r)) + Math.abs(hh * Math.cos(r))); ch.push('rotate=' + f3(r) + ':ow=' + nw + ':oh=' + nh + ':c=black@0'); w = nw; hh = nh; }
+      ch.push('trim=duration=' + f3(dur), 'setpts=PTS-STARTPTS+' + f3(s) + '/TB');
+      fl.push(V.src + J(ch) + '[' + lab + ']');
+      fl.push('[' + acc + '][' + lab + "]overlay=" + Math.round(B.cx - w / 2) + ':' + Math.round(B.cy - hh / 2) + ":eof_action=pass:enable='between(t," + f3(s) + ',' + f3(s + dur) + ")'[" + lab + 'm]'); acc = lab + 'm';
+      if (m.kind === 'video' && hasAudio[m.id] && hasAudio[sndId(o, m)] && !o.detached && o.vol > 0) sound(soundIn(o), o, dur, s, true);
     }
-    // shapes: one transparent picture per shape (between overlays and text)
-    for (ti = P.shapes.length - 1; ti >= 0; ti--) {
-      if (st.hidden.shape[ti]) continue;
-      P.shapes[ti].forEach(function (t) {
-        if (t.start >= T * 1000) return; var tc = document.createElement('canvas'); tc.width = W; tc.height = H; VE.drawShape(tc.getContext('2d'), W, H, t, 1);
-        var n = 's' + (seq++) + '.png', dur = t.dur / 1000, s = t.start / 1000; files.push([n, tc]); var i = still(n, dur), lab = 'o' + (seq++);
-        fl.push('[' + i + ':v]' + ['format=rgba', 'trim=duration=' + f3(dur), 'setpts=PTS-STARTPTS+' + f3(s) + '/TB'].join(',') + '[' + lab + ']');
-        fl.push('[' + acc + '][' + lab + "]overlay=0:0:eof_action=pass:enable='between(t," + f3(s) + ',' + f3(s + dur) + ")'[" + lab + 'm]'); acc = lab + 'm';
-      });
+    // a shape: one transparent picture
+    function putShape(t) {
+      if (t.start >= T * 1000) return; var tc = document.createElement('canvas'); tc.width = W; tc.height = H; VE.drawShape(tc.getContext('2d'), W, H, t, 1);
+      var n = 's' + (seq++) + '.png', dur = t.dur / 1000, s = t.start / 1000; files.push([n, tc]); var i = still(n, dur), lab = 'o' + (seq++);
+      fl.push('[' + i + ':v]' + ['format=rgba', 'trim=duration=' + f3(dur), 'setpts=PTS-STARTPTS+' + f3(s) + '/TB'].join(',') + '[' + lab + ']');
+      fl.push('[' + acc + '][' + lab + "]overlay=0:0:eof_action=pass:enable='between(t," + f3(s) + ',' + f3(s + dur) + ")'[" + lab + 'm]'); acc = lab + 'm';
     }
     // text: transparent pictures drawn by the preview's own painter. A track with many pictures (a long set of captions, one picture per spoken
     // word when the highlight is on) is ONE input: its pictures, cut down to the part of the frame the track draws on, are listed with their
@@ -200,22 +197,28 @@
       fl.push('[' + acc + '][' + lab + ']overlay=' + bx + ':' + by + ':eof_action=pass[' + lab + 'm]'); acc = lab + 'm';
       return true;
     }
-    for (ti = P.texts.length - 1; ti >= 0; ti--) {
-      if (st.hidden.text[ti]) continue;
-      if (textSeq(P.texts[ti].filter(function (t) { return t.start < T * 1000 && t.text.trim(); }))) continue;
-      P.texts[ti].forEach(function (t) {
-        if (t.start >= T * 1000 || !t.text.trim()) return;
-        var ks = VE.karSegs(t); if (ks.length) { ks.forEach(function (g) {   // a karaoke caption: one picture per word, each shown while that word is spoken (as the app exports it)
-          var s = (t.start + g[1]) / 1000, dur = (g[2] - g[1]) / 1000; if (s >= T || dur <= 0) return; var kc = document.createElement('canvas'); kc.width = W; kc.height = H; VE.drawText(kc.getContext('2d'), W, H, t, 1, g[0]);
-          var n = 't' + (seq++) + '.png'; files.push([n, kc]); var i = still(n, dur), lab = 'o' + (seq++);
-          fl.push('[' + i + ':v]' + ['format=rgba', 'trim=duration=' + f3(dur), 'setpts=PTS-STARTPTS+' + f3(s) + '/TB'].join(',') + '[' + lab + ']');
-          fl.push('[' + acc + '][' + lab + "]overlay=0:0:eof_action=pass:enable='between(t," + f3(s) + ',' + f3(s + dur) + ")'[" + lab + 'm]'); acc = lab + 'm';
-        }); return; }
-        var tc = document.createElement('canvas'); tc.width = W; tc.height = H; VE.drawText(tc.getContext('2d'), W, H, t, 1);
-        var n = 't' + (seq++) + '.png', dur = t.dur / 1000, s = t.start / 1000; files.push([n, tc]); var i = still(n, dur), lab = 'o' + (seq++);
-        fl.push('[' + i + ':v]' + ['format=rgba'].concat(fades(t, dur)).concat(['trim=duration=' + f3(dur), 'setpts=PTS-STARTPTS+' + f3(s) + '/TB']).join(',') + '[' + lab + ']');
+    function putText(t) {
+      if (t.start >= T * 1000 || !t.text.trim()) return;
+      var ks = VE.karSegs(t); if (ks.length) { ks.forEach(function (g) {   // a karaoke caption: one picture per word, each shown while that word is spoken (as the app exports it)
+        var s = (t.start + g[1]) / 1000, dur = (g[2] - g[1]) / 1000; if (s >= T || dur <= 0) return; var kc = document.createElement('canvas'); kc.width = W; kc.height = H; VE.drawText(kc.getContext('2d'), W, H, t, 1, g[0]);
+        var n = 't' + (seq++) + '.png'; files.push([n, kc]); var i = still(n, dur), lab = 'o' + (seq++);
+        fl.push('[' + i + ':v]' + ['format=rgba', 'trim=duration=' + f3(dur), 'setpts=PTS-STARTPTS+' + f3(s) + '/TB'].join(',') + '[' + lab + ']');
         fl.push('[' + acc + '][' + lab + "]overlay=0:0:eof_action=pass:enable='between(t," + f3(s) + ',' + f3(s + dur) + ")'[" + lab + 'm]'); acc = lab + 'm';
-      });
+      }); return; }
+      var tc = document.createElement('canvas'); tc.width = W; tc.height = H; VE.drawText(tc.getContext('2d'), W, H, t, 1);
+      var n = 't' + (seq++) + '.png', dur = t.dur / 1000, s = t.start / 1000; files.push([n, tc]); var i = still(n, dur), lab = 'o' + (seq++);
+      fl.push('[' + i + ':v]' + ['format=rgba'].concat(fades(t, dur)).concat(['trim=duration=' + f3(dur), 'setpts=PTS-STARTPTS+' + f3(s) + '/TB']).join(',') + '[' + lab + ']');
+      fl.push('[' + acc + '][' + lab + "]overlay=0:0:eof_action=pass:enable='between(t," + f3(s) + ',' + f3(s + dur) + ")'[" + lab + 'm]'); acc = lab + 'm';
+    }
+    var LY = []; VE.VIS.forEach(function (k) { P[k[1]].forEach(function (tr, ti) { if (st.hidden[k[0]][ti]) return; tr.forEach(function (it) { if (!it.hidden || k[0] === 'overlay') LY.push({ it: it, type: k[0], track: ti, z: it.z == null ? 1e9 : it.z }); }); }); });
+    LY.sort(function (x, y) { return x.z - y.z || VE.ZBAND[x.type] - VE.ZBAND[y.type] || y.track - x.track; });
+    for (var li = 0; li < LY.length; li++) {
+      var q = LY[li];
+      if (q.type === 'overlay') putOverlay(q.it); else if (q.type === 'shape') putShape(q.it);
+      else {   // the texts of one track that follow each other in depth with nothing of another track between them: one run (a caption set)
+        var run = [q.it]; while (li + 1 < LY.length && LY[li + 1].type === 'text' && LY[li + 1].track === q.track) run.push(LY[++li].it);
+        if (!textSeq(run.filter(function (t) { return t.start < T * 1000 && t.text.trim(); }))) run.forEach(putText);
+      }
     }
     // windows: stretches the graph cannot express (animations, masks, keyframes, special transitions) are painted
     // frame by frame by the preview's own painter and laid over the graph's picture
@@ -255,9 +258,9 @@
     function add(a, b) { if (b > a) r.push([Math.max(0, a), Math.min(T, b)]); }
     function item(it, start, len) { if (needsPainter(it)) return add(start, start + len); if (VE.animOn(it.animIn)) add(start, start + it.animIn.dur); if (VE.animOn(it.animOut)) add(start + len - it.animOut.dur, start + len); }
     P.clips.forEach(function (c, i) { item(c, stt[i], VE.dur(c)); if (ov[i] > 0 && c.trans && !VE.XFADE[c.trans.type]) add(stt[i + 1], stt[i + 1] + ov[i]); });
-    P.overlays.forEach(function (tr, ti) { if (!st.hidden.overlay[ti]) tr.forEach(function (o) { item(o, o.start, VE.idur(o)); }); });
-    P.texts.forEach(function (tr, ti) { if (!st.hidden.text[ti]) tr.forEach(function (o) { item(o, o.start, o.dur); }); });
-    P.shapes.forEach(function (tr, ti) { if (!st.hidden.shape[ti]) tr.forEach(function (o) { item(o, o.start, o.dur); }); });
+    P.overlays.forEach(function (tr, ti) { if (!st.hidden.overlay[ti]) tr.forEach(function (o) { if (!o.hidden) item(o, o.start, VE.idur(o)); }); });
+    P.texts.forEach(function (tr, ti) { if (!st.hidden.text[ti]) tr.forEach(function (o) { if (!o.hidden) item(o, o.start, o.dur); }); });
+    P.shapes.forEach(function (tr, ti) { if (!st.hidden.shape[ti]) tr.forEach(function (o) { if (!o.hidden) item(o, o.start, o.dur); }); });
     r.sort(function (a, b) { return a[0] - b[0]; }); var m = [];
     r.forEach(function (x) { var l = m[m.length - 1]; if (l && x[0] <= l[1] + 250) l[1] = Math.max(l[1], x[1]); else m.push(x.slice()); });
     return m.map(function (x) { var f0 = Math.floor(x[0] / 1000 * F), f1 = Math.ceil(x[1] / 1000 * F); return { s: f0 / F, n: Math.max(1, f1 - f0) }; });

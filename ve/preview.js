@@ -352,21 +352,12 @@
       scratch.forEach(function (s, i) { if (s.width !== W || s.height !== H) { s.width = W; s.height = H; } layerMain(s.getContext('2d'), W, H, M[i], ms, opt.raw); });
       transition(c, W, H, scratch[0], scratch[1], M[0].c.trans.type, M.p);
     } else if (M.length) { var e = M[M.length - 1]; var b = layerMain(c, W, H, e, ms, opt.raw); if (b) out.push({ type: 'clip', id: e.c.id, b: b }); } else paintBg(c, W, H);
-    for (var ti = VE.P.overlays.length - 1; ti >= 0; ti--) {   // track 0 is in front
-      if (st.hidden.overlay[ti] && !opt.final) continue; if (st.hidden.overlay[ti]) continue;
-      VE.P.overlays[ti].forEach(function (it) {
-        var len = VE.idur(it), local = t - it.start; if (local < 0 || local >= len) return;
-        var f = frameOf('o' + it.id, it, local); if (!f) return;
-        out.push({ type: 'overlay', id: it.id, b: drawVisual(c, W, H, VE.kfApply(it, local), f.src, f.w, f.h, false, animAlpha(it, local, len), ms) });
-      });
-    }
-    for (ti = VE.P.shapes.length - 1; ti >= 0; ti--) {   // shapes sit between overlays and text
-      if (st.hidden.shape[ti]) continue;
-      VE.P.shapes[ti].forEach(function (it) { var local = t - it.start; if (local < 0 || local >= it.dur) return; out.push({ type: 'shape', id: it.id, b: VE.drawShape(c, W, H, VE.kfApply(it, local), animAlpha(it, local, it.dur)) }); });
-    }
-    for (ti = VE.P.texts.length - 1; ti >= 0; ti--) {
-      if (st.hidden.text[ti]) continue;
-      VE.P.texts[ti].forEach(function (it) { var local = t - it.start; if (local < 0 || local >= it.dur) return; out.push({ type: 'text', id: it.id, b: VE.drawText(c, W, H, VE.kfApply(it, local), animAlpha(it, local, it.dur), VE.karWord(it, local), VE.letterState(it, local, it.dur)) }); });
+    var L = VE.layers(t);   // every overlay, shape and text has a depth of its own across the kinds (core.js, layers): drawn back to front
+    for (var li = L.length - 1; li >= 0; li--) {
+      var q = L[li], it = q.it, local = t - it.start, len = VE.idur(it); if (st.hidden[q.type][q.track] || it.hidden) continue;
+      if (q.type === 'overlay') { var f = frameOf('o' + it.id, it, local); if (!f) continue; out.push({ type: 'overlay', id: it.id, b: drawVisual(c, W, H, VE.kfApply(it, local), f.src, f.w, f.h, false, animAlpha(it, local, len), ms) }); }
+      else if (q.type === 'shape') out.push({ type: 'shape', id: it.id, b: VE.drawShape(c, W, H, VE.kfApply(it, local), animAlpha(it, local, it.dur)) });
+      else out.push({ type: 'text', id: it.id, b: VE.drawText(c, W, H, VE.kfApply(it, local), animAlpha(it, local, it.dur), VE.karWord(it, local), VE.letterState(it, local, it.dur)) });
     }
     return out;
   };
@@ -611,17 +602,18 @@
       else gd = { kind: 'none' };   // outside the mask: nothing moves (the clip stays under its mask editor)
       return;
     }
-    if (n === 2 && it && selBox()) { var a = Object.keys(gp).map(function (q) { return gp[q]; }); if (gd && gd.kind === 'move') VE.dragEnd('Move'); VE.dragBegin(); gd = { kind: 'pinch', d0: Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y), a0: Math.atan2(a[1].y - a[0].y, a[1].x - a[0].x), r0: it.rot || 0, s0: it.a == null ? it.scale : it.tf.scale, it: it }; return; }
+    if (n === 2 && it && !it.locked && selBox()) { var a = Object.keys(gp).map(function (q) { return gp[q]; }); if (gd && gd.kind === 'move') VE.dragEnd('Move'); VE.dragBegin(); gd = { kind: 'pinch', d0: Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y), a0: Math.atan2(a[1].y - a[0].y, a[1].x - a[0].x), r0: it.rot || 0, s0: it.a == null ? it.scale : it.tf.scale, it: it }; return; }
     if (n === 2) { var b2 = Object.keys(gp).map(function (q) { return gp[q]; }); gd = { kind: 'vpinch', d0: Math.hypot(b2[0].cx - b2[1].cx, b2[0].cy - b2[1].cy), z0: view.z, mx: (b2[0].cx + b2[1].cx) / 2, my: (b2[0].cy + b2[1].cy) / 2, vx: view.x, vy: view.y }; return; }
     if (btn) {
       var act = btn.getAttribute('data-g');
-      if ((act === 'scale' || act === 'size' || act === 'rot') && it) { var b = selBox(); VE.dragBegin(); gd = { kind: 'scale', noRot: act === 'size', noScale: act === 'rot', it: it, cx: b.cx, cy: b.cy, d0: Math.hypot(x - b.cx, y - b.cy), a0: Math.atan2(y - b.cy, x - b.cx), s0: it.a == null ? it.scale : it.tf.scale, r0: it.rot || 0 }; }
+      if ((act === 'scale' || act === 'size' || act === 'rot') && it && it.locked) gd = { kind: 'none' };   // a locked layer is not resized or turned on the canvas
+      else if ((act === 'scale' || act === 'size' || act === 'rot') && it) { var b = selBox(); VE.dragBegin(); gd = { kind: 'scale', noRot: act === 'size', noScale: act === 'rot', it: it, cx: b.cx, cy: b.cy, d0: Math.hypot(x - b.cx, y - b.cy), a0: Math.atan2(y - b.cy, x - b.cx), s0: it.a == null ? it.scale : it.tf.scale, r0: it.rot || 0 }; }
       else gd = { kind: 'btn', act: act };
       return;
     }
     var h = hitBox(x, y); if (!h && st.sel && st.sel.type === 'clip' && selBox() && !st.playing) h = { type: 'clip', id: st.sel.id, self: true };   // the selected clip is dragged from anywhere on the picture
     gd = { kind: 'tap', x0: x, y0: y, hit: h, cx0: e.clientX, cy0: e.clientY, vx: view.x, vy: view.y };
-    if (h && st.sel && st.sel.id === h.id && st.sel.type === h.type) { gd.it = it; gd.ix = it.a == null ? it.x : it.tf.x; gd.iy = it.a == null ? it.y : it.tf.y; }
+    if (h && st.sel && st.sel.id === h.id && st.sel.type === h.type && !it.locked) { gd.it = it; gd.ix = it.a == null ? it.x : it.tf.x; gd.iy = it.a == null ? it.y : it.tf.y; }
   });
   giz.addEventListener('pointermove', function (e) {
     if (!gd || !gp[e.pointerId]) return; var r = cv.getBoundingClientRect(), k = cv.width / r.width, x = (e.clientX - r.left) * k, y = (e.clientY - r.top) * k; gp[e.pointerId] = { x: x, y: y, cx: e.clientX, cy: e.clientY };

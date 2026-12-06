@@ -140,7 +140,7 @@
   ops.dup = function () {
     var s = sel(); if (!s) return; var r = JSON.parse(JSON.stringify(s.it));
     VE.act('Duplicate', function () {
-      r.id = VE.id();
+      r.id = VE.id(); delete r.z;   // the copy goes in front of every layer
       if (s.type === 'clip') { r.trans = null; VE.P.clips.splice(s.index + 1, 0, r); }
       else VE.place(s.type, r, s.type === 'audio');   // audio always goes to a new track at the end
       st.sel = { type: s.type, id: r.id };
@@ -491,7 +491,7 @@
   root.addEventListener('click', function (e) { var b = e.target.closest('[data-p]'); if (!b) return; var a = b.getAttribute('data-p'); if (a === 'demo') VE.demo(); });
 
   ['change', 'sel', 'playing'].forEach(function (n) { VE.on(n, bar); });
-  VE.on('sel', function () { if (st.panelOpen) VE.closePanel(); quick.hidden = true; });
+  VE.on('sel', function () { if (st.panelOpen && VE.layersOpen && VE.layersOpen()) VE.layersRefresh(); else if (st.panelOpen) VE.closePanel(); quick.hidden = true; });   // Layers stays open and follows the selection, as in the app
 
   // ── keyboard: Space, Delete, Ctrl/⌘+Z, Shift+Z, S ──
   document.addEventListener('keydown', function (e) {

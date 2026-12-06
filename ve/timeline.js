@@ -369,6 +369,7 @@
     if (h.type === 'clip') { if (VE.P.clips.length < 2) return; reo = { scroll: 0, id: h.id, x: drag.x, y: drag.y, persistent: false }; reo.scroll = Math.max(0, (desk ? HDR : 0) + 16 + h.index * (VH + 8) + VH / 2 - drag.x); drag.kind = 'tile'; st.reorder = true; VE.emit('sel'); req(); return; }
     if (st.mode === 'default' && !force) return;   // touch: secondary items move only inside their mode; a mouse drags them anywhere
     var f = VE.find(h.type, h.id); if (!f) return;
+    if (f.it.locked) { VE.select(h.type, h.id); drag.kind = 'none'; return; }   // a locked layer is not moved on the timeline
     VE.select(h.type, h.id); VE.dragBegin();
     drag.kind = 'move'; drag.active = true; drag.type = h.type; drag.it = f.it; drag.track = f.track; drag.track0 = f.track; drag.dy = 0; drag.grab = T(drag.x) - f.it.start; drag.pts = VE.snapPoints(f.it.id); req();
   }
@@ -507,7 +508,7 @@
   // ── trim ──
   function minLen(i) { var ov = VE.overlaps(); return Math.max(50, (i ? ov[i - 1] / 2 : 0) + ov[i] / 2); }
   function startTrim() {
-    clearTimeout(lpT); var h = drag.hit, f = VE.find(h.type, h.id); if (!f) { drag.kind = 'none'; return; }
+    clearTimeout(lpT); var h = drag.hit, f = VE.find(h.type, h.id); if (!f || f.it.locked) { drag.kind = 'none'; return; }   // (a locked layer is not trimmed)
     VE.dragBegin(); drag.kind = 'trim'; drag.type = h.type; drag.it = f.it; drag.main = h.type === 'clip'; drag.index = f.index; drag.pts = VE.snapPoints(f.it.id);
     var it = f.it; drag.a0 = it.a; drag.b0 = it.b; drag.start0 = it.start; drag.dur0 = it.dur; drag.posA = st.pos;
     if (drag.main) { var sp = VE.spans()[f.index]; drag.grab = T(drag.x0) - (drag.handle === 'r' ? sp.start + VE.dur(it) : 0); drag.cstart = sp.start; }

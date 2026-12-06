@@ -323,6 +323,31 @@
   var TANIM = [['fade', 'Fade'], ['slideright', 'Slide Left'], ['slideleft', 'Slide Right'], ['slidedown', 'Slide Up'], ['slideup', 'Slide Down'], ['zoomin', 'Zoom In'], ['zoomout', 'Zoom Out'], ['bounce', 'Bounce'], ['spinccw', 'Spin Right'], ['spincw', 'Spin Left'], ['spinzoom', 'Spin Zoom'], ['spinup', 'Spin Up'], ['spindown', 'Spin Down'],
     ['wiperight', 'Wipe Right'], ['wipeleft', 'Wipe Left'], ['wipeup', 'Wipe Up'], ['wipedown', 'Wipe Down'], ['blur', 'Blur'], ['circle', 'Circle'], ['flip', 'Flip'], ['openhor', 'Open Hor'], ['openvert', 'Open Vert'], ['closehor', 'Close Hor'], ['closevert', 'Close Vert']];
   function letterStag(i) { return i === 0 || i === 19 || i === 20 ? 0.55 : i >= 15 && i <= 18 ? 0.4 : i === 5 || i === 12 || i === 13 ? 0.05 : 0.15; }   // _previewStaggerFor
+  function wholeTile(g, S, type, p) {   // WholeBlockAnimationPreview (whole_block_animation_preview.dart): "ABC123" moved by the whole-item animation, the same looping cycle as the letter tiles
+    var txt = 'ABC123', fs = VE.clamp(Math.min(S * 0.55, (S - 6) / txt.length / 0.6), 8, 96), pr = p * p * (3 - 2 * p), t = 1 - pr, PI = Math.PI;
+    var o = { dx: 0, dy: 0, sx: 1, sy: 1, rot: 0, a: 1, clip: null }, c3 = function (v) { return VE.clamp(v, 0, 1); };
+    switch (type) {
+      case 'fade': case 'blur': o.a = pr; break;
+      case 'slideleft': o.dx = -t; break; case 'slideright': o.dx = t; break; case 'slideup': o.dy = -t; break; case 'slidedown': o.dy = t; break;
+      case 'zoomin': o.sx = o.sy = Math.max(pr, 0.01); o.a = c3(pr * 3); break;
+      case 'zoomout': o.sx = o.sy = 1 + t; o.a = c3(pr * 3); break;
+      case 'bounce': o.sx = o.sy = pr < 0.6 ? (pr / 0.6) * 1.2 : 1.2 - (pr - 0.6) / 0.4 * 0.2; break;
+      case 'spincw': o.sx = o.sy = Math.max(pr, 0.01); o.rot = t * PI * 2; break;
+      case 'spinccw': o.sx = o.sy = Math.max(pr, 0.01); o.rot = -t * PI * 2; break;
+      case 'spinzoom': o.sx = o.sy = 1 + t; o.rot = t * PI * 2; o.a = c3(pr * 3); break;
+      case 'spinup': o.dy = -t * 0.8; o.rot = t * PI; break;
+      case 'spindown': o.dy = t * 0.8; o.rot = -t * PI; break;
+      case 'wiperight': o.clip = [0, 0, 1 - t, 1]; break; case 'wipeleft': o.clip = [t, 0, 1, 1]; break; case 'wipeup': o.clip = [0, t, 1, 1]; break; case 'wipedown': o.clip = [0, 0, 1, 1 - t]; break;
+      case 'circle': o.circle = pr; break;
+      case 'flip': o.sx = Math.abs(Math.cos((1 - pr) * PI)); o.a = c3(pr * 4); break;
+      case 'openhor': o.sx = pr; break; case 'openvert': o.sy = pr; break; case 'closehor': o.sx = 1 - pr; break; case 'closevert': o.sy = 1 - pr; break;
+    }
+    g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, S, S); if (o.a <= 0.01) return;
+    g.save(); g.font = '700 ' + fs + 'px Roboto, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#FAFBFE'; g.globalAlpha = c3(o.a);
+    if (o.clip) { g.beginPath(); g.rect(S * o.clip[0], S * o.clip[1], S * (o.clip[2] - o.clip[0]), S * (o.clip[3] - o.clip[1])); g.clip(); }
+    if (o.circle != null) { g.beginPath(); g.arc(S / 2, S / 2, Math.SQRT2 * S / 2 * o.circle, 0, PI * 2); g.clip(); }
+    g.translate(S / 2 + o.dx * S, S / 2 + o.dy * S); if (o.rot) g.rotate(o.rot); g.scale(VE.clamp(o.sx, 0.01, 10), VE.clamp(o.sy, 0.01, 10)); g.fillText(txt, 0, 0); g.restore();
+  }
   function letterTile(g, S, idx, prog) {   // _LetterPreviewPainter: "ABC123" in bold, every letter moved by the same math as the preview
     var txt = 'ABC123', n = txt.length, gap = S * 0.04, fs = VE.clamp(Math.min(S * 0.55, (S - (n - 1) * gap) / n / 0.65), 8, 96), ws = [], tot = (n - 1) * gap, i;
     g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, S, S); g.font = '700 ' + fs + 'px Roboto, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#FAFBFE';
@@ -339,7 +364,7 @@
     }
   }
   function textAnimUI(holder, it, tab0) {
-    var tab = tab0, len = it.dur, grid = h('<div class="ve-grid4 anim"></div>'), durH = h('<div data-adur></div>'), cvs = [], timer = 0, t0 = performance.now(), pt = 0;
+    var tab = tab0, len = it.dur, grid = h('<div class="ve-grid4 anim"></div>'), durH = h('<div data-adur></div>'), cvs = [], wcvs = [], timer = 0, t0 = performance.now(), pt = 0;
     var tabs = seg([['animIn', 'In'], ['animOut', 'Out']], tab, function (v) { tab = v; paint(); }, 'half');
     function maxDur() { var o = tab === 'animIn' ? it.animOut : it.animIn; return VE.clamp(len - (o ? o.dur : 0), 100, 2000); }
     function pickDur() { var cur = it[tab]; return VE.clamp(cur ? cur.dur : VE.clamp(Math.round(len / 2), 100, maxDur()), 100, maxDur()); }   // a first pick takes half of the text's length
@@ -364,10 +389,10 @@
       var cv = document.createElement('canvas'); cv.width = cv.height = 96; t.firstChild.appendChild(cv); cvs.push([cv.getContext('2d'), i]);
     });
     TANIM.forEach(function (a) {
-      var icn = 'animation'; VE.ANIMS.forEach(function (q) { if (q[0] === a[0]) icn = q[2]; });
-      add(a[0], a[1], ic(icn), function () { var cur = it[tab]; set({ type: a[0], dur: pickDur(), fade: cur && cur.fade != null && cur.letter == null ? cur.fade !== false : a[0] !== 'blur' }); });
+      var t = add(a[0], a[1], '', function () { var cur = it[tab]; set({ type: a[0], dur: pickDur(), fade: cur && cur.fade != null && cur.letter == null ? cur.fade !== false : a[0] !== 'blur' }); });
+      var cv = document.createElement('canvas'); cv.width = cv.height = 96; t.firstChild.appendChild(cv); wcvs.push([cv.getContext('2d'), a[0]]);   // a moving preview, as in the app
     });
-    function tick() { if (!grid.isConnected) { if (performance.now() - t0 > 1000) clearInterval(timer); return; } var ph = Math.min(1, ((performance.now() - t0) % 1600) / 1100); cvs.forEach(function (x) { letterTile(x[0], 96, x[1], ph); }); }
+    function tick() { if (!grid.isConnected) { if (performance.now() - t0 > 1000) clearInterval(timer); return; } var ph = Math.min(1, ((performance.now() - t0) % 1600) / 1100); cvs.forEach(function (x) { letterTile(x[0], 96, x[1], ph); }); wcvs.forEach(function (x) { wholeTile(x[0], 96, x[1], ph); }); }
     timer = setInterval(tick, 50);
     [tabs, grid, durH].forEach(function (x) { holder.appendChild(x); }); paint(); tick();
     return { stop: function () { clearTimeout(pt); clearInterval(timer); } };
@@ -482,30 +507,114 @@
       b.appendChild(info); b.appendChild(grid); paint();
     } });
   };
-  // ── Layers ──
+  // ── Layers (widgets/layers/layers_panel.dart): the visual layers at the playhead (or all of them) as one strip, front on the left,
+  //    whatever their kind. A tile selects its item, a drag puts it where it is dropped, Front / Back send the selected layer to that end,
+  //    the ⋯ of a tile hides, locks, duplicates or deletes it. The panel follows the playhead and the selection while it is open. ──
+  var lay = null;   // the open Layers panel
+  function resync() { pBefore = VE.snap(); pLink = VE.linkPos(); }   // after a step recorded by VE.act inside a panel
   P.layers = function () {
-    var tab = 'now';
-    open({ title: 'Layers', name: 'Layers', hint: 'Front on the left. Use the arrows to reorder.', body: function (b) {
-      b.innerHTML = ''; var holder = h('<div></div>');
-      function body() {
-        holder.innerHTML = ''; var any = false;
-        [['text', 'Text', 'title'], ['shape', 'Shape', 'shapes'], ['overlay', 'Overlay', 'layers']].forEach(function (ty) {
-          var trs = VE.P[VE.KEY[ty[0]]], list = [];
-          trs.forEach(function (tr, ti) { tr.forEach(function (it) { if (tab === 'all' || (st.pos >= it.start && st.pos < it.start + VE.idur(it))) list.push({ it: it, ti: ti }); }); });
-          if (!list.length) return; any = true; holder.appendChild(label(ty[1])); var strip = h('<div class="ve-strip"></div>');
-          list.forEach(function (x) {
-            var name = ty[0] === 'text' ? (x.it.text || 'Text') : ty[0] === 'shape' ? VE.shapeName(x.it.shape) : VE.media[x.it.mid].name, t = h('<div class="ve-layer"><button class="mv" data-d="-1" aria-label="Bring forward">' + ic('chevron_left') + '</button><button class="nm">' + ic(ty[2]) + '<em>' + esc(name) + '</em></button><button class="mv" data-d="1" aria-label="Send back">' + ic('chevron_right') + '</button></div>');
-            t.querySelector('.nm').addEventListener('click', function () { VE.seek(VE.clamp(st.pos, x.it.start, x.it.start + VE.idur(x.it) - 1), true); st.sel = { type: ty[0], id: x.it.id }; st.mode = ty[0]; VE.tl.draw(); VE.pv.req(); });
-            Array.prototype.forEach.call(t.querySelectorAll('.mv'), function (mv) { var d = +mv.getAttribute('data-d'), to = x.ti + d; if (to < 0 || to >= trs.length) mv.classList.add('off'); mv.addEventListener('click', function () { if (to < 0 || to >= trs.length) return; var a = trs[x.ti]; trs[x.ti] = trs[to]; trs[to] = a; upd(true); body(); }); });
-            strip.appendChild(t);
-          });
-          holder.appendChild(strip);
-        });
-        if (!any) holder.appendChild(h('<p class="ve-info">No layers here. Move the playhead over text, shapes or overlays.</p>'));
+    var all = false, holder = null, frozen = null, drag = null, sig = '', stale = false, touchy = !VE.desk;
+    function kindLabel(e) { return e.type === 'text' ? (e.sid != null ? 'Captions' : 'Text') : e.type === 'shape' ? 'Shape' : 'Overlay'; }
+    function list() { return frozen || VE.layers(st.pos, all); }
+    function selIdx(L) { var s = st.sel; if (!s) return -1; for (var i = 0; i < L.length; i++) if (L[i].type === s.type && L[i].id === s.id) return i; return -1; }
+    function content(e) {   // what fills a tile: the text itself in its own font and colour, the shape's colour, the photo, or the video frame at the playhead
+      var it = e.it;
+      if (e.type === 'text') {
+        var tx = (it.text || '').replace(/\n/g, ' ').trim(), w = it.weight || '', d = h('<span class="tx"></span>'); d.textContent = tx || kindLabel(e); VE.loadFont(it.font);
+        d.style.cssText = 'font-family:' + (it.font === 'cursive' ? 'cursive' : '"' + it.font + '"') + ',Roboto,sans-serif;font-weight:' + (/bold/.test(w) ? 700 : 400) + ';font-style:' + (/italic/.test(w) ? 'italic' : 'normal') + ';color:' + (it.color && it.color !== 'transparent' ? it.color : '#fff');
+        return d;
       }
-      b.appendChild(seg([['now', 'At playhead'], ['all', 'All layers']], tab, function (v) { tab = v; body(); }, 'half')); b.appendChild(holder); body();
+      if (e.type === 'shape') { var s = h('<span class="sh"></span>'); if (it.fill && it.fill !== 'transparent' && it.fillOp !== 0) s.style.background = it.fill; return s; }
+      var m = VE.media[it.mid]; if (!m) return h(ic('movie'));
+      var c = frameThumb(it, 120); if (!c.ok) { stale = true; return h(ic(m.kind === 'photo' ? 'image' : 'movie')); } return c;
+    }
+    function move(L, from, to) {   // one undo step per reorder
+      if (to === from || from < 0) return; if (VE.layerMove(L, from, to)) resync(); VE.tl.draw(); VE.pv.req(); paint(true);
+    }
+    function pick(e) {   // the item becomes the selection (the playhead goes onto it when it is elsewhere)
+      var it = e.it; VE.seek(VE.clamp(st.pos, it.start, it.start + VE.idur(it) - 1), true); st.sel = { type: e.type, id: it.id }; st.mode = e.type; st.transform = false; VE.tl.draw(); VE.pv.req(); paint(true);
+    }
+    function menu(e, anchor) {
+      var it = e.it, r = VE.root.getBoundingClientRect(), a = anchor.getBoundingClientRect(), m = h('<div class="ve-menu ve-lmenu"></div>'), back = h('<div class="ve-menuback ve-lmback"></div>');
+      function close() { back.remove(); }
+      [[it.hidden ? 'visibility' : 'visibility_off', it.hidden ? 'Show' : 'Hide', function () { if (VE.layerFlag(it.id, 'hidden', !it.hidden)) resync(); VE.pv.req(); paint(true); }],
+        [it.locked ? 'lock_open' : 'lock', it.locked ? 'Unlock' : 'Lock', function () { if (VE.layerFlag(it.id, 'locked', !it.locked)) resync(); paint(true); }],
+        ['opacity', 'Opacity', function () { pick(e); VE.panels.opacity(); }],
+        ['content_copy', 'Duplicate', function () { pick(e); VE.ops.dup(); resync(); paint(true); }],
+        ['delete', 'Delete', function () { pick(e); VE.ops.del(); resync(); paint(true); }, 'red']].forEach(function (x) {
+        var b = h('<button' + (x[3] ? ' class="red"' : '') + '>' + ic(x[0]) + '<em>' + x[1] + '</em></button>'); b.addEventListener('click', function () { close(); x[2](); }); m.appendChild(b);
+      });
+      back.addEventListener('pointerdown', function (ev) { if (ev.target === back) close(); }); back.appendChild(m); $('.ve-ed').appendChild(back);
+      var er = $('.ve-ed').getBoundingClientRect(), mw = m.offsetWidth, mh = m.offsetHeight, top = a.top - er.top - mh - 6; if (top < 8) top = Math.min(er.height - mh - 8, a.bottom - er.top + 6);
+      m.style.left = VE.clamp(a.right - er.left - mw, 8, Math.max(8, er.width - mw - 8)) + 'px'; m.style.top = Math.max(8, top) + 'px';
+    }
+    function tile(e, on) {
+      var it = e.it, t = h('<div class="ve-ltile' + (on ? ' on' : '') + (it.hidden ? ' hid' : '') + '" data-id="' + it.id + '" data-type="' + e.type + '"><div class="th"><span class="ct"></span>' +
+        (it.hidden || it.locked ? '<span class="fl">' + (it.hidden ? ic('visibility_off') : '') + (it.locked ? ic('lock') : '') + '</span>' : '') +
+        '<button class="mn" aria-label="Layer options" title="Layer options">' + ic('more_horiz') + '</button></div><em>' + kindLabel(e) + '</em></div>');
+      t.querySelector('.ct').appendChild(content(e));
+      t.querySelector('.mn').addEventListener('click', function (ev) { ev.stopPropagation(); menu(e, ev.currentTarget); });
+      t.addEventListener('click', function () { if (t.noClick) { t.noClick = false; return; } pick(e); });
+      return t;
+    }
+    function signature(L) { var s = st.sel; return (all ? 'a' : 'p') + L.map(function (e) { var it = e.it; return e.type + it.id + ':' + e.z + (it.hidden ? 'h' : '') + (it.locked ? 'l' : '') + (e.type === 'text' ? it.text + it.color + it.font : e.type === 'shape' ? it.fill : st.playing || it.kind === 'photo' ? '' : Math.round(st.pos / 200)); }).join('|') + '#' + (s ? s.type + s.id : ''); }
+    function paint(force) {
+      if (!holder || drag) return; var L = list(), sg = signature(L); if (!force && sg === sig && !stale) return; sig = sg; stale = false;
+      var keep = holder.querySelector('.ve-lstrip'), sx = keep ? keep.scrollLeft : 0; holder.innerHTML = '';
+      if (!L.length) { holder.appendChild(h('<p class="ve-info center ve-lempty">' + (all ? 'No layers yet. Add text, shapes or overlays.' : 'No layers here. Move the playhead over text, shapes or overlays.') + '</p>')); return; }
+      var sel = selIdx(L), rowEl = h('<div class="ve-lrow"></div>'), strip = h('<div class="ve-lstrip"></div>');
+      function end(icon, labelT, k, okTo, to) { var b = h('<button class="ve-lend' + (okTo ? '' : ' off') + '" data-l="' + k + '"' + (okTo ? '' : ' aria-disabled="true"') + '>' + ic(icon) + '<em>' + labelT + '</em></button>'); b.addEventListener('click', function () { if (okTo) move(L, sel, to); }); return b; }
+      rowEl.appendChild(end('flip_to_front', 'Front', 'front', sel > 0, 0));   // selected and not already in front
+      L.forEach(function (e, i) { strip.appendChild(tile(e, i === sel)); });
+      rowEl.appendChild(strip); rowEl.appendChild(end('flip_to_back', 'Back', 'back', sel >= 0 && sel < L.length - 1, L.length - 1));
+      holder.appendChild(rowEl); strip.scrollLeft = sx; gestures(strip, L);
+    }
+    // drag to reorder: a mouse drags a tile at once, a finger after a long press (a swipe before that scrolls the strip)
+    function gestures(strip, L) {
+      var lp = 0, pend = null;
+      function tiles() { return Array.prototype.slice.call(strip.children); }
+      function begin(p) {
+        VE.pause(); frozen = L.slice();   // the list holds still while a tile is carried
+        var ts = tiles(), from = ts.indexOf(p.t), rects = ts.map(function (x) { return x.getBoundingClientRect(); });
+        drag = { t: p.t, from: from, to: from, x0: p.x, id: p.id, rects: rects, step: ts.length > 1 ? rects[1].left - rects[0].left : rects[0].width, sc0: strip.scrollLeft }; p.t.classList.add('drag'); strip.classList.add('dragging');
+        try { strip.setPointerCapture(p.id); } catch (er) {}
+      }
+      function carry(x) {
+        var d = drag, ts = tiles(), dx = x - d.x0 + (strip.scrollLeft - d.sc0), c = d.rects[d.from].left + d.rects[d.from].width / 2 + dx, to = d.from, i;
+        for (i = 0; i < ts.length; i++) { var mid = d.rects[i].left + d.rects[i].width / 2; if (i < d.from && c < mid) { to = i; break; } if (i > d.from && c > mid) to = i; }
+        d.to = to; d.t.style.transform = 'translateX(' + dx + 'px) scale(1.06)';
+        ts.forEach(function (x2, k) { if (x2 === d.t) return; x2.style.transform = k >= to && k < d.from ? 'translateX(' + d.step + 'px)' : k <= to && k > d.from ? 'translateX(' + -d.step + 'px)' : ''; });
+        var sr = strip.getBoundingClientRect(); if (x > sr.right - 24) strip.scrollLeft += 8; else if (x < sr.left + 24) strip.scrollLeft -= 8;
+      }
+      function finish(cancel) {
+        clearTimeout(lp); pend = null; if (!drag) return; var d = drag; drag = null; frozen = null; d.t.noClick = true; setTimeout(function () { d.t.noClick = false; }, 350);
+        strip.classList.remove('dragging'); try { strip.releasePointerCapture(d.id); } catch (er) {}
+        if (!cancel && d.to !== d.from) move(L, d.from, d.to); else paint(true);
+      }
+      strip.addEventListener('pointerdown', function (ev) {
+        if (ev.button > 0 || drag) return; var t = ev.target.closest('.ve-ltile'); if (!t || ev.target.closest('.mn')) return;
+        pend = { t: t, x: ev.clientX, y: ev.clientY, id: ev.pointerId, mouse: ev.pointerType === 'mouse' }; clearTimeout(lp);
+        if (!pend.mouse) lp = setTimeout(function () { if (pend) { var p = pend; pend = null; begin(p); carry(p.x); if (navigator.vibrate) { try { navigator.vibrate(8); } catch (er) {} } } }, 420);
+      });
+      strip.addEventListener('pointermove', function (ev) {
+        if (drag) { if (ev.pointerId === drag.id) carry(ev.clientX); return; }
+        if (!pend || ev.pointerId !== pend.id) return; var far = Math.hypot(ev.clientX - pend.x, ev.clientY - pend.y);
+        if (pend.mouse) { if (far > 5) { var p = pend; pend = null; begin(p); carry(ev.clientX); } } else if (far > 8) { clearTimeout(lp); pend = null; }   // a swipe: the strip scrolls
+      });
+      strip.addEventListener('pointerup', function (ev) { if (drag && ev.pointerId !== drag.id) return; finish(false); });
+      strip.addEventListener('pointercancel', function () { finish(true); });
+      strip.addEventListener('touchmove', function (ev) { if (drag && ev.cancelable) ev.preventDefault(); }, { passive: false });   // while a tile is carried the strip does not scroll under the finger
+      strip.addEventListener('contextmenu', function (ev) { ev.preventDefault(); });
+      strip.addEventListener('dragstart', function (ev) { ev.preventDefault(); });
+    }
+    open({ title: 'Layers', name: 'Layers', hint: touchy ? 'Front on the left. Long-press and drag to reorder.' : 'Front on the left. Drag to reorder.', onClose: function () { lay = null; holder = null; }, body: function (b) {
+      b.innerHTML = ''; holder = h('<div class="ve-layers"></div>'); sig = '';
+      b.appendChild(seg([['now', 'At playhead'], ['all', 'All layers']], all ? 'all' : 'now', function (v) { all = v === 'all'; paint(true); }, 'half')); b.appendChild(holder); paint(true);
     } });
+    lay = { paint: paint };
   };
+  ['seek', 'change', 'change0', 'painted'].forEach(function (n) { VE.on(n, function () { if (lay) lay.paint(false); }); });
+  VE.layersOpen = function () { return !!lay; }; VE.layersRefresh = function () { if (lay) lay.paint(true); };
   // ── Record with the microphone ──
   P.record = function () {
     var rec = null, stream = null, chunks = [], t0 = 0, timer = 0, startPos = st.pos;

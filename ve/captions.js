@@ -318,7 +318,7 @@
     dup: function () {   // _onDuplicateCaptionSet
       var s = VE.sel(); if (!s || s.type !== 'text' || !s.it.cap) return; var old = s.it.cap.sid, list = capItems(old); if (!list.length) return; VE.pause();
       VE.act('Duplicate captions', function () {
-        var sid = newSid(), cl = list.map(function (t) { var c = jc(t); c.id = VE.id(); c.cap = Object.assign({}, t.cap, { sid: sid }); return c; }), wd = wordsOf(old);
+        var sid = newSid(), cl = list.map(function (t) { var c = jc(t); c.id = VE.id(); delete c.z; c.cap = Object.assign({}, t.cap, { sid: sid }); return c; }), wd = wordsOf(old);
         VE.P.texts.push(cl); if (wd) VE.P.capWords[sid] = jc(wd); st.sel = null;
       }); VE.emit('sel'); VE.toast('Captions duplicated: ' + list.length);
     },
