@@ -117,13 +117,33 @@ def steps(a, b, c="Save"):
 STEPS = {"record": ("Record", "Listen"), "join": ("Choose files", "Put them in order"), "convert": ("Choose a file", "Pick the format"), "extract": ("Choose a video", "Listen"),
          "trim": ("Choose a file", "Set start and end"), "ringtone": ("Choose a song", "Set start and end")}
 
+# Extra words people type for each online tool (the search on /online/ also reads titles and lines).
+EXTRA_WORDS = {
+    "audio-trimmer": "crop shorten clip song part split", "audio-converter": "change format m4a ogg flac wav mp3 file type",
+    "video-to-mp3": "extract audio sound from video music from video", "volume-changer": "loud quiet boost increase decrease gain normalize",
+    "speed-changer": "tempo fast slow slowed sped up nightcore", "reverse-audio": "backwards rewind", "voice-recorder": "mic microphone record voice memo sing",
+    "metronome": "bpm beat tempo click rhythm", "equalizer": "eq bass boost treble mids tone", "reverb-and-echo": "effect hall room delay space",
+    "voice-changer": "effect robot chipmunk deep funny pitch", "ringtone-maker": "ringtone iphone android phone alarm notification",
+    "audio-joiner": "join merge combine concat glue songs together", "video-editor": "edit video cut join text music captions montage reels tiktok youtube",
+    "mixer": "mix multitrack tracks layers mashup voice over music record", "drum-pad": "drums beat maker pads music make beats",
+    "video-trimmer": "cut crop shorten clip video", "mute-video": "silent no audio without sound take sound off", "add-music-to-video": "song soundtrack background music audio to video",
+    "video-to-gif": "gif animation meme", "video-collage": "grid split screen side by side photos videos together",
+}
+
 def pages(head, FOOT, stores, tool_row, icon, ver, top_rows=""):
     out = {}
     rows = "".join(ui.card(f"/online/{slug}/", h1, lead, ui.tool_media(slug, icon(ic)), '<span class="need"><img src="/icons/star.svg" alt="">Pro</span>' if key in PRO else '<span class="need">Free</span>')
                    for slug, key, title, h1, lead, ic, acc, rel, tut in TOOLS)
     idx = head("Free online audio tools — VoxBox", "Free tools that work in your browser: trim audio, convert to MP3, video to MP3, change volume and speed, reverse, record, metronome.", "/online/", "/online/")
-    idx += (f'<style>:root{{--max:1640px}}</style><div class="page-head tool-head"><div class="wrap"><h1 class="page-title">Free online tools</h1><p class="lead">Quick jobs you can do right here, in your browser. No sign-up. Your files never leave your device.</p></div></div>'
-            f'<section style="padding-top:6px"><div class="wrap">' + top_rows + f'<div class="tcards tiles">{rows}</div>'
+    import json, studio
+    words = {t[0]: t[2] + " " + t[3] + " " + t[4] for t in TOOLS}
+    words.update({t[0]: t[1] + " " + t[2] + " " + t[3] for t in studio.APPS + studio.VIDEO})
+    for k, v in EXTRA_WORDS.items(): words[k] = words.get(k, "") + " " + v
+    SEARCH = f'<script>window.OKW = {json.dumps(words)};</script>'
+    idx += (f'<style>:root{{--max:1640px}}</style><div class="page-head tool-head"><div class="wrap"><h1 class="page-title">Free online tools</h1><p class="lead">Quick jobs you can do right here, in your browser. No sign-up. Your files never leave your device.</p>'
+            '<div class="ask" id="oask"><label class="ask-field"><span class="ms">search</span><input type="search" placeholder="What do you want to do?" aria-label="What do you want to do?" autocomplete="off"></label></div></div></div>'
+            + SEARCH + f'<section style="padding-top:6px"><div class="wrap" id="otools">' + top_rows + f'<div class="tcards tiles">{rows}</div>'
+            '<p class="ask-none" id="no-otools" hidden>No online tool for that. Try “cut”, “mp3”, “music” or “voice”.</p>'
             f'<div class="cta rv" style="margin-top:28px"><img class="app-icon" src="/media/icon-256.png" alt=""><h2 class="sec-title">Need more?</h2><p class="lead">Remove vocals, AI songs and video, multitrack mixing and a full video editor are in the app.</p>{stores()}</div></div></section>')
     out["online/index.html"] = idx + FOOT
     for slug, key, title, h1, lead, ic, acc, rel, tut in TOOLS:

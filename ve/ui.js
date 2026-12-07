@@ -38,7 +38,8 @@
     openFiles(f, pf.mode, pf.at);
   });
   var dz = $('.ve-drop');
-  dz.addEventListener('click', function () { pickFor = null; fin.accept = 'video/*,image/*'; fin.multiple = true; });
+  // The file input sits inside this label: a pick() from a tool clicks it and that click bubbles here — keep its mode.
+  dz.addEventListener('click', function (e) { if (e.target === fin) return; pickFor = null; fin.accept = 'video/*,image/*'; fin.multiple = true; });
   ['dragover', 'dragenter'].forEach(function (n) { root.addEventListener(n, function (e) { e.preventDefault(); dz.classList.add('over'); }); });
   ['dragleave', 'drop'].forEach(function (n) { root.addEventListener(n, function (e) { e.preventDefault(); dz.classList.remove('over'); }); });
   root.addEventListener('drop', function (e) { var fs = e.dataTransfer.files; if (fs.length && /^audio\//.test(fs[0].type) && VE.P.clips.length) addAudioFile(fs[0]); else openFiles(fs); });
@@ -50,6 +51,8 @@
   };
   function addAudioFile(f, extract) {
     if (!f) return Promise.resolve();
+    var isVideo = /^video\//.test(f.type) || /\.(mp4|mov|m4v|webm|mkv)$/i.test(f.name), isAudio = /^audio\//.test(f.type) || /\.(mp3|wav|m4a|aac|ogg|oga|opus|flac|aif|aiff|caf|amr|wma)$/i.test(f.name);
+    if (extract ? !isVideo : !isAudio) { VE.toast(extract ? 'Choose a video to take its sound' : 'Choose an audio file (MP3, WAV, M4A…)'); return Promise.resolve(); }
     return VE.addMedia(f, extract ? null : (/^video\//.test(f.type) ? null : 'audio')).then(function (m) {
       if (!m.ready) return m; return m.ready.then(function () { return m; });
     }).then(function (m) {
@@ -427,7 +430,7 @@
   quick.addEventListener('click', function (e) { if (performance.now() - quickAt < 350) return; var b = e.target.closest('[data-k]'); quick.hidden = true; if (!b) return; var k = b.getAttribute('data-k'); if (k === 'more') VE.panels.quick(); else action(k); });
   VE.on('junction', function (i) { VE.panels.transition(i); });
   VE.on('addclip', function (hit) { var r = $('.ve-tl').getBoundingClientRect(); ops.addClip({ x: r.left + hit.x + hit.w, y: r.top + hit.y }); });
-  VE.on('addfor', function (type) { if (type === 'audio') { VE.setMode('audio'); } else if (type === 'text') ops.addText(); else if (type === 'shape') { VE.setMode('shape'); VE.panels.shapeAdd(); } else pick('overlay'); });
+  VE.on('addfor', function (type) { if (type === 'audio') { VE.setMode('audio'); pick('audio', 'audio/*'); } else if (type === 'text') ops.addText(); else if (type === 'shape') { VE.setMode('shape'); VE.panels.shapeAdd(); } else pick('overlay'); });
   VE.on('edittext', function () { VE.panels.text(); });
   VE.on('gizmo', function (a) { if (a === 'del') ops.del(); else if (a === 'dup') ops.dup(); else if (a === 'edit') { if (st.sel && st.sel.type === 'shape') VE.panels.shapeEdit(); else VE.panels.text(true); } });
   var wheelT = 0; VE.on('wheelscale', function () { if (!wheelT) { VE.pushHist('Resize'); ctl(); } clearTimeout(wheelT); wheelT = setTimeout(function () { wheelT = 0; }, 500); });   // the undo step is recorded before the first wheel tick

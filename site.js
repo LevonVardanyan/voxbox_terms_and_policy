@@ -171,6 +171,26 @@
     if (filter && location.hash) { var r = $(location.hash); if (r) r.style.outline = '1.5px solid var(--accent)'; }
   }
 
+  // /online/: "What do you want to do?" filters the online tools (title, line and the tool's search words).
+  var oask = $('#oask'), otools = $('#otools');
+  if (oask && otools) {
+    var oin = $('input', oask), OKW = window.OKW || {};
+    var orun = function () {
+      var ws = norm(oin.value).split(/[^a-z0-9]+/).filter(function (w) { return w && STOP.indexOf(w) < 0; }), any = false;
+      $$('.tcards', otools).forEach(function (g) {
+        var vis = 0;
+        $$('a.tc', g).forEach(function (c) {
+          var slug = (c.getAttribute('href') || '').split('/')[2] || '', h = (c.textContent + ' ' + (OKW[slug] || '')).toLowerCase();
+          var ok = !ws.length || ws.every(function (w) { return h.indexOf(w) >= 0 || (w.length > 3 && h.indexOf(w.replace(/s$/, '')) >= 0); });
+          c.hidden = !ok; if (ok) vis++;
+        });
+        g.hidden = !vis; var head = g.previousElementSibling; if (head && head.classList.contains('group-head')) head.hidden = !vis; if (vis) any = true;
+      });
+      $('#no-otools').hidden = any;
+    };
+    oin.addEventListener('input', orun);
+  }
+
   // Banner (Home's hero): cross-fading slides, dots, swipe, auto-advance until touched.
   var slides = $('.slides'), dots = $('.dots');
   if (slides && dots) {
