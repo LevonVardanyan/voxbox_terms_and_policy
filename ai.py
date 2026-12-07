@@ -117,7 +117,7 @@ def lab(key, kind, accept, button):
              '<a class="btn btn-white" href="/account/">Sign in</a></div>'
              f'<label class="drop" tabindex="0" role="button"><input type="file" accept="{accept}" hidden><span class="ms" aria-hidden="true">upload_file</span><b>Choose a file</b>'
              '<span class="small">or drop it here. It is sent to our server when you press the button.</span></label><p class="err" data-err></p></div>') if file_tool else ""
-    col_a = ('<div class="filecard"><span class="sq"><img src="/icons/mixer_tool.svg" alt=""></span><span class="t"><b data-name></b><span data-dur></span></span>'
+    col_a = ('<div class="filecard"><span class="sq"><img src="/icons/mixer_tool.svg?v=2" alt=""></span><span class="t"><b data-name></b><span data-dur></span></span>'
              '<button type="button" class="chip" data-change>Change</button></div><div data-orig></div>') if file_tool else left(key)
     return (f'<div id="ai" class="lab ai" data-tool="{key}" data-kind="{kind}" data-state="{"empty" if file_tool else "ready"}" data-gate="checking">'
             + empty +

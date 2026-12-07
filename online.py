@@ -114,7 +114,7 @@ def lab(key, accept):
     return (f'<div id="lab" class="lab" data-tool="{key}" data-state="empty"{" data-pro" if key in PRO else ""}>'
             f'<div class="s-empty">{empty}</div>'
             '<div class="s-loading"><span class="spin"></span><p data-msg>Opening…</p></div>'
-            '<div class="s-ready"><div class="col-a">' + ('<div data-list class="jlist"></div>' + controls(key) if key == "join" else '<div class="filecard"><span class="sq"><img src="/icons/mixer_tool.svg" alt=""></span><span class="t"><b data-name></b><span data-dur></span></span><button class="chip" data-again>Change</button></div>') +
+            '<div class="s-ready"><div class="col-a">' + ('<div data-list class="jlist"></div>' + controls(key) if key == "join" else '<div class="filecard"><span class="sq"><img src="/icons/mixer_tool.svg?v=2" alt=""></span><span class="t"><b data-name></b><span data-dur></span></span><button class="chip" data-again>Change</button></div>') +
             ('<canvas class="trimwave"></canvas>' if key in ("trim", "ringtone") else '<canvas></canvas>') + f'{HINT if key in ("trim", "ringtone") else ""}</div><div class="col-b">{"" if key == "join" else controls(key)}'
             '<div class="ctl-h out"><b>Result</b><span data-len></span></div>'
             f'<div class="lab-row">{fmts}<div class="lab-actions"><button class="play" data-play aria-label="Play">{PLAY}</button><button class="btn btn-grad" data-save>Save</button></div></div>'

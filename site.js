@@ -165,7 +165,7 @@
     var best = r.reduce(function (a, x) { return Math.max(a, x.m); }, 0);
     return r.filter(function (x) { return x.m === best; }).sort(function (a, b) { return b.s - a.s; });
   }
-  function iconHtml(i) { return i.indexOf('svg:') === 0 ? '<img src="/icons/' + i.slice(4) + '.svg" alt="" width="24" height="24">' : '<span class="ms" aria-hidden="true">' + i + '</span>'; }
+  function iconHtml(i) { return i.indexOf('svg:') === 0 ? '<img src="/icons/' + i.slice(4) + '.svg' + (/^(mixer_tool|drum_pad_tool)$/.test(i.slice(4)) ? '?v=2' : '') + '" alt="" width="24" height="24">' : '<span class="ms" aria-hidden="true">' + i + '</span>'; }
   function tagHtml(k) {
     return k === 'ai' ? '<span class="gem"><img src="/icons/credit.svg" alt="">Credits</span>' : k === 'pro' ? '<span class="star"><img src="/icons/star.svg" alt="">Pro</span>' : '';
   }

@@ -99,7 +99,8 @@ FONTS = ("https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700&d
 
 def icon(spec, cls=""):
     if spec.startswith("svg:"):
-        return f'<img src="/icons/{spec[4:]}.svg" alt="" width="24" height="24">'
+        v = "?v=2" if spec[4:] in ("mixer_tool", "drum_pad_tool") else ""   # these two were black (currentColor); cached copies must refresh
+        return f'<img src="/icons/{spec[4:]}.svg{v}" alt="" width="24" height="24">'
     return f'<span class="ms {cls}" aria-hidden="true">{spec}</span>'
 
 def tag(kind):
@@ -347,9 +348,9 @@ PROMO = f'''<section style="padding-top:20px">
     </div>
     <div class="dots"></div>
     <div class="editors">
-      <a class="ed mixer rv" href="#editors"><span class="top2"><span class="sqc"><img src="/icons/mixer_tool.svg" alt=""></span><span class="ms">arrow_forward</span></span><b>Audio Mixer</b><span class="l">Mix tracks</span></a>
+      <a class="ed mixer rv" href="#editors"><span class="top2"><span class="sqc"><img src="/icons/mixer_tool.svg?v=2" alt=""></span><span class="ms">arrow_forward</span></span><b>Audio Mixer</b><span class="l">Mix tracks</span></a>
       <a class="ed video rv" href="#editors"><span class="top2"><span class="sqc"><span class="ms">video_call</span></span><span class="ms">arrow_forward</span></span><b>Video Editor</b><span class="l">Make your clip</span></a>
-      <a class="ed drum rv" href="/tools/#drumPad"><span class="top2"><span class="sqc"><img src="/icons/drum_pad_tool.svg" alt=""></span><span class="ms">arrow_forward</span></span><b>Drum Pad</b><span class="l">Play beats on pads</span></a>
+      <a class="ed drum rv" href="/tools/#drumPad"><span class="top2"><span class="sqc"><img src="/icons/drum_pad_tool.svg?v=2" alt=""></span><span class="ms">arrow_forward</span></span><b>Drum Pad</b><span class="l">Play beats on pads</span></a>
     </div>
   </div>
 </section>
