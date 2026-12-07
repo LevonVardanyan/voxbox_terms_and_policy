@@ -14,9 +14,10 @@
     var w = root.clientWidth, desk = w >= 1000, land = !desk && w > 760, mult = S.settings.trackSize, th = 72 * mult, b = desk ? Math.min(32, th - 14) : (th - 6) / 2, lane = S.recording ? 72 : 0, n = S.tracks.length;
     var o = { desk: desk, land: land, off: desk ? 150 : land ? 280 : 170, th: th, b: b, colW: desk ? 150 : 4 + b + 2 + b + 4, top: 25 + lane, lane: lane, n: n, right: land ? 60 : 0 };
     o.gap = land ? 0 : desk ? 40 : 34;   // room for the quick actions under a clip of the last track
-    o.underY = o.top + n * th + o.gap; o.contentH = o.underY + 48 + (desk ? 12 : 44); return o;
+    o.underY = o.top + n * th + o.gap; o.contentH = o.underY + 48 + (desk ? 12 : 44 + 64); return o;   // phone: + room for the floating Record / Play buttons, so they never hide the last lane
   }
   MX.geom = G;
+  var DROP = !!(window.matchMedia && matchMedia('(hover: hover) and (pointer: fine)').matches);   // a mouse: files can be dragged in
   function X(t) { return G().off + px(t) - S.scrollX; }
   function maxX() { return px(Math.max(60000, MX.end())) + W; }
   function clampScroll() { var q = G(); S.scrollX = Math.max(0, Math.min(maxX(), S.scrollX)); S.scrollY = Math.max(0, Math.min(Math.max(0, q.contentH - H), S.scrollY)); }
@@ -103,6 +104,9 @@
     S.tracks.forEach(function (tr, ti) {
       var ty = y0 + ti * q.th; tr.clips.forEach(function (c) { if (dragIds.indexOf(c.id) < 0) drawClip(c, ty, q, S.sel.indexOf(c.id) >= 0, ''); });
       if (tr.lock) { g.fillStyle = 'rgba(107,114,128,.235)'; g.fillRect(q.colW, ty, W, q.th - 1); }
+      else if (!tr.clips.length && DROP && !S.recording && !(S.floating && S.floating.items.some(function (it) { return it.ti === ti; }))) {   // an empty lane says that files can be dropped on it
+        var dl0 = q.colW + 64 * S.settings.trackSize, dft = '500 13px Roboto, sans-serif'; g.font = dft; var dw = g.measureText('Drop audio files here').width; text('Drop audio files here', Math.max(dl0, (dl0 + W - q.right - dw) / 2), ty + q.th / 2, dft, 'rgba(255,255,255,.32)', 'middle');
+      }
     });
     if (dragging) {
       S.tracks.forEach(function (tr, ti) { tr.clips.forEach(function (c) { if (dragIds.indexOf(c.id) >= 0) drawClip(c, y0 + ti * q.th, q, true, 'drag', 0, dragging.oy); }); });
@@ -169,7 +173,7 @@
   // ── scrolling, zoom ──
   function stopMotion() { cancelAnimationFrame(anim); cancelAnimationFrame(fling); }
   function userScroll() { if (G().desk) return; MX.seekPos = null; if (S.playing) MX.stop(); }
-  MX.animateTo = function (t) { MX.seekPos = null; stopMotion(); if (G().desk) { S.ph = Math.max(0, t); MX.follow(true); MX.changed('scroll'); return; } var a = S.scrollX, z = px(Math.max(0, t)), t0 = performance.now(); (function step() { var k = Math.min(1, (performance.now() - t0) / 300), e = 1 - Math.pow(1 - k, 3); S.scrollX = a + (z - a) * e; MX.changed('scroll'); if (k < 1) anim = requestAnimationFrame(step); })(); };
+  MX.animateTo = function (t) { MX.seekPos = null; stopMotion(); if (G().desk) { S.ph = Math.max(0, t); MX.follow(true); MX.changed('scroll'); return; } var a = S.scrollX, z = px(Math.max(0, t)), t0 = performance.now(); (function step() { var k = MX.calm() ? 1 : Math.min(1, (performance.now() - t0) / 300), e = 1 - Math.pow(1 - k, 3); S.scrollX = a + (z - a) * e; MX.changed('scroll'); if (k < 1) anim = requestAnimationFrame(step); })(); };
   // phone: zoom keeps the playhead time. Desktop: it keeps the time under the given x (the mouse), or the playhead / view centre
   MX.zoomTo = function (z, ax) {
     MX.seekPos = null; var q = G();

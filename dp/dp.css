@@ -255,3 +255,19 @@
   .tool-head .lead { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { .dpx.removing .dp-pad { animation: none; } }
+
+/* a file dragged over a pad: that pad is the one it goes into */
+.dp-pad.drop { outline: 3px dashed var(--acc); outline-offset: 2px; }
+.dp-pad.drop .plus { color: var(--acc); }
+/* the "?" sheet */
+.dp-keys { display: flex; flex-direction: column; text-align: left; }
+.dp-keys div { display: flex; align-items: center; gap: 12px; padding: 7px 0; font-size: 14px; color: var(--soft); border-bottom: 1px solid var(--raised); } .dp-keys div:last-of-type { border-bottom: 0; }
+.dp-keys kbd { flex: none; min-width: 72px; padding: 6px 8px; border-radius: 8px; background: var(--item); color: #fff; font: 600 12.5px/1 Roboto, system-ui, sans-serif; text-align: center; }
+.dp-keys p { margin: 10px 0 0; font-size: 13px; color: var(--label); line-height: 1.45; }
+.dpx button:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
+/* reduced motion: no press bounce, shake or sliding; the busy ring turns slowly so it still reads as busy */
+@media (prefers-reduced-motion: reduce) {
+  .dpx *, .dpx *::before, .dpx *::after { transition-duration: 0s !important; scroll-behavior: auto !important; }
+  .dpx .tap:active, .dp-c:active, .dp-tools button:active { transform: none !important; }
+  .dp-bcard svg.spin { animation-duration: 2.4s !important; }
+}

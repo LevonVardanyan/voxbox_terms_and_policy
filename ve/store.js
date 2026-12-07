@@ -128,8 +128,9 @@
   };
 
   // ── start screen: Your projects above the New project card ──
-  var pk = $('.ve-picker'), box = h('<div class="ve-projects" hidden><b class="ve-pt">Your projects</b><div class="ve-plist"></div><b class="ve-pt">New project</b></div>');
-  pk.insertBefore(box, pk.firstChild);
+  // (on a wide screen the projects sit as cards beside the New project column: ve.css)
+  var pk = $('.ve-picker'), box = h('<div class="ve-projects" hidden><b class="ve-pt">Your projects</b><div class="ve-plist"></div></div>'), nph = h('<b class="ve-pt ve-nph" hidden>New project</b>');
+  pk.insertBefore(box, pk.firstChild); pk.insertBefore(nph, $('.ve-drop'));
   var keep = h('<span class="ve-keep">Projects are saved automatically and kept in this browser on this device.</span>'); pk.appendChild(keep);
   function ago(t) {
     var s = Math.max(0, (Date.now() - t) / 1000), m = Math.floor(s / 60), hr = Math.floor(m / 60), d = Math.floor(hr / 24);
@@ -138,7 +139,7 @@
   }
   function render() {
     return S.all().then(function (a) {
-      box.hidden = !a.length; pk.classList.toggle('has', !!a.length);
+      box.hidden = nph.hidden = !a.length; pk.classList.toggle('has', !!a.length);
       box.querySelector('.ve-plist').innerHTML = a.map(function (p) {
         return '<div class="ve-pcard" role="button" tabindex="0" data-id="' + esc(p.id) + '" aria-label="Open ' + esc(p.name) + '"><span class="ve-pthumb"' + (p.thumb ? ' style="background-image:url(' + p.thumb + ')"' : '') + '>' + (p.thumb ? '' : ic('movie')) + '</span>' +
           '<span class="ve-pinfo"><b>' + esc(p.name) + '</b><em>' + VE.fmtClock(p.dur || 0) + ' · ' + ago(p.edited) + '</em></span><button class="ve-pmore" data-more aria-label="More" title="More">' + ic('more_horiz') + '</button></div>';
@@ -164,4 +165,49 @@
   // the Saved mark next to Undo / Redo
   var top = $('.ve-top'), sv = h('<span class="ve-saved" aria-live="polite"></span>'); top.insertBefore(sv, top.querySelector('.grow'));
   render();
+
+  // ── "Open in Video editor" from the small online tools: /online/video-editor/#import ──
+  // The tool leaves one file in IndexedDB vb_handoff / files / "import" ({name, type, blob}); it is read once, removed, and opened as a picked file would be.
+  // A sound needs a picture to go with: with clips it becomes an audio item, otherwise it waits for the first clip.
+  var pendingAudio = null;
+  function takeHandoff() {
+    return new Promise(function (ok) {
+      var r; try { r = indexedDB.open('vb_handoff'); } catch (e) { return ok(null); }
+      r.onupgradeneeded = function () { try { r.transaction.abort(); } catch (e) {} };   // no such database: nothing was handed over (and none is left behind)
+      r.onerror = function () { ok(null); }; r.onblocked = function () { ok(null); };
+      r.onsuccess = function () {
+        var d = r.result; if (!d.objectStoreNames.contains('files')) { d.close(); return ok(null); }
+        try {
+          var t = d.transaction(['files'], 'readwrite'), os = t.objectStore('files'), g = os.get('import'), v = null;
+          g.onsuccess = function () { v = g.result || null; if (v) os.delete('import'); };
+          t.oncomplete = function () { d.close(); ok(v); }; t.onerror = t.onabort = function () { d.close(); ok(v); };
+        } catch (e) { d.close(); ok(null); }
+      };
+    });
+  }
+  function importHandoff() {
+    if (location.hash !== '#import') return;
+    try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
+    takeHandoff().then(function (v) {
+      var note = $('.ve-picker [data-note]');
+      if (!v || !v.blob) { note.textContent = 'The file from the tool was not found. Choose it again below.'; return; }
+      var type = v.type || v.blob.type || '', f = new File([v.blob], v.name || 'file', { type: type });
+      var isAudio = /^audio\//.test(type) || (!/^(video|image)\//.test(type) && /\.(mp3|wav|m4a|aac|ogg|oga|opus|flac|aif|aiff)$/i.test(f.name));
+      var go = function () {
+        if (isAudio) {
+          if (VE.P.clips.length && root.getAttribute('data-state') === 'editor') return VE.addAudioFile(f);
+          pendingAudio = f; note.textContent = 'Add a video or photo — "' + f.name + '" will be added as its sound.'; return;
+        }
+        if (!/^(video|image)\//.test(type)) { note.textContent = 'This file could not be opened. Try MP4, MOV, WebM, JPG or PNG.'; return; }
+        return VE.openFiles([f]);
+      };
+      return go();   // with a project open the file joins it, as a picked file would
+    });
+  }
+  VE.on('change', function () {
+    if (!pendingAudio || !VE.P.clips.length || root.getAttribute('data-state') !== 'editor') return;
+    var f = pendingAudio; pendingAudio = null; setTimeout(function () { VE.addAudioFile(f); }, 0);
+  });
+  S.importHandoff = importHandoff;
+  window.addEventListener('hashchange', importHandoff); importHandoff();
 })();

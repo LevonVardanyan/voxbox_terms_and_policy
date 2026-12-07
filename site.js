@@ -80,11 +80,36 @@
     }, function () { window.vbCredits(null); });
   }
   headerCredits();
+  // Header: the phone menu button, and the "Tools" menu (opens on hover with a mouse, on click/tap,
+  // and from the keyboard; Esc closes it and puts the focus back on its button).
   var top = $('.top'), nav = $('.nav'), menu = $('.menu');
-  if (menu && nav) {
-    menu.addEventListener('click', function () { var o = nav.classList.toggle('open'); menu.setAttribute('aria-expanded', o); });
-    nav.addEventListener('click', function (e) { if (e.target.tagName === 'A') nav.classList.remove('open'); });
+  var tw = $('.nav-tools'), tb = tw && $('.nav-btn', tw), wide = window.matchMedia ? matchMedia('(min-width: 861px) and (hover: hover)') : { matches: false };
+  function tools(open, focusBtn) {
+    if (!tw) return;
+    tw.classList.toggle('open', open); tb.setAttribute('aria-expanded', open);
+    if (!open && focusBtn) tb.focus();
   }
+  function closeNav(focusBtn) { if (!nav || !nav.classList.contains('open')) return; nav.classList.remove('open'); menu.setAttribute('aria-expanded', 'false'); if (focusBtn) menu.focus(); }
+  if (menu && nav) {
+    menu.addEventListener('click', function () { var o = nav.classList.toggle('open'); menu.setAttribute('aria-expanded', o); if (!o) tools(false); });
+    nav.addEventListener('click', function (e) { if (e.target.closest('a')) { closeNav(); tools(false); } });
+  }
+  if (tw && tb) {
+    var hideT = 0, hovered = false;   // a mouse that opened it by hovering: its click keeps it open
+    tb.addEventListener('click', function () { var o = tw.classList.contains('open'); if (o && hovered) { hovered = false; return; } tools(!o); });
+    tb.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowDown') { e.preventDefault(); tools(true); var f = $('.mega a', tw); if (f) f.focus(); }
+    });
+    tw.addEventListener('mouseenter', function () { if (!wide.matches) return; clearTimeout(hideT); if (!tw.classList.contains('open')) hovered = true; tools(true); });
+    tw.addEventListener('mouseleave', function () { if (!wide.matches) return; clearTimeout(hideT); hideT = setTimeout(function () { hovered = false; tools(false); }, 180); });
+    tw.addEventListener('focusout', function (e) { if (wide.matches && !tw.contains(e.relatedTarget)) tools(false); });
+    document.addEventListener('click', function (e) { if (!tw.contains(e.target) && !(menu && menu.contains(e.target))) tools(false); });
+  }
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Escape') return;
+    if (tw && tw.classList.contains('open')) { tools(false, true); return; }
+    closeNav(true);
+  });
   var fl = $('.float-get');
   function onScroll() {
     var y = window.scrollY;
@@ -104,84 +129,101 @@
   $$('a[data-store="play"]').forEach(function (a) { a.href = PLAY; });
   if (isIOS) $$('.stores').forEach(function (s) { var i = $('[data-store="ios"]', s); if (i) s.insertBefore(i, s.firstChild); });
 
-  // Tool search — the app's own matching: name, line, or a search word.
-  var TOOLS = window.TOOLS || [];
+  // Tool search — the app's tools (name, line, the app's search words) and the online tools
+  // (window.ONLINE: name, line, title and search words). Every word of the question counts:
+  // tools that match all of them come first, and only the best-matching tools are shown.
+  var TOOLS = window.TOOLS || [], ONLINE = window.ONLINE || [];
   function norm(s) { return (s || '').toLowerCase().trim(); }
-  function hay(t) { return (t.n + ' ' + t.l + ' ' + t.w.join(' ')).toLowerCase(); }
-  var STOP = ['a', 'an', 'the', 'my', 'to', 'of', 'in', 'on', 'from', 'and', 'with', 'for', 'want', 'make', 'i', 'it', 'me', 'do', 'can', 'how'];
-  // Rare words count more than words many tools share ("video", "audio").
-  function df(w) { var c = 0; TOOLS.forEach(function (t) { if (hay(t).indexOf(w) >= 0) c++; }); return c || 1; }
-  function score(t, q) {
-    if (!q) return 0;
-    var n = norm(t.n), l = norm(t.l), s = 0;
-    if (n.indexOf(q) >= 0) s += 10;
-    if (l.indexOf(q) >= 0) s += 5;
-    t.w.forEach(function (w) { if (w === q) s += 12; else if (w.indexOf(q) >= 0 || q.indexOf(w) >= 0) s += 6; });
-    q.split(/\s+/).filter(function (w) { return w.length > 1 && STOP.indexOf(w) < 0; }).forEach(function (w) {
-      var k = 6 / df(w), h = hay(t);
-      if (n.indexOf(w) >= 0) s += 2 * k; else if (h.indexOf(w) >= 0) s += k;
-    });
-    return s;
+  var STOP = ['a', 'an', 'the', 'my', 'to', 'of', 'in', 'on', 'from', 'and', 'with', 'for', 'want', 'make', 'i', 'it', 'me', 'do', 'can', 'how', 'into', 'your', 'you', 'is', 'are', 'or', 'at', 'by', 'some', 'this', 'that', 'free', 'online', 'tool', 'tools'];
+  var SHORT = ['eq', 'ai', '4k'];   // two-letter words that mean something here
+  function words(q) {   // the words of a question: no stop words, no one- or two-letter crumbs
+    return norm(q).split(/[^a-z0-9]+/).filter(function (w) { return w && STOP.indexOf(w) < 0 && (w.length > 2 || SHORT.indexOf(w) >= 0); });
+  }
+  function has(h, w) { return h.indexOf(w) >= 0 || (w.length > 3 && /s$/.test(w) && h.indexOf(w.slice(0, -1)) >= 0); }
+  // items: { n: name, l: line, h: everything searchable, href, tag, id?, s? }
+  var byOnline = {};
+  ONLINE.forEach(function (o) { byOnline[o.s] = o; });
+  function appItem(t) {
+    var o = t.o && byOnline[t.o];
+    return { id: t.id, n: t.n, l: t.l, i: t.i, h: (t.n + ' ' + t.l + ' ' + t.w.join(' ') + (o ? ' ' + o.n + ' ' + o.w : '')).toLowerCase(), w: t.w,
+      href: t.o ? '/online/' + t.o + '/' : t.a ? '/ai/' + t.a + '/' : null, k: t.k, web: !!(t.o || t.a) };
+  }
+  function onlineItem(o) { return { s: o.s, n: o.n, l: o.l, i: o.i, h: (o.n + ' ' + o.l + ' ' + o.w).toLowerCase(), w: [], href: '/online/' + o.s + '/', k: o.p ? 'pro' : '', web: true }; }
+  var inApp = {}; TOOLS.forEach(function (t) { if (t.o) inApp[t.o] = 1; });
+  var ITEMS = TOOLS.map(appItem).concat(ONLINE.filter(function (o) { return !inApp[o.s]; }).map(onlineItem));
+  function rate(it, q, ws) {   // → { m: words matched, s: score }
+    var n = norm(it.n), m = 0, s = 0;
+    ws.forEach(function (w) { if (has(it.h, w)) { m++; s += 10; if (has(n, w)) s += 4; } });
+    if (q.length > 2 && n.indexOf(q) >= 0) s += 8;
+    it.w.forEach(function (w) { if (w === q) s += 6; });
+    return { m: m, s: s };
+  }
+  // → the best items for a question, best first: all words matched if any tool does, else the most words
+  function search(q, list) {
+    var ws = words(q); if (!ws.length) return [];
+    var r = list.map(function (it) { var x = rate(it, norm(q), ws); return { it: it, m: x.m, s: x.s }; }).filter(function (x) { return x.m > 0; });
+    var best = r.reduce(function (a, x) { return Math.max(a, x.m); }, 0);
+    return r.filter(function (x) { return x.m === best; }).sort(function (a, b) { return b.s - a.s; });
   }
   function iconHtml(i) { return i.indexOf('svg:') === 0 ? '<img src="/icons/' + i.slice(4) + '.svg" alt="" width="24" height="24">' : '<span class="ms" aria-hidden="true">' + i + '</span>'; }
   function tagHtml(k) {
     return k === 'ai' ? '<span class="gem"><img src="/icons/credit.svg" alt="">Credits</span>' : k === 'pro' ? '<span class="star"><img src="/icons/star.svg" alt="">Pro</span>' : '';
   }
   function esc(s) { return s.replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function rowHtml(it) {
+    return '<a class="row" href="' + (it.href || GET) + '"><span class="sq">' + iconHtml(it.i) + '</span><span class="t"><b>' + esc(it.n) + '</b><span>' + esc(it.l) + '</span></span>'
+      + (it.web ? '<span class="need web">Open online</span>' : '') + tagHtml(it.k) + '</a>';
+  }
 
   var ask = $('#ask');
-  if (ask && TOOLS.length) {
+  if (ask && (TOOLS.length || ONLINE.length)) {
     var input = $('input', ask), out = $('.ask-results', ask), filter = input.hasAttribute('data-filter');
     var chips = $$('.ask-chips .chip', ask);
     function run() {
       var q = norm(input.value);
       chips.forEach(function (c) { c.classList.toggle('on', norm(c.textContent) === q); });
-      if (filter) { // Tools page: hide rows that don't match
-        var any = false;
+      if (filter) { // Tools page: hide the app tools that don't match; list matching online tools above them
+        var hits = search(q, ITEMS), ids = {}, any = false, empty = !words(q).length;
+        hits.forEach(function (x) { if (x.it.id) ids[x.it.id] = 1; });
         $$('.tg-group').forEach(function (g) {
           var vis = 0;
-          $$('.row, .tc', g).forEach(function (r) {
-            var t = TOOLS.filter(function (x) { return x.id === r.id; })[0];
-            var ok = !q || (t && score(t, q) > 0);
-            r.hidden = !ok; if (ok) vis++;
-          });
+          $$('.row, .tc', g).forEach(function (r) { var ok = empty || !!ids[r.id]; r.hidden = !ok; if (ok) vis++; });
           g.hidden = vis === 0; if (vis) any = true;
         });
-        var none = $('#no-tools'); if (none) none.hidden = any;
+        var oh = $('#online-hits'), ol = hits.filter(function (x) { return !x.it.id; }).slice(0, 6);
+        if (oh) { oh.hidden = empty || !ol.length; $('.rows', oh).innerHTML = ol.map(function (x) { return rowHtml(x.it); }).join(''); if (ol.length) any = true; }
+        var none = $('#no-tools'); if (none) none.hidden = any || empty;
         return;
       }
-      if (!q) { out.innerHTML = ''; return; }
-      var hits = TOOLS.map(function (t) { return { t: t, s: score(t, q) }; }).filter(function (x) { return x.s > 0; })
-        .sort(function (a, b) { return b.s - a.s; });
-      hits = hits.filter(function (x) { return x.s >= hits[0].s * 0.35; }).slice(0, 3);
-      var TUTS = window.TUTS || [], qw = q.split(/\s+/).filter(function (w) { return w.length > 2 && STOP.indexOf(w) < 0; });
-      var guides = TUTS.map(function (g) { var t = g[0].toLowerCase(), s = t.indexOf(q) >= 0 ? 5 : 0; qw.forEach(function (w) { if (t.indexOf(w) >= 0) s += 1; }); return { g: g, s: s }; })
+      if (!words(q).length) { out.innerHTML = ''; return; }
+      var found = search(q, ITEMS).slice(0, 5);
+      var TUTS = window.TUTS || [], qw = words(q);
+      var guides = TUTS.map(function (g) { var t = g[0].toLowerCase(), s = t.indexOf(q) >= 0 ? 5 : 0; qw.forEach(function (w) { if (has(t, w)) s += 1; }); return { g: g, s: s }; })
         .filter(function (x) { return x.s > 0; }).sort(function (a, b) { return b.s - a.s; }).slice(0, 3);
       var guideHtml = guides.length ? '<p class="small" style="padding:6px 4px 0">How to</p>' + guides.map(function (x) {
         return '<a class="row" href="' + x.g[1] + '"><span class="sq"><span class="ms" aria-hidden="true">school</span></span><span class="t"><b>' + esc(x.g[0]) + '</b><span>' + esc(x.g[2]) + ' tutorial</span></span></a>'; }).join('') : '';
-      if (!hits.length && guideHtml) { out.innerHTML = guideHtml; return; }
-      out.innerHTML = hits.length ? hits.map(function (h) {
-        var t = h.t;
-        return '<a class="row" href="' + (t.o ? '/online/' + t.o + '/' : GET) + '"><span class="sq">' + iconHtml(t.i) + '</span><span class="t"><b>' + esc(t.n) + '</b><span>' + esc(t.l) + '</span></span>' + (t.o ? '<span class="need web">Open online</span>' : tagHtml(t.k)) + '</a>';
-      }).join('') + '<p class="small" style="padding:2px 4px">' + (hits.some(function (h) { return h.t.o; }) ? '“Open online” tools work right here. The others open in the VoxBox app.' : 'Tap a tool to get VoxBox — it opens on Home.') + '</p>' + guideHtml
-        : '<p class="ask-none">No tool for that yet. Try “remove vocals”, “song” or “captions”.</p>';
+      if (!found.length && guideHtml) { out.innerHTML = guideHtml; return; }
+      out.innerHTML = found.length ? found.map(function (x) { return rowHtml(x.it); }).join('')
+        + '<p class="small" style="padding:2px 4px">' + (found.every(function (x) { return x.it.web; }) ? '“Open online” tools work right here in your browser.' : found.some(function (x) { return x.it.web; }) ? '“Open online” tools work right here. The others open in the VoxBox app.' : 'These tools are in the VoxBox app. Tap one to get it.') + '</p>' + guideHtml
+        : '<p class="ask-none">No tool for that yet. Try “cut a video”, “remove vocals” or “mp3”.</p>';
     }
     input.addEventListener('input', run);
-    chips.forEach(function (c) { c.addEventListener('click', function () { input.value = c.textContent; run(); }); });
+    chips.forEach(function (c) { c.addEventListener('click', function () { input.value = c.textContent; run(); input.focus(); }); });
     if (filter && location.hash) { var r = $(location.hash); if (r) r.style.outline = '1.5px solid var(--accent)'; }
   }
 
-  // /online/: "What do you want to do?" filters the online tools (title, line and the tool's search words).
+  // /online/: "What do you want to do?" filters the online tools (title, line and the tool's search words);
+  // every word must match, and stop words and one- or two-letter crumbs are ignored.
   var oask = $('#oask'), otools = $('#otools');
   if (oask && otools) {
     var oin = $('input', oask), OKW = window.OKW || {};
     var orun = function () {
-      var ws = norm(oin.value).split(/[^a-z0-9]+/).filter(function (w) { return w && STOP.indexOf(w) < 0; }), any = false;
+      var ws = words(oin.value), any = false;
       $$('.tcards', otools).forEach(function (g) {
         var vis = 0;
         $$('a.tc', g).forEach(function (c) {
           var slug = (c.getAttribute('href') || '').split('/')[2] || '', h = (c.textContent + ' ' + (OKW[slug] || '')).toLowerCase();
-          var ok = !ws.length || ws.every(function (w) { return h.indexOf(w) >= 0 || (w.length > 3 && h.indexOf(w.replace(/s$/, '')) >= 0); });
+          var ok = !ws.length || ws.every(function (w) { return has(h, w); });
           c.hidden = !ok; if (ok) vis++;
         });
         g.hidden = !vis; var head = g.previousElementSibling; if (head && head.classList.contains('group-head')) head.hidden = !vis; if (vis) any = true;

@@ -19,7 +19,7 @@ ICONS = {"close", "tune", "fullscreen", "fullscreen_exit", "photo_camera", "grid
          "apartment", "bathtub", "church", "meeting_room", "park", "garage", "chair", "wc", "person", "cruelty_free", "smart_toy", "child_care", "landscape", "phone_callback", "radio", "stadium", "local_bar", "face",
          "nights_stay", "dangerous", "air", "settings_remote", "bubble_chart", "pest_control", "rocket_launch", "link", "dashboard_customize", "check", "file_download", "more_horiz", "swap_vert", "rounded_corner",
          "closed_caption", "stop_circle", "search", "noise_aware", "voice_over_off", "call_split", "keyboard_arrow_down", "volume_up", "auto_fix_high", "library_music", "mic_off", "hourglass_top", "info",
-         "language", "expand_more", "cloud_download", "cloud_sync", "flip_to_front", "flip_to_back", "visibility", "visibility_off", "lock", "lock_open"}
+         "language", "expand_more", "cloud_download", "cloud_sync", "flip_to_front", "flip_to_back", "visibility", "visibility_off", "lock", "lock_open", "close_fullscreen", "keyboard"}
 
 
 def _site_icons():
@@ -47,16 +47,19 @@ PLAY = ('<svg class="p1" viewBox="0 0 24 24" width="24" height="24" fill="#fff">
 def body():
     names = ",".join(sorted(ICONS | _site_icons()))
     font = ('<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0..1,0'
-            f'&icon_names={names}&display=block">')
+            f'&icon_names={names}&display=swap">')
     return (font + '<div id="ved" class="vex" data-state="picker">'
             '<div class="ve-picker"><label class="ve-drop"><i class="ms">add_photo_alternate</i><b>Add videos or photos</b>'
             '<span class="s">Choose files or drop them here. They stay on your device.</span>'
             '<input type="file" accept="video/*,image/*" multiple hidden data-files></label>'
-            '<button class="ve-btn" data-p="demo">Try with demo clips</button><span data-note></span></div>'
+            '<button class="ve-demo" data-p="demo"><i class="ms">play_circle</i><span><b>Try with demo clips</b><em>Three sample clips, nothing to upload</em></span></button><span data-note></span></div>'
             '<div class="ve-ed">'
             '<div class="ve-top"><button class="ve-x" data-a="close" aria-label="Close"><i class="ms">close</i></button>'
             + _ci("undo", "undo", "Undo").replace('class="ve-ci"', 'class="ve-ci desk-only"') + _ci("redo", "redo", "Redo").replace('class="ve-ci"', 'class="ve-ci desk-only"')
-            + '<span class="grow"></span><button class="ve-set desk-only" data-a="ratio" aria-label="Ratio"><i class="ms">aspect_ratio</i><b data-ratio>Original</b></button>'
+            + '<span class="grow"></span>'
+            + _ci("keys", "keyboard", "Keyboard shortcuts").replace('class="ve-ci"', 'class="ve-ci desk-only"')
+            + _ci("focus", "open_in_full", "Focus mode").replace('class="ve-ci"', 'class="ve-ci desk-only"')
+            + '<button class="ve-set desk-only" data-a="ratio" aria-label="Ratio"><i class="ms">aspect_ratio</i><b data-ratio>Original</b></button>'
             '<a class="ve-cred" href="/account/" title="Your credits" aria-label="Your credits" hidden><img src="/icons/credit.svg" alt=""><b>0</b></a>'
             '<button class="ve-set" data-a="settings" aria-label="Export settings"><i class="ms">tune</i><b data-res>720P</b></button>'
             '<button class="ve-export" data-a="export">Export</button></div>'
@@ -70,9 +73,10 @@ def body():
             + _ci("guides", "grid_on", "Guidelines") + '<span class="grow"></span>'
             f'<button class="ve-play" data-a="play" aria-label="Play">{PLAY}</button>'
             + _ci("interp", "", "Interpolation", CURVE) + _ci("kf", "", "Keyframe", DIAMOND) + _ci("undo", "undo", "Undo") + _ci("redo", "redo", "Redo") + '</div>'
-            '<div class="ve-div desk-only" title="Drag to resize"></div>'
+            '<div class="ve-div desk-only" role="separator" aria-orientation="horizontal" aria-label="Drag to resize the timeline" title="Drag to resize · double-click to reset"></div>'
             '<div class="ve-tl"><canvas></canvas><b class="ve-time">00:00 / 00:00</b><div class="ve-zoom desk-only"><button data-a="zout" aria-label="Zoom out" title="Zoom out"><i class="ms">remove</i></button><button data-a="zin" aria-label="Zoom in" title="Zoom in"><i class="ms">add</i></button><button data-a="zfit" aria-label="Fit" title="Fit"><i class="ms">fit_screen</i></button></div></div>'
             '<div class="ve-insp desk-only"></div>'
+            '<div class="ve-idiv desk-only" role="separator" aria-orientation="vertical" aria-label="Drag to resize the side panel"></div>'
             '<div class="ve-bar"></div>'
             '<div class="ve-panel" hidden></div><div class="ve-quick" hidden></div><div class="ve-sheetwrap" hidden></div>'
             '<div class="ve-toast" role="status"></div></div>'

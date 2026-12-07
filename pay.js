@@ -16,7 +16,12 @@
   var cat = null;
 
   function catalog() {
-    if (!cat) cat = fetch(API + '/api/web-pay/catalog').then(function (r) { return r.ok ? r.json() : OFF; }).then(function (j) { return j && j.enabled === true ? j : OFF; }, function () { return OFF; });
+    // A failed request is not remembered as "off": the next call asks again. { enabled: false, failed: true } = unknown.
+    if (!cat) cat = fetch(API + '/api/web-pay/catalog').then(function (r) {
+      if (r.ok) return r.json();
+      if (r.status === 503) return r.json().catch(function () { return OFF; });
+      throw r;
+    }).then(function (j) { return j && j.enabled === true ? j : OFF; }, function () { cat = null; return { enabled: false, failed: true }; });
     return cat;
   }
   // Show the "buy here" pieces or today's "bought in the app" pieces.

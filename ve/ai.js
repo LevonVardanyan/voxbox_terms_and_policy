@@ -123,7 +123,54 @@
     no: 'The server did not return the credits. Write to us on the Support page and we will fix it.',
     later: 'We could not reach the server to return your credits yet. We try again when this page opens next.'
   };
-  function flushRefunds() {
+  // ── a charge that is taken at most once: the server keeps one charge per idempotencyKey. The key is written to
+  //    vb_ai_pending (shared with /ai/, see ai.js) BEFORE the request goes out; a lost answer is asked again with the
+  //    same key, and a key that never got an answer is looked up (POST /api/credits/charge-status) when a page opens next ──
+  var PENDING = 'vb_ai_pending', PEND_MAX = 6 * 3600 * 1000;
+  function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+  function pend(k, add, extra) {
+    var q = store(PENDING) || [], was = q.filter(function (x) { return x.k === k; })[0];
+    q = q.filter(function (x) { return x.k !== k && Date.now() - x.t < PEND_MAX; });
+    var x = add ? was || (A.user ? { k: k, uid: A.user.uid, t: Date.now() } : null) : null;
+    if (x) { for (var n in extra || {}) x[n] = extra[n]; q.push(x); }
+    store(PENDING, q.length ? q : null);
+  }
+  function chargeOnce(body, hold) {   // → { ok, status, j }; throws { net, key } when no answer came
+    var k = A.uuid(); body.idempotencyKey = k;
+    pend(k, true, { tool: body.tool });
+    function attempt(n) {
+      return A.ask('/api/credits/charge', { json: body }).then(function (r) {
+        if (r.status === 409 && r.j.code === 'charge_in_progress' && n < 4) return sleep(1500 * n).then(function () { return attempt(n + 1); });
+        if (r.ok && r.j.chargeId) { owed(r.j.chargeId, true, hold); pend(k, false); }
+        else if (r.status < 500 && r.status !== 409) pend(k, false);
+        else { pend(k, true, { lost: true }); if (r.status === 409) throw { net: true, key: k }; }
+        return r;
+      }, function (e) {
+        if (e && e.key) throw e;
+        if (n < 3 && A.user) return sleep(1200 * n).then(function () { return attempt(n + 1); });
+        pend(k, true, { lost: true }); throw { net: true, key: k };
+      });
+    }
+    return attempt(1);
+  }
+  // only: one key (this page's own lost charge); otherwise every key of this account that is no longer in use.
+  // → the chargeIds found charged (now on the refund list).
+  function reconcile(only) {
+    var found = [];
+    var mine = (store(PENDING) || []).filter(function (x) { return A.user && x.uid === A.user.uid && Date.now() - x.t < PEND_MAX && (only ? x.k === only : x.lost || Date.now() - x.t > 120000); });
+    return mine.reduce(function (p, x) {
+      return p.then(function () {
+        return A.ask('/api/credits/charge-status', { json: { deviceId: A.wallet, idempotencyKey: x.k } }).then(function (r) {
+          if (!r.ok || r.j.inProgress) return;
+          if (r.j.charged && !r.j.refunded && r.j.chargeId) { owed(r.j.chargeId, true); found.push(r.j.chargeId); }
+          pend(x.k, false);
+        }, function () {});
+      });
+    }, Promise.resolve()).then(function () { return found; });
+  }
+  function flushRefunds() { return reconcile().then(flushOwed); }
+  function flushOwed() {
+    if (!A.user) return Promise.resolve();
     var held = store('ve_ai_held') || [], old = held.filter(function (x) { return Date.now() - x.t >= HOLD; });   // held runs nobody came back for
     if (old.length) { store('vb_ai_refunds', (store('vb_ai_refunds') || []).concat(old)); held = held.filter(function (x) { return old.indexOf(x) < 0; }); store('ve_ai_held', held.length ? held : null); }
     var all = (store('vb_ai_refunds') || []).filter(function (x) { return Date.now() - x.t < 6 * 3600 * 1000; }), mine = all.filter(function (x) { return x.uid === A.user.uid; });
@@ -135,10 +182,10 @@
   // → the answer; rejects { kind: 'need' | 'cancel' | 'fail', msg, cost }
   A.ticket = function (o) {
     var ctl = o.ctl || {};
-    return A.ask('/api/credits/charge', { json: { deviceId: A.wallet, platform: 'web', tool: o.tool, cost: o.cost, detail: o.detail } }).then(function (ch) {
+    return chargeOnce({ deviceId: A.wallet, platform: 'web', tool: o.tool, cost: o.cost, detail: o.detail }, o.hold).then(function (ch) {
       if (ch.status === 402) { setCredits(ch.j); throw { kind: 'need', cost: o.cost }; }
       if (!ch.ok || !ch.j.chargeId) throw { kind: 'fail', msg: A.why(ch) + ' No credits were taken.' };
-      setCredits(ch.j); var id = ch.j.chargeId; owed(id, true, o.hold);
+      setCredits(ch.j); var id = ch.j.chargeId;   // already remembered by chargeOnce
       if (ctl.cancelled) return refund(id).then(function (rf) { throw { kind: 'cancel', msg: REFUND[rf] }; });
       return o.send(id).then(function (res) {
         if (ctl.cancelled) return refund(id).then(function (rf) { throw { kind: 'cancel', msg: REFUND[rf] }; });
@@ -151,7 +198,13 @@
         if (e && e.kind) throw e;
         return refund(id).then(function (rf) { throw ctl.cancelled ? { kind: 'cancel', msg: REFUND[rf] } : { kind: 'fail', msg: (e && e.msg ? e.msg : 'The connection dropped before the result arrived.') + ' ' + REFUND[rf] }; });
       });
-    }, function (e) { throw { kind: 'fail', msg: 'The connection dropped before the run started. If credits were taken, write to us on the Support page.' }; });
+    }, function (e) {
+      if (e && e.kind) throw e;
+      // No answer to the charge: ask the server whether it went through and return the credits if it did.
+      return reconcile(e && e.key).then(function (ids) {
+        return ids.reduce(function (p, id) { return p.then(function () { return refund(id); }); }, Promise.resolve());
+      }).then(function () { throw { kind: 'fail', msg: A.user ? 'The connection dropped before the run started. If credits were taken, they are returned automatically, now or the next time this page opens.' : 'You were signed out. Sign in again to run it.' }; });
+    });
   };
 
   // ── account ──

@@ -198,7 +198,7 @@
       });
       card.appendChild(acts);
     }
-    if (o.onClose) { var x = el('button', 'cx', mi('close')); x.setAttribute('aria-label', 'Close'); x.addEventListener('click', function () { o.onClose(api); }); card.appendChild(x); }
+    if (o.onClose) { var x = el('button', 'cx', mi('close')); x.setAttribute('aria-label', 'Close'); x.title = 'Close (Esc)'; x.addEventListener('click', function () { o.onClose(api); }); card.appendChild(x); }
     layer.addEventListener('click', function (e) { if (e.target === layer && o.onBarrier) o.onBarrier(api); });
     layer.appendChild(card); dlgsEl.appendChild(layer); dlgs.push(api);
     var f = $('button, a', card); if (f && matchMedia('(pointer: fine)').matches) f.focus();
@@ -247,7 +247,7 @@
       for (var k = 0; k < w; k++) { var hh = Math.max(1, peaks[k] * (h - 4)); g.fillStyle = k < px ? '#5DB3E3' : '#3A3A41'; g.fillRect(k, (h - hh) / 2, 1, hh); }
       g.fillStyle = '#5DB3E3'; g.fillRect(Math.min(w - 1.5, px), 0, 1.5, h);
     }
-    function ui() { var bi = $('.mi', btn), bn = src ? 'stop' : 'play_arrow'; if (bi.textContent !== bn) bi.textContent = bn; btn.setAttribute('aria-label', src ? 'Stop' : 'Play'); tm[0].textContent = fmtMs(cur()); tm[1].textContent = fmtMs(dur()); draw(); }
+    function ui() { var bi = $('.mi', btn), bn = src ? 'stop' : 'play_arrow'; if (bi.textContent !== bn) bi.textContent = bn; btn.setAttribute('aria-label', src ? 'Stop' : 'Play'); btn.title = src ? 'Stop' : 'Play'; tm[0].textContent = fmtMs(cur()); tm[1].textContent = fmtMs(dur()); draw(); }
     function tick() { cancelAnimationFrame(raf); if (!src) return; ui(); raf = requestAnimationFrame(tick); }
     function halt() { if (src) { src.onended = null; try { src.stop(); } catch (e) {} src = null; } cancelAnimationFrame(raf); }
     function play() { var b = getBuf(); if (!b) return; ac().resume(); if (pos >= b.duration - 0.001) pos = 0; var s = ac().createBufferSource(); s.buffer = b; s.connect(out()); t0 = now() - pos; s.onended = function () { if (src !== s) return; src = null; pos = 0; ui(); }; s.start(0, pos); src = s; tick(); }
@@ -290,13 +290,13 @@
   function openChooser(p) { chPad = p; chTab = 'sounds'; chEl.hidden = false; drawChooser(); }
   function drawChooser() {
     chStopAud();
-    var h = '<div class="chbar"><button data-ch="back" aria-label="Back">' + mi('arrow_back') + '</button><b>Choose a file</b></div>'
+    var h = '<div class="chbar"><button data-ch="back" aria-label="Back" title="Back (Esc)">' + mi('arrow_back') + '</button><b>Choose a file</b></div>'
       + '<div class="tabs"><button data-ch="t-sounds" class="' + (chTab === 'sounds' ? 'on' : '') + '">Sounds</button><button data-ch="t-device" class="' + (chTab === 'device' ? 'on' : '') + '">This device</button></div>';
     if (chTab === 'sounds') h += '<div class="list">' + KIT.map(function (k, i) {
-      return '<div class="dp-row"><button class="pl tap" data-ch="play" data-i="' + i + '" aria-label="Play">' + mi('play_arrow') + '</button><div class="txt"><b>' + esc(k[0]) + '</b><span>Drums • ' + k[1].toFixed(1) + 's</span></div><button class="dp-round g tap" data-ch="add" data-i="' + i + '" aria-label="Add ' + esc(k[0]) + '">' + mi('add') + '</button></div>';
+      return '<div class="dp-row"><button class="pl tap" data-ch="play" data-i="' + i + '" aria-label="Play" title="Listen">' + mi('play_arrow') + '</button><div class="txt"><b>' + esc(k[0]) + '</b><span>Drums • ' + k[1].toFixed(1) + 's</span></div><button class="dp-round g tap" data-ch="add" data-i="' + i + '" aria-label="Add ' + esc(k[0]) + '" title="Add ' + esc(k[0]) + '">' + mi('add') + '</button></div>';
     }).join('') + '</div>';
     else h += '<div class="dev"><p>Pick one file with the system picker, or record now.</p><button class="dp-prim tap" data-ch="pick">Pick one file</button></div>';
-    h += '<div class="chfoot">' + (chRec ? '<div class="recbar"><i class="dp-reddot"></i><b data-chtime>00:00</b><button data-ch="rec-x" aria-label="Discard the recording">' + mi('close') + '</button><button class="use" data-ch="rec-use" aria-label="Stop and use the recording">' + mi('check') + '</button></div>'
+    h += '<div class="chfoot">' + (chRec ? '<div class="recbar"><i class="dp-reddot"></i><b data-chtime>00:00</b><button data-ch="rec-x" aria-label="Discard the recording" title="Discard the recording">' + mi('close') + '</button><button class="use" data-ch="rec-use" aria-label="Stop and use the recording" title="Stop and use the recording">' + mi('check') + '</button></div>'
       : (navigator.mediaDevices && window.MediaRecorder ? '<button class="dp-recnow tap" data-ch="rec">' + mi('mic') + 'Record now</button>' : '')) + '</div>';
     chEl.innerHTML = h;
   }
@@ -326,7 +326,8 @@
       var org = { fname: 'Recording' }; applyAudio(p, done.then(function (bl) { org.blob = bl; return decodeBlob(bl); }), '', 'record', false, org);
     }
   });
-  fileIn.addEventListener('change', function () { var f = fileIn.files[0], p = chPad; fileIn.value = ''; if (!f || !p) return; closeChooser(); applyAudio(p, decodeBlob(f), f.name, 'file', false, { blob: f, fname: f.name }); });
+  function useFile(p, f) { closeChooser(); applyAudio(p, decodeBlob(f), f.name, 'file', false, { blob: f, fname: f.name }); }   // the user's own file into a pad: from the picker, or dropped on the pad
+  fileIn.addEventListener('change', function () { var f = fileIn.files[0], p = chPad; fileIn.value = ''; if (!f || !p) return; useFile(p, f); });
 
   // ── the pad panel (ButtonSettingsPanel): preview, color, Cut / Speed / Volume / Replace / Remove, Done ──
   var panelEl = $('.dp-panel'), panelPlayer = null;
@@ -334,7 +335,7 @@
   function openPanel(p) {
     if (panelPlayer) panelPlayer.stop();
     panelPad = p; panelEl.hidden = false;
-    panelEl.innerHTML = '<i class="hd"></i><h3></h3><div class="dp-player"></div><div class="dp-cols">' + NEON.map(function (c) { return '<button data-col="' + c + '" style="--pc:' + c + '" aria-label="Color ' + c + '"></button>'; }).join('') + '</div>'
+    panelEl.innerHTML = '<i class="hd"></i><h3></h3><div class="dp-player"></div><div class="dp-cols">' + NEON.map(function (c) { return '<button data-col="' + c + '" style="--pc:' + c + '" aria-label="Color ' + c + '" title="Color"></button>'; }).join('') + '</div>'
       + '<div class="dp-tools"><button data-p="cut"><span>' + mi('content_cut') + '</span>Cut</button><button data-p="speed"><span>' + mi('speed', 1) + '</span>Speed</button><button data-p="volume"><span>' + mi('volume_up', 1) + '</span>Volume</button><button data-p="replace"><span>' + mi('swap_horiz') + '</span>Replace</button><button class="del" data-p="remove"><span>' + mi('delete', 1) + '</span>Remove</button></div>'
       + '<button class="dp-prim tap" data-p="done">Done</button>';
     panelPlayer = makePlayer($('.dp-player', panelEl), function () { return panelPad ? panelPad.buf : null; });
@@ -556,7 +557,7 @@
       $('.dp-bh').classList.toggle('none', !selSound); $('.dp-dot').hidden = !selSound; if (selSound) $('.dp-dot').style.background = sel.color;
       $('[data-ptitle]').textContent = selSound ? padTitle(sel) : L.noSound;
       $('[data-a="clear"]').disabled = !(selSound && hasSteps(sel));
-      var sb = $('[data-a="seq"]'), si = $('.mi', sb), sn = seqOn ? 'stop' : 'play_arrow'; if (si.textContent !== sn) si.textContent = sn; sb.setAttribute('aria-label', seqOn ? 'Stop' : 'Play');
+      var sb = $('[data-a="seq"]'), si = $('.mi', sb), sn = seqOn ? 'stop' : 'play_arrow'; if (si.textContent !== sn) si.textContent = sn; sb.setAttribute('aria-label', seqOn ? 'Stop' : 'Play'); sb.title = (seqOn ? 'Stop' : 'Play') + ' the beat (Space)';
       $$('[data-bpm]', bpmsEl).forEach(function (b) { var on = +b.getAttribute('data-bpm') === bpm; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
       gridEl.classList.toggle('off', !selSound); gridEl.style.setProperty('--pc', sel ? (sel.color || '#2A2A2A') : '#5DB3E3');
       for (var k = 0; k < STEPS; k++) gridEl.children[k].classList.toggle('on', !!(sel && sel.steps[k]));
@@ -804,7 +805,32 @@
     if (removeMode) padRemoveTap(p); else if (isEmpty(p)) emptyTap(p);
     paint();
   });
+  // a file dragged from the computer onto a pad goes into that pad, the same way as one picked with "Pick one file"
+  var dropPad = null;
+  function dragFiles(e) { var t = e.dataTransfer && e.dataTransfer.types; return !!t && Array.prototype.indexOf.call(t, 'Files') >= 0; }
+  function canDrop() { return !recording && !busy && !removeMode && !dlgs.length && !listOn; }
+  function markDrop(p) { if (dropPad === p) return; if (dropPad && padEls[dropPad.id]) padEls[dropPad.id].classList.remove('drop'); dropPad = p; if (p && padEls[p.id]) padEls[p.id].classList.add('drop'); }
+  ['dragenter', 'dragover'].forEach(function (n) { root.addEventListener(n, function (e) {
+    if (!dragFiles(e)) return; e.preventDefault(); var p = canDrop() ? padOf(e.target) : null; e.dataTransfer.dropEffect = p ? 'copy' : 'none'; markDrop(p);
+  }); });
+  root.addEventListener('dragleave', function (e) { if (!e.relatedTarget || !root.contains(e.relatedTarget)) markDrop(null); });
+  root.addEventListener('drop', function (e) {
+    if (!dragFiles(e)) return; e.preventDefault(); var p = canDrop() ? padOf(e.target) : null; markDrop(null); if (!p) return;
+    var f = e.dataTransfer.files[0]; if (!f) return;
+    if (!/^(audio|video)\//.test(f.type) && !/\.(mp3|wav|m4a|aac|ogg|oga|opus|flac|aif|aiff|caf|webm|mp4|mov)$/i.test(f.name)) { toast(L.loadFailed, true); return; }
+    ac().resume(); if (panelPad) closePanel(); useFile(p, f); paint();
+  });
+  // leaving the page while a take is recorded, the microphone is on or a file is being made loses it: the browser asks first
+  window.addEventListener('beforeunload', function (e) { if (recording || chRec || (busy && busy.msg === L.exporting)) { e.preventDefault(); e.returnValue = ''; return ''; } });
+  window.addEventListener('pagehide', function () { chStopRec(); });
   padsEl.addEventListener('contextmenu', function (e) { var p = padOf(e.target); if (!p) return; e.preventDefault(); if (lastType === 'mouse' && !removeMode) padLong(p); });   // mouse: right click = hold
+  // the "?" sheet: every key the drum pad answers to
+  function keysDialog() {
+    var body = el('div', 'dp-keys'), rows = [['1 … 0', 'Play pads 1 to 10'], ['Q … P', 'Play pads 11 to 20'], ['A … L', 'Play pads 21 to 29'], ['Z … M', 'Play pads 30 to 36'], ['Space', 'Play / stop the beat grid (when it is open)'], ['Esc', 'Close, go back, or stop recording'], ['?', 'Keyboard shortcuts']];
+    body.innerHTML = rows.map(function (r) { return '<div><kbd>' + esc(r[0]) + '</kbd><span>' + esc(r[1]) + '</span></div>'; }).join('')
+      + '<p>Drop an audio file on a pad to put it on that pad.</p>';
+    dialog({ title: 'Keyboard shortcuts', body: body, onBarrier: function (d) { d.close(); }, onClose: function (d) { d.close(); }, actions: [{ label: 'Done', kind: 'p', onTap: function (d) { d.close(); } }] });
+  }
   var held = {};
   function typing(e) { return /INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || e.target.isContentEditable; }
   document.addEventListener('keydown', function (e) {
@@ -812,6 +838,7 @@
     if (menuEl) { if (e.key === 'Escape') closeMenu(); return; }
     if (e.key === 'Escape') { if (recording || dlgs.length || !chEl.hidden || panelPad || removeMode) { back(); paint(); } return; }
     if (busy || dlgs.length || !chEl.hidden || listOn) return;
+    if (e.key === '?') { e.preventDefault(); keysDialog(); return; }
     if (e.key === ' ') { if (!seqVisible) return; e.preventDefault(); if (e.repeat) return; ac().resume(); if (seqOn) seqStop(); else seqPlay(); paint(); return; }
     var i = KEYS.indexOf(e.key.toLowerCase()); if (i < 0 || i >= pads.length || e.repeat || removeMode) return;
     held[e.key.toLowerCase()] = pads[i]; padDown(pads[i]);

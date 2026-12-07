@@ -115,7 +115,7 @@ def lab(key, kind, accept, button):
     file_tool = kind == "file"
     empty = ('<div class="s-empty"><div class="ai-gate g-signin ai-row"><span><b>Sign in to use this tool</b>It uses credits from your VoxBox account.</span>'
              '<a class="btn btn-white" href="/account/">Sign in</a></div>'
-             f'<label class="drop"><input type="file" accept="{accept}" hidden><span class="ms">upload_file</span><b>Choose a file</b>'
+             f'<label class="drop" tabindex="0" role="button"><input type="file" accept="{accept}" hidden><span class="ms" aria-hidden="true">upload_file</span><b>Choose a file</b>'
              '<span class="small">or drop it here. It is sent to our server when you press the button.</span></label><p class="err" data-err></p></div>') if file_tool else ""
     col_a = ('<div class="filecard"><span class="sq"><img src="/icons/mixer_tool.svg" alt=""></span><span class="t"><b data-name></b><span data-dur></span></span>'
              '<button type="button" class="chip" data-change>Change</button></div><div data-orig></div>') if file_tool else left(key)
@@ -175,7 +175,7 @@ def pages(head, FOOT, stores, tool_row, icon, ver):
         pg += (f'{css}<style>:root{{--max:1640px}}</style><div class="page-head tool-head"><div class="wrap"><a class="kicker" href="/ai/">AI tools /</a>'
                f'<h1 class="page-title">{html.escape(name)}</h1><p class="lead">{html.escape(line)}</p></div></div>'
                f'<section style="padding-top:6px"><div class="wrap"><div class="aibox" data-step="1">{st}{lab(key, kind, accept, button)}</div>'
-               f'<p class="small ai-sent"><span class="ms" style="font-size:18px">upload_file</span>{sent} Each run uses credits. If a run fails, the credits come back.</p>'
+               f'<p class="small ai-sent"><span class="ms" style="font-size:18px" aria-hidden="true">upload_file</span>{sent} Each run uses credits. If a run fails, the credits come back.</p>'
                f'<div class="group-head" style="margin-top:32px">Do more in the VoxBox app</div><div class="rows cols">{"".join(tool_row(r) for r in rel)}</div>'
                f'<div class="cta rv" style="margin-top:28px"><img class="app-icon" src="/media/icon-256.png" alt=""><h2 class="sec-title">Get VoxBox</h2><p class="lead">Free on the App Store and Google Play.</p>{stores()}</div>'
                f'<div class="group-head" style="margin-top:28px">More AI tools</div><div class="ask-chips toc">{others}</div></div></section>{js}')

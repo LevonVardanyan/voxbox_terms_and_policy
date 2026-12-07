@@ -60,7 +60,7 @@
     var c = MX.first(), n = S.sel.length;
     rowEl.innerHTML = order().map(function (id) {
       var t = TI[id], act = c && ACTIVE[t[0]] && ACTIVE[t[0]](c), dis = !reo && (t[0] === 'merge' ? n < 2 : n < 1);
-      return '<button class="mx-tool' + (act ? ' act' : '') + (dis ? ' dis' : '') + '" data-tool="' + t[0] + '"><span class="ic">' + tic(t) + '</span>' + (t[0] === 'reverse' && act ? 'Reversed' : t[1]) + (t[3] ? '<i class="mi st">star</i>' : '') + (t[4] ? '<i class="nw"></i>' : '') + '</button>';
+      return '<button class="mx-tool' + (act ? ' act' : '') + (dis ? ' dis' : '') + '" data-tool="' + t[0] + '"' + (TOOL_KEYS[t[0]] ? ' title="' + t[1] + ' (' + TOOL_KEYS[t[0]] + ')"' : '') + '><span class="ic">' + tic(t) + '</span>' + (t[0] === 'reverse' && act ? 'Reversed' : t[1]) + (t[3] ? '<i class="mi st">star</i>' : '') + (t[4] ? '<i class="nw"></i>' : '') + '</button>';
     }).join('') + '<button class="mx-tool cz" data-a="reorder"><span class="ic">' + mi(reo ? 'check' : 'swap_horiz') + '</span>' + (reo ? 'Done' : 'Customize') + '</button>';
     $('.mx-tools').classList.toggle('off', !reo && (S.playing || !!S.recording)); $('.mx-tools').classList.toggle('reo', reo);
   }
@@ -98,7 +98,7 @@
 
   // ── quick actions under the selected clip ──
   var quick = $('.mx-quick');
-  function paintQuick() { quick.innerHTML = S.quick.map(function (id) { return '<button data-tool="' + id + '" title="' + TI[id][1] + '" aria-label="' + TI[id][1] + '"' + (id === 'split' && !MX.canSplit() ? ' class="off"' : '') + '>' + tic(TI[id]) + '</button>'; }).join('') + '<s></s><button data-q="customize" title="Customize" aria-label="Customize">' + mi('tune') + '</button>'; }
+  function paintQuick() { quick.innerHTML = S.quick.map(function (id) { return '<button data-tool="' + id + '" title="' + TI[id][1] + (TOOL_KEYS[id] ? ' (' + TOOL_KEYS[id] + ')' : '') + '" aria-label="' + TI[id][1] + '"' + (id === 'split' && !MX.canSplit() ? ' class="off"' : '') + '>' + tic(TI[id]) + '</button>'; }).join('') + '<s></s><button data-q="customize" title="Customize" aria-label="Customize">' + mi('tune') + '</button>'; }
   quick.addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; if (b.hasAttribute('data-q')) return openSheet(customizeSheet()); var id = b.getAttribute('data-tool'); if (id === 'split' && !MX.canSplit()) return; runTool(id); });
   function customizeSheet() {
     var order = ['split', 'duplicate', 'delete', 'cut', 'volume', 'speed', 'reverse', 'loop', 'effects', 'equalizer', 'voice', 'gain', 'pan', 'denoise', 'merge', 'beats'];
@@ -118,34 +118,35 @@
     if (d.label && (d.dirty || (d.live && JSON.stringify(clipsOf(d)) !== d.before))) MX.hist.push(d.label); renderIdle(); MX.changed();
   }
   // the sheet sits at the bottom of the mixer: bring the whole mixer on screen when part of it is scrolled away
-  function inView() { if (root.classList.contains('desk')) return; var r = root.getBoundingClientRect(); if (r.bottom > innerHeight + 4 || r.top < 0) root.scrollIntoView({ block: 'start', behavior: 'smooth' }); }
+  function inView() { if (root.classList.contains('desk')) return; var r = root.getBoundingClientRect(); if (r.bottom > innerHeight + 4 || r.top < 0) root.scrollIntoView({ block: 'start', behavior: MX.motion() }); }
   // desktop: the sheet is a docked inspector. With no tool open it shows a hint, or the selected clip and its quick actions
+  var KEYHINT = '<button class="mx-keyhint" data-a="keys">Keyboard shortcuts <kbd>?</kbd></button>';
   var TYPE_NAME = { file: 'Audio file', record: 'Recording', merge: 'Merged', videoExtract: 'Sound of a video', beat: 'Beat', audioSeparator: 'Separated part', aiGen: 'AI sound', soundsLibrary: 'Sound' };
   function renderIdle() {
     if (sheet || !root.classList.contains('desk')) return; var cs = MX.selClips(), c = cs[0];
     if (!c) {
       var any = S.tracks.some(function (t) { return (t.samples || t.clips || []).length; });
       sheetEl.innerHTML = any
-        ? '<div class="mx-idle">' + mi('tune') + '<b>Select a clip, then pick a tool</b><span>Click a clip on the timeline. Its tools open here.</span></div>'
-        : '<div class="mx-idle">' + mi('library_music') + '<b>Start your mix</b><span>Click + Audio to add a song or a sound, or the microphone to record your voice.</span></div>';
+        ? '<div class="mx-idle">' + mi('tune') + '<b>Select a clip, then pick a tool</b><span>Click a clip on the timeline. Its tools open here.</span>' + KEYHINT + '</div>'
+        : '<div class="mx-idle">' + mi('library_music') + '<b>Start your mix</b><span>Click + Audio to add a song or a sound, or the microphone to record your voice.</span>' + KEYHINT + '</div>';
       return;
     }
     var col = (MX.TYPE[c.type] || MX.TYPE.file)[2];
     sheetEl.innerHTML = '<div class="sh"><h3>' + (cs.length > 1 ? cs.length + ' clips selected' : 'Clip') + '</h3></div><div class="sb">' + (cs.length > 1 ? '' : '<div class="mx-card"><div class="mx-row"><i class="mx-dot" style="background:' + col + '"></i><div class="t"><b>' + esc(c.name) + '</b><span>' + (c.failed ? 'Could not load' : MX.fmtDur(MX.dur(c)) + ' · ' + (TYPE_NAME[c.type] || 'Audio')) + '</span></div></div></div>') +
       '<div class="mx-sub">Quick actions</div><div class="mx-qlist">' + S.quick.map(function (id) { return '<button data-qt="' + id + '"' + (id === 'split' && !MX.canSplit() ? ' class="off"' : '') + '><span class="ic">' + tic(TI[id]) + '</span>' + (id === 'reverse' && c.isReverse ? 'Reversed' : TI[id][1]) + '</button>'; }).join('') + '<button data-qt="customize"><span class="ic">' + mi('tune') + '</span>Customize</button></div></div>';
   }
-  MX.layout = function (desk) {   // desktop: Record, Play and the time readout sit in the top bar; the workspace fills the window under the page header
-    var fabs = $('.mx-fabs'), top = $('.mx-top'); if (desk && fabs.parentNode !== top) top.insertBefore(fabs, top.querySelector('.g2')); else if (!desk && fabs.parentNode === top) $('.mx-stage').appendChild(fabs);
+  MX.layout = function (desk) {   // desktop: Record, Play and the time readout get their own transport row over the timeline; the workspace fills the window under the page header
+    var fabs = $('.mx-fabs'), stage = $('.mx-stage'); if (desk && fabs.parentNode !== root) root.insertBefore(fabs, stage); else if (!desk && fabs.parentNode !== stage) stage.appendChild(fabs);
     if (desk) { var y = root.getBoundingClientRect().top + window.scrollY, h = Math.max(520, Math.round(innerHeight - y - 10)); if (root.style.height !== h + 'px') root.style.height = h + 'px'; renderIdle(); } else if (root.style.height) { root.style.height = ''; if (!sheet) sheetEl.innerHTML = ''; }
   };
   MX.setTimeEl($('.mx-time'));
   MX.closeSheet = closeSheet; MX.sheet = function () { return sheet; };
   function renderSheet() {
     var d = sheet; if (!d) return; var sb = sheetEl.querySelector('.sb'), st = sb ? sb.scrollTop : 0, n = d.ids.length, sw = d.sw && d.sw.show();
-    sheetEl.innerHTML = '<div class="hd"></div><div class="sh">' + (d.back ? '<button class="mx-back" data-k="back" aria-label="Back">' + mi('arrow_back') + '</button>' : '') + '<h3>' + d.title + '</h3>' + (d.extra ? d.extra() : '') +
-      (sw ? '<button class="mx-sw' + (d.sw.on() ? ' on' : '') + '" data-k="sw" aria-label="On"></button>' : '') + (d.back ? '' : '<button class="mx-x" data-k="close" aria-label="Close">' + mi('close') + '</button>') + '</div>' +
+    sheetEl.innerHTML = '<div class="hd"></div><div class="sh">' + (d.back ? '<button class="mx-back" data-k="back" aria-label="Back" title="Back">' + mi('arrow_back') + '</button>' : '') + '<h3>' + d.title + '</h3>' + (d.extra ? d.extra() : '') +
+      (sw ? '<button class="mx-sw' + (d.sw.on() ? ' on' : '') + '" data-k="sw" aria-label="On" title="On / off"></button>' : '') + (d.back ? '' : '<button class="mx-x" data-k="close" aria-label="Close" title="Close (Esc)">' + mi('close') + '</button>') + '</div>' +
       '<div class="sb">' + (n > 1 ? '<div class="multi">Applies to ' + n + ' clips</div>' : '') + (d.intro ? '<p class="intro">' + d.intro + '</p>' : '') + d.body() + '</div>' +
-      '<div class="sf">' + (d.foot ? d.foot() : (d.reset ? '<button class="mx-quiet" data-k="reset">Reset</button>' : '') + '<button class="mx-sf-play" data-k="play" aria-label="Play">' + mi(S.playing ? 'stop' : 'play_arrow') + '</button><button class="mx-prim' + (d.apply && !d.canApply() ? ' dim' : '') + '" data-k="' + (d.apply ? 'apply' : 'close') + '">' + (d.apply ? 'Apply' : 'Done') + '</button>') + '</div>';
+      '<div class="sf">' + (d.foot ? d.foot() : (d.reset ? '<button class="mx-quiet" data-k="reset">Reset</button>' : '') + '<button class="mx-sf-play" data-k="play" aria-label="' + (S.playing ? 'Stop' : 'Play') + '" title="' + (S.playing ? 'Stop' : 'Play') + ' (Space)">' + mi(S.playing ? 'stop' : 'play_arrow') + '</button><button class="mx-prim' + (d.apply && !d.canApply() ? ' dim' : '') + '" data-k="' + (d.apply ? 'apply' : 'close') + '">' + (d.apply ? 'Apply' : 'Done') + '</button>') + '</div>';
     sheetEl.querySelector('.sb').scrollTop = st;
   }
   var num = function (x) { return typeof x === 'function' ? x() : x; };
@@ -160,13 +161,13 @@
   function P(id, label) {
     var p = sheet.p[id], v = p.get(), f = frac(p, v) * 100;
     return '<div class="mx-card"><div class="ch"><b>' + label + '</b>' + (p.plain ? '<b>' + p.fmt(v) + '</b>' : '<button class="mx-val" data-type="' + id + '" data-label="' + label + '">' + p.fmt(v) + mi('edit') + '</button>') + '</div><div class="cr">' +
-      (p.plain ? '' : '<button class="mx-pm' + (v <= num(p.min) ? ' dim' : '') + '" data-step="' + id + '" data-dir="-1" aria-label="Less">' + mi('remove') + '</button>') + '<div class="mx-sl" data-sl="' + id + '"><i style="width:' + f + '%"></i><u style="left:' + f + '%"></u></div>' +
-      (p.plain ? '' : '<button class="mx-pm' + (v >= num(p.max) ? ' dim' : '') + '" data-step="' + id + '" data-dir="1" aria-label="More">' + mi('add') + '</button>') + '</div>' + (p.caps ? '<div class="mx-cap"><span>' + p.caps[0] + '</span><span>' + p.caps[1] + '</span></div>' : '') + (p.under ? p.under() : '') + '</div>';
+      (p.plain ? '' : '<button class="mx-pm' + (v <= num(p.min) ? ' dim' : '') + '" data-step="' + id + '" data-dir="-1" aria-label="Less" title="Less">' + mi('remove') + '</button>') + '<div class="mx-sl" data-sl="' + id + '"><i style="width:' + f + '%"></i><u style="left:' + f + '%"></u></div>' +
+      (p.plain ? '' : '<button class="mx-pm' + (v >= num(p.max) ? ' dim' : '') + '" data-step="' + id + '" data-dir="1" aria-label="More" title="More">' + mi('add') + '</button>') + '</div>' + (p.caps ? '<div class="mx-cap"><span>' + p.caps[0] + '</span><span>' + p.caps[1] + '</span></div>' : '') + (p.under ? p.under() : '') + '</div>';
   }
   function ST(id, label, typed) {   // a stepper card
     var p = sheet.p[id], v = p.get();
-    return '<div class="mx-card"><div class="mx-row"><div class="t"><b style="font-weight:600">' + label + '</b>' + (p.sub ? '<span>' + p.sub + '</span>' : '') + '</div><div class="mx-step"><button class="mx-pm' + (v <= num(p.min) ? ' dim' : '') + '" data-step="' + id + '" data-dir="-1">' + mi('remove') + '</button>' +
-      (typed ? '<button class="mx-val" data-type="' + id + '" data-label="' + label + '">' + p.fmt(v) + mi('edit') + '</button>' : '<b>' + p.fmt(v) + '</b>') + '<button class="mx-pm' + (v >= num(p.max) ? ' dim' : '') + '" data-step="' + id + '" data-dir="1">' + mi('add') + '</button></div></div></div>';
+    return '<div class="mx-card"><div class="mx-row"><div class="t"><b style="font-weight:600">' + label + '</b>' + (p.sub ? '<span>' + p.sub + '</span>' : '') + '</div><div class="mx-step"><button class="mx-pm' + (v <= num(p.min) ? ' dim' : '') + '" data-step="' + id + '" data-dir="-1" aria-label="Less" title="Less">' + mi('remove') + '</button>' +
+      (typed ? '<button class="mx-val" data-type="' + id + '" data-label="' + label + '">' + p.fmt(v) + mi('edit') + '</button>' : '<b>' + p.fmt(v) + '</b>') + '<button class="mx-pm' + (v >= num(p.max) ? ' dim' : '') + '" data-step="' + id + '" data-dir="1" aria-label="More" title="More">' + mi('add') + '</button></div></div></div>';
   }
   function chips(act, items, cur, cls) { return '<div class="mx-chips ' + (cls || '') + '">' + items.map(function (it) { return '<button class="mx-chip' + (it[0] === cur ? ' on' : '') + '" data-act="' + act + '" data-v="' + it[0] + '">' + (it[2] || '') + it[1] + '</button>'; }).join('') + '</div>'; }
   function info(label, val, small) { return '<div class="mx-card"><div class="ch"><span class="lb">' + label + '</span>' + (small ? '<small>' + small + '</small>' : '') + val + '</div></div>'; }
@@ -407,10 +408,11 @@
     dialog('', { ok: function () { S.metro.bpm = d.bpm; S.metro.beats = d.beats; MX.savePrefs(); closeDlg(); } }); mdlg = d; paint();
   }
   var _close = closeDlg; closeDlg = function () { mdlg = null; _close(); };
-  MX.dialog = dialog; MX.closeDlg = function () { closeDlg(); }; MX.settings = function (on) { settings(on); }; MX.closeExport = function () { exEl.classList.remove('on'); EX = null; };
+  MX.dialog = dialog; MX.closeDlg = function () { closeDlg(); }; MX.settings = function (on) { settings(on); }; MX.closeExport = function () { exEl.classList.remove('on'); EX = null; dropUrl(); };
 
   // ── export ──
-  var exEl = $('.mx-export'), EX = null;
+  var exEl = $('.mx-export'), EX = null, exUrl = null, exporting = false;
+  function dropUrl() { if (exUrl) { try { URL.revokeObjectURL(exUrl); } catch (e) {} exUrl = null; } }   // the previous file's object URL is let go
   var VBR = [[64, 9], [96, 7], [128, 5], [160, 3], [192, 3], [256, 1]], CBR = [32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320], RATES = [8000, 11025, 16000, 22050, 24000, 32000, 44100, 48000];
   var FORMATS = [['wav', 'WAV', 1], ['mp3', 'MP3', 0], ['aac', 'AAC', 1], ['flac', 'FLAC', 1]], LAME = [['Best', 'Slowest — highest fidelity', 2], ['Good', 'Balanced speed & quality', 5], ['Fast', 'Quick export, good quality', 7], ['Fastest', 'Minimal processing', 9]];
   var PRE = { compact: ['Compact', 'Smaller file size', 'mp3', 128, 'VBR', 44100], standard: ['Standard', 'Balanced quality', 'mp3', 192, 'CBR', 44100], high: ['High', 'Best quality', 'aac', 256, 'VBR', 48000] };
@@ -419,8 +421,8 @@
   function exPremium() { return FORMATS.filter(function (f) { return f[0] === EX.format; })[0][2] || EX.kbps >= 256 || EX.rate === 48000 || EX.preset === 'high'; }
   function paintExport() {
     var e = EX, sec = Math.round(MX.end() / 1000), durT = Math.floor(sec / 60) + ':' + ('0' + sec % 60).slice(-2), lossy = e.format === 'mp3' || e.format === 'aac';
-    if (e.done) { exEl.innerHTML = '<div class="sh"><button class="mx-back" data-x="back">' + mi('arrow_back') + '</button><h3>Save</h3></div><div class="sb"><div class="mx-done">' + mi('check_circle') + '<h3>Audio saved successfully</h3><a class="dl" href="' + e.done.url + '" download="' + esc(e.done.name) + '">' + esc(e.done.name) + ' · ' + kb(e.done.size) + '</a><audio controls src="' + e.done.url + '" style="width:100%"></audio></div></div><div class="sf"><button class="mx-prim" data-x="back">Back to editor</button></div>'; return; }
-    exEl.innerHTML = '<div class="sh"><button class="mx-back" data-x="back" aria-label="Back">' + mi('arrow_back') + '</button><h3>Save</h3></div><div class="sb"><div class="proj">' + mi('graphic_eq') + '<div><b>' + esc(MX.store && MX.store.cur() ? MX.store.cur().name : 'Mixer project') + '</b><span>' + durT + ' · ' + kb(exSize(e.format, e.kbps, e.mono, e.rate)) + '</span></div></div>' +
+    if (e.done) { exEl.innerHTML = '<div class="sh"><button class="mx-back" data-x="back" aria-label="Back" title="Back">' + mi('arrow_back') + '</button><h3>Save</h3></div><div class="sb"><div class="mx-done">' + mi('check_circle') + '<h3>Audio saved successfully</h3><a class="dl" href="' + e.done.url + '" download="' + esc(e.done.name) + '">' + esc(e.done.name) + ' · ' + kb(e.done.size) + '</a><audio controls src="' + e.done.url + '" style="width:100%"></audio></div></div><div class="sf"><button class="mx-prim" data-x="back">Back to editor</button></div>'; return; }
+    exEl.innerHTML = '<div class="sh"><button class="mx-back" data-x="back" aria-label="Back" title="Back">' + mi('arrow_back') + '</button><h3>Save</h3></div><div class="sb"><div class="proj">' + mi('graphic_eq') + '<div><b>' + esc(MX.store && MX.store.cur() ? MX.store.cur().name : 'Mixer project') + '</b><span>' + durT + ' · ' + kb(exSize(e.format, e.kbps, e.mono, e.rate)) + '</span></div></div>' +
       '<label>Name</label><input class="name" value="' + esc(e.name) + '" maxlength="80"><label>Quality</label><div class="mx-pre">' + Object.keys(PRE).map(function (k) { var p = PRE[k]; return '<button data-x="pre" data-v="' + k + '"' + (e.preset === k ? ' class="on"' : '') + '><b>' + p[0] + '</b><span>' + p[1] + '</span><em>' + p[2].toUpperCase() + ' · ' + kb(exSize(p[2], p[3], e.mono, p[5])) + '</em>' + (k === 'high' ? '<i class="mi">star</i>' : '') + '</button>'; }).join('') + '</div>' +
       '<label>More settings</label><div class="mx-opts"><button data-x="opt" data-v="format">Output Format<span>' + e.format.toUpperCase() + mi('chevron_right') + '</span></button><button data-x="opt" data-v="channel">Channel<span>' + (e.mono ? 'Mono' : 'Stereo') + mi('chevron_right') + '</span></button>' +
       (lossy ? '<button data-x="opt" data-v="bitrate">Bitrate<span>' + e.kbps + ' kb/s ' + e.mode + mi('chevron_right') + '</span></button>' : '') + '<button data-x="opt" data-v="rate">Sample Rate<span>' + e.rate + 'Hz' + mi('chevron_right') + '</span></button>' +
@@ -431,7 +433,7 @@
     if (!MX.count()) return MX.toast('Add audio first. There is nothing to export yet.', 'warn');
     var mp = MX.muteProblem(); if (mp) return MX.toast(mp === 'all' ? 'All tracks are muted. Unmute at least one track to export.' : 'All solo tracks are muted or empty. Unmute a solo track or remove solo to export audio.', 'warn');
     var used = MX.proUsed(); if (used.length && !pro()) return premium(used);
-    closeSheet(); EX = { name: (MX.store && MX.store.cur() ? MX.store.cur().name : 'Mixer project') + ' mixer', preset: 'standard', format: 'mp3', mono: false, kbps: 192, mode: 'CBR', rate: 44100, lame: 7 }; paintExport(); exEl.classList.add('on');
+    closeSheet(); dropUrl(); EX = { name: (MX.store && MX.store.cur() ? MX.store.cur().name : 'Mixer project') + ' mixer', preset: 'standard', format: 'mp3', mono: false, kbps: 192, mode: 'CBR', rate: 44100, lame: 7 }; paintExport(); exEl.classList.add('on');
   }
   function exList(kind) {
     var e = EX, items = kind === 'format' ? FORMATS.map(function (f) { return [f[0], f[1], f[2], e.format === f[0]]; }) : kind === 'channel' ? [['1', 'Mono', 0, e.mono], ['2', 'Stereo', 0, !e.mono]] :
@@ -444,15 +446,15 @@
     var e = EX; e.name = (exEl.querySelector('input.name').value || '').trim(); if (!e.name) return MX.toast('Please enter a file name', 'warn');
     if (exPremium() && !MX.gate('High quality export', 'star')) return;
     var cancelled = false, ring = function (p) { var r = dl.querySelector('.ring'); if (r) { r.style.setProperty('--p', Math.round(p * 100)); r.querySelector('span').textContent = Math.round(p * 100) + '%'; var hh = dl.querySelector('.mx-dlg h3'); if (hh && p > 0 && hh.textContent !== 'Exporting audio…') hh.textContent = 'Exporting audio…'; } };
-    dialog('<div class="ring" style="--p:0"><span>0%</span></div><h3 style="text-align:center;font-size:17px">Exporting audio…</h3><div class="btns"><button class="mx-quiet" data-d="cancel">Cancel</button></div>', { cancel: function () { cancelled = true; MX.ffKill(); closeDlg(); } });   // Cancel stops the encoder: its worker is terminated
-    var vb = e.mode === 'VBR' ? VBR.filter(function (b) { return b[0] === e.kbps; })[0] : null, ext = { mp3: 'mp3', aac: 'm4a', flac: 'flac', wav: 'wav' }[e.format];
+    dialog('<div class="ring" style="--p:0"><span>0%</span></div><h3 style="text-align:center;font-size:17px">Exporting audio…</h3><div class="btns"><button class="mx-quiet" data-d="cancel">Cancel</button></div>', { cancel: function () { cancelled = true; exporting = false; MX.ffKill(); closeDlg(); } });   // Cancel stops the encoder: its worker is terminated
+    exporting = true; var vb = e.mode === 'VBR' ? VBR.filter(function (b) { return b[0] === e.kbps; })[0] : null, ext = { mp3: 'mp3', aac: 'm4a', flac: 'flac', wav: 'wav' }[e.format];
     MX.exportMix({ format: e.format, mono: e.mono, rate: e.rate, kbps: e.kbps, vbr: e.format === 'mp3' && vb ? vb[1] : null, lame: e.lame }, function (p) { if (!cancelled) ring(Math.min(0.99, p)); }).then(function (blob) {
-      MX.busy(null); if (cancelled) return; closeDlg(); e.done = { url: URL.createObjectURL(blob), name: e.name.replace(/[\\/:*?"<>|]/g, '_') + '.' + ext, size: blob.size, blob: blob }; paintExport(); var a = exEl.querySelector('a.dl'); if (a && !MX.noDownload) a.click();
-    }, function (err) { MX.busy(null); if (window.console) console.warn(err); if (cancelled) return; closeDlg(); MX.toast('Export failed: conversion error.', 'err'); });
+      exporting = false; MX.busy(null); if (cancelled) return; closeDlg(); dropUrl(); exUrl = URL.createObjectURL(blob); e.done = { url: exUrl, name: e.name.replace(/[\\/:*?"<>|]/g, '_') + '.' + ext, size: blob.size, blob: blob }; paintExport(); var a = exEl.querySelector('a.dl'); if (a && !MX.noDownload) a.click();
+    }, function (err) { exporting = false; MX.busy(null); if (window.console) console.warn(err); if (cancelled) return; closeDlg(); MX.toast('Export failed: conversion error.', 'err'); });
   }
   exEl.addEventListener('click', function (e) {
     var b = e.target.closest('[data-x]'); if (!b) return; var k = b.getAttribute('data-x'), v = b.getAttribute('data-v');
-    if (k === 'back') { exEl.classList.remove('on'); EX = null; } else if (k === 'pre') { var p = PRE[v]; EX.name = exEl.querySelector('input.name').value; EX.preset = v; EX.format = p[2]; EX.kbps = p[3]; EX.mode = p[4]; EX.rate = p[5]; paintExport(); }
+    if (k === 'back') { exEl.classList.remove('on'); EX = null; dropUrl(); } else if (k === 'pre') { var p = PRE[v]; EX.name = exEl.querySelector('input.name').value; EX.preset = v; EX.format = p[2]; EX.kbps = p[3]; EX.mode = p[4]; EX.rate = p[5]; paintExport(); }
     else if (k === 'opt') { EX.name = exEl.querySelector('input.name').value; exList(v); } else if (k === 'save') saveExport();
   });
   MX.exportState = function () { return EX; };
@@ -464,6 +466,7 @@
     $('[data-a="metro"]').classList.toggle('on', S.metro.on); $('[data-a="export"]').classList.toggle('dim', empty || S.playing || !!S.recording);
     $('[data-a="play"]').classList.toggle('dim', empty || !!S.recording); $('[data-a="play"] .mi').textContent = S.playing && !S.recording ? 'stop' : 'play_arrow';
     $('[data-a="rec"]').classList.toggle('dim', S.playing && !S.recording); $('[data-a="rec"] .mi').textContent = S.recording ? 'stop' : 'mic';
+    tip($('[data-a="play"]'), S.playing && !S.recording ? 'Stop (Space)' : 'Play (Space)'); tip($('[data-a="rec"]'), S.recording ? 'Stop recording' : 'Record');
     root.classList.toggle('empty', empty); root.classList.toggle('recording', !!S.recording); root.classList.toggle('floating', !!S.floating); if (!empty) root.classList.remove('fresh');
   }
   var file = $('input[type=file]'), lp = 0, lpFired = false;
@@ -485,19 +488,46 @@
     else if (a === 'metro') { if (lpFired) { lpFired = false; return; } MX.metronome(!S.metro.on); }
     else if (a === 'settings') settings(true); else if (a === 'export') openExport();
     else if (a === 'add') { if (S.playing || S.recording) return MX.toast(why, 'warn'); file.click(); }
-    else if (a === 'demo') MX.demo(); else if (a === 'demo-x') root.classList.remove('fresh');
+    else if (a === 'keys') keysDialog(); else if (a === 'demo') MX.demo(); else if (a === 'demo-x') root.classList.remove('fresh');
     else if (a === 'play') { if (S.recording) return MX.toast('Stop recording first', 'warn'); MX.playToggle(); } else if (a === 'rec') { if (S.playing && !S.recording) return MX.toast('Stop playback first', 'warn'); closeSheet(); MX.record(); }
     else if (a === 'zin' || a === 'zout') MX.zoomTo(S.zoom * (a === 'zin' ? 1.5 : 1 / 1.5)); else if (a === 'zfit') MX.zoomFit();
     else if (a === 'reorder') { reo = !reo; closeSheet(); paintTools(); }
-    else if (a === 'chev') { var r = rowEl; if (root.classList.contains('land')) r.scrollBy({ top: r.scrollTop + r.clientHeight >= r.scrollHeight - 4 ? -r.scrollHeight : 180, behavior: 'smooth' }); else r.scrollBy({ left: r.scrollLeft + r.clientWidth >= r.scrollWidth - 4 ? -r.scrollWidth : 220, behavior: 'smooth' }); }
+    else if (a === 'chev') { var r = rowEl; if (root.classList.contains('land')) r.scrollBy({ top: r.scrollTop + r.clientHeight >= r.scrollHeight - 4 ? -r.scrollHeight : 180, behavior: MX.motion() }); else r.scrollBy({ left: r.scrollLeft + r.clientWidth >= r.scrollWidth - 4 ? -r.scrollWidth : 220, behavior: MX.motion() }); }
   });
+  // ── keyboard (as in the web video editor): Space, ⌘/Ctrl+Z / Y / D, Delete, S, arrows, Home / End, + / −, Esc, ? ──
+  var MAC = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent), MOD = MAC ? '⌘' : 'Ctrl+';
+  var KEYS = [['Space', 'Play / Stop'], [MOD + 'Z', 'Undo'], [MAC ? '⇧⌘Z' : 'Ctrl+Y', 'Redo'], ['S', 'Split the selected clip at the playhead'], [MOD + 'D', 'Duplicate the selected clips'],
+    ['Delete', 'Delete the selected clips'], ['← →', 'Move the playhead (Shift: 1 second)'], ['Home / End', 'Go to the start / the end'], ['+ / −', 'Zoom in / out'], ['Esc', 'Close the tool, cancel placing a clip'], ['?', 'Keyboard shortcuts']];
+  function keysDialog() { dialog('<h3>Keyboard shortcuts</h3><div class="mx-keys">' + KEYS.map(function (k) { return '<div><kbd>' + esc(k[0]) + '</kbd><span>' + esc(k[1]) + '</span></div>'; }).join('') + '</div><div class="btns"><button class="mx-prim sm" data-d="x">Done</button></div>', { shade: closeDlg }); var d = dl.querySelector('[data-d="x"]'); if (d) d.focus({ preventScroll: true }); }   // focus inside: Esc closes it
+  MX.keys = keysDialog;
+  function seekTo(t) {   // the same move as the first-page / last-page buttons and a ruler tap
+    if (S.recording || S.floating) return; if (S.playing) MX.stop(); t = Math.max(0, Math.round(t));
+    if (MX.desk()) MX.animateTo(t); else { MX.tl.stop(); MX.seekPos = null; MX.setPlayhead(t); MX.changed('scroll'); }
+  }
   document.addEventListener('keydown', function (e) {
-    if (/INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || e.target.isContentEditable || dl.classList.contains('on') || exEl.classList.contains('on') || root.classList.contains('home')) return; var r = root.getBoundingClientRect(); if (r.bottom < 0 || r.top > innerHeight) return;
+    var tg = e.target, typing = tg.tagName === 'TEXTAREA' || tg.tagName === 'SELECT' || tg.isContentEditable || (tg.tagName === 'INPUT' && !/^(range|checkbox|radio|button|color|file)$/.test(tg.type));
+    if (typing || dl.classList.contains('on') || exEl.classList.contains('on') || root.classList.contains('home')) return; var r = root.getBoundingClientRect(); if (r.bottom < 0 || r.top > innerHeight) return;
+    var k = e.key, mod = e.metaKey || e.ctrlKey, edit = !S.playing && !S.recording && !S.floating;
     if (e.code === 'Space') { e.preventDefault(); if (!S.recording) MX.playToggle(); }
-    else if ((e.key === 'Delete' || e.key === 'Backspace') && S.sel.length && !S.playing && !S.recording && !S.floating) { e.preventDefault(); runTool('delete'); }
-    else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); if (S.playing || S.recording) return MX.toast('Stop playback first', 'warn'); closeSheet(); MX.hist.go(e.shiftKey ? 1 : -1); }
-    else if (e.key === 'Escape') { if (S.floating) MX.cancelFloating(); else if (sheet) closeSheet(); }
+    else if (mod && (k === 'z' || k === 'Z' || k === 'y' || k === 'Y')) { e.preventDefault(); if (S.playing || S.recording) return MX.toast(S.recording ? 'Stop recording first' : 'Stop playback first', 'warn'); closeSheet(); MX.hist.go(e.shiftKey || k === 'y' || k === 'Y' ? 1 : -1); }
+    else if (mod && (k === 'd' || k === 'D')) { e.preventDefault(); if (S.sel.length && !S.floating) runTool('duplicate'); }
+    else if (mod || e.altKey) return;
+    else if ((k === 'Delete' || k === 'Backspace') && S.sel.length && edit) { e.preventDefault(); runTool('delete'); }
+    else if ((k === 's' || k === 'S') && !e.repeat) { if (S.sel.length) runTool('split'); else MX.toast('Tap a clip on the timeline first', 'warn'); }
+    else if (k === 'ArrowLeft' || k === 'ArrowRight') { e.preventDefault(); seekTo(MX.playhead() + (k === 'ArrowLeft' ? -1 : 1) * (e.shiftKey ? 1000 : 100)); }
+    else if (k === 'Home' || k === 'End') { e.preventDefault(); seekTo(k === 'Home' ? 0 : MX.end()); }
+    else if (k === '+' || k === '=' || k === '-' || k === '_') { e.preventDefault(); MX.zoomTo(S.zoom * (k === '+' || k === '=' ? 1.5 : 1 / 1.5)); }
+    else if (k === '?') { e.preventDefault(); keysDialog(); }
+    else if (k === 'Escape') { if (S.floating) MX.cancelFloating(); else if (sheet) closeSheet(); }
   });
+  // leaving the page while a take is being recorded or a file is being made loses it: the browser asks first
+  window.addEventListener('beforeunload', function (e) { if (S.recording || exporting) { e.preventDefault(); e.returnValue = ''; return ''; } });
+
+  // tooltips: every icon-only button says its name and its key
+  var TIPS = { home: 'Home', undo: 'Undo (' + MOD + 'Z)', redo: 'Redo (' + (MAC ? '⇧⌘Z' : 'Ctrl+Y') + ')', metro: 'Metronome (hold for tempo)', settings: 'Settings', zin: 'Zoom in (+)', zout: 'Zoom out (−)', zfit: 'Fit the whole mix', chev: 'More tools', 'demo-x': 'Close' };
+  Object.keys(TIPS).forEach(function (a) { var b = $('[data-a="' + a + '"]'); if (!b) return; b.title = TIPS[a]; var own = [].filter.call(b.childNodes, function (n) { return n.nodeType === 3; }).map(function (n) { return n.textContent; }).join('').trim(); if (!own) b.setAttribute('aria-label', TIPS[a].replace(/ \(.*\)$/, '')); });
+  var TOOL_KEYS = { split: 'S', duplicate: MOD + 'D', delete: 'Delete' };
+  function tip(b, name) { if (b.title !== name) { b.title = name; b.setAttribute('aria-label', name); } }
 
   // repaint on every change; a sheet closes itself when the selection is cleared or becomes a different set
   MX.on(function (what) {

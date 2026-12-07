@@ -69,7 +69,7 @@
 
   var A = { ready: false, user: null, error: false };
   var S = { credits: null, wallet: null, sessErr: false, off: false, busy: false, file: null, dur: 0, base: '', over: null, rid: null, uploadId: null,
-            opt: { stems: '2', length: '0', seconds: 0, instrumental: false, removeNoise: false }, voices: null, cancel: null, stop: false };
+            opt: { stems: '2', length: '0', seconds: 0, instrumental: false, removeNoise: false }, voices: null, cancel: null, stop: false, pick: 0, uid: null };
 
   // ── small helpers ──
   function credits(n) { return n + (n === 1 ? ' credit' : ' credits'); }
@@ -84,15 +84,17 @@
   function leaveGuard(on) { window.onbeforeunload = on ? function (e) { e.preventDefault(); e.returnValue = ''; return ''; } : null; }
 
   // ── talking to the server ──
-  function token() { return Promise.resolve(A.user.token()); }
-  // → Response. Throws { net: true } when the server could not be reached.
+  // Signed out (perhaps in another tab) → rejects { signedOut: true }.
+  function token() { return A.user ? Promise.resolve(A.user.token()) : Promise.reject({ signedOut: true }); }
+  function me() { return A.user ? A.user.uid : S.uid; }
+  // → Response. Throws { net: true } when the server could not be reached, { signedOut: true } when nobody is signed in.
   function call(path, opt) {
     opt = opt || {};
     return token().then(function (tok) {
       var h = { Authorization: 'Bearer ' + tok }, body;
       if (opt.json) { h['Content-Type'] = 'application/json'; body = JSON.stringify(opt.json); }
       return fetch(API + path, { method: opt.method || (body ? 'POST' : 'GET'), headers: h, body: body });
-    }).catch(function () { throw { net: true }; });
+    }).catch(function (e) { throw e && e.signedOut ? e : { net: true }; });
   }
   // → { ok, status, j }
   function ask(path, opt) {
@@ -102,7 +104,7 @@
   }
   // A file upload with real progress. → { ok, status, j }; throws { net: true, sent: bool }.
   function upload(path, form, onProgress) {
-    return token().catch(function () { throw { net: true, sent: false }; }).then(function (tok) {
+    return token().catch(function (e) { throw { net: true, sent: false, signedOut: !!(e && e.signedOut) }; }).then(function (tok) {
       return new Promise(function (ok, no) {
         var x = new XMLHttpRequest(), sent = false;
         x.open('POST', API + path); x.setRequestHeader('Authorization', 'Bearer ' + tok);
@@ -199,7 +201,7 @@
   }
   function done(title, parts, tail) {
     S.busy = false; S.stop = false; leaveGuard(false); canCancel(null);
-    var out = $('[data-out]'); out.textContent = '';
+    var out = $('[data-out]'); clearOut(out);
     parts.forEach(function (p) { if (p) out.appendChild(p); });
     if (tail) out.appendChild(el('p', 'small', tail));
     $('[data-dtitle]').textContent = title;
@@ -215,7 +217,7 @@
   function save(blob, name) { var a = el('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 60000); }
   // One sound: play, seek, download. src is a blob or a link on our server / the provider.
   function player(label, src, fileName) {
-    var url = typeof src === 'string' ? src : URL.createObjectURL(src);
+    var url = typeof src === 'string' ? src : URL.createObjectURL(src);   // a blob's link is let go by row.free()
     var row = el('div', 'ai-pl'), a = new Audio(); a.preload = 'metadata'; a.src = url;
     var btn = el('button', 'play'); btn.type = 'button'; btn.setAttribute('aria-label', 'Play ' + label);
     btn.innerHTML = '<svg viewBox="0 0 24 24" fill="currentColor" class="i-play"><path d="M8 5v14l11-7z"/></svg><svg viewBox="0 0 24 24" fill="currentColor" class="i-stop"><path d="M7 6h4v12H7zM13 6h4v12h-4z"/></svg>';
@@ -232,7 +234,7 @@
     btn.onclick = function () { if (a.paused) a.play().catch(function () {}); else a.pause(); };
     seek.oninput = function () { if (isFinite(a.duration)) a.currentTime = seek.value / 1000 * a.duration; };
     if (fileName) {
-      var dl = el('button', 'chip ai-dl'); dl.type = 'button'; dl.innerHTML = '<span class="ms">download</span><span>Save</span>'; dl.setAttribute('aria-label', 'Save ' + label);
+      var dl = el('button', 'chip ai-dl'); dl.type = 'button'; dl.innerHTML = '<span class="ms" aria-hidden="true">download</span><span>Save</span>'; dl.setAttribute('aria-label', 'Save ' + label);
       dl.onclick = function () {
         if (typeof src !== 'string') return save(src, fileName);
         dl.disabled = true;
@@ -241,12 +243,18 @@
       row.appendChild(dl);
     }
     row.stop = function () { a.pause(); };
+    row.free = function () { a.pause(); if (typeof src !== 'string') { a.removeAttribute('src'); a.load(); URL.revokeObjectURL(url); } };
     return row;
+  }
+  // Empty a box of players, stopping them and letting go of their blob links.
+  function clearOut(box) {
+    Array.prototype.slice.call(box.children).forEach(function (c) { if (c.free) c.free(); else if (c.stop) c.stop(); });
+    box.textContent = '';
   }
   function textBox(title, value, files) {
     var w = el('div', 'ai-text'), h = el('div', 'h'), ta = el('textarea'); ta.readOnly = true; ta.value = value; ta.rows = Math.min(14, Math.max(4, Math.ceil(value.length / 60)));
     h.appendChild(el('b', '', title));
-    var copy = el('button', 'chip'); copy.type = 'button'; copy.innerHTML = '<span class="ms">content_copy</span><span>Copy</span>';
+    var copy = el('button', 'chip'); copy.type = 'button'; copy.innerHTML = '<span class="ms" aria-hidden="true">content_copy</span><span>Copy</span>'; copy.setAttribute('aria-label', 'Copy ' + title);
     copy.onclick = function () {
       var okFn = function () { copy.lastChild.textContent = 'Copied'; setTimeout(function () { copy.lastChild.textContent = 'Copy'; }, 1600); };
       if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(value).then(okFn, function () { ta.select(); document.execCommand('copy'); okFn(); });
@@ -254,7 +262,7 @@
     };
     h.appendChild(copy);
     (files || []).forEach(function (f) {
-      var b = el('button', 'chip'); b.type = 'button'; b.innerHTML = '<span class="ms">download</span><span></span>'; b.lastChild.textContent = f.label;
+      var b = el('button', 'chip'); b.type = 'button'; b.innerHTML = '<span class="ms" aria-hidden="true">download</span><span></span>'; b.lastChild.textContent = f.label;
       b.onclick = function () { save(new Blob([f.body], { type: 'text/plain;charset=utf-8' }), f.name); };
       h.appendChild(b);
     });
@@ -295,7 +303,7 @@
   function loadLame() {
     return new Promise(function (ok, no) { if (window.lamejs) return ok(); var s = document.createElement('script'); s.src = '/vendor/lame.min.js'; s.onload = ok; s.onerror = no; document.head.appendChild(s); });
   }
-  function toMp3(b, onp) {
+  function toMp3(b, onp, live) {
     function i16(f) { var o = new Int16Array(f.length); for (var i = 0; i < f.length; i++) { var v = Math.max(-1, Math.min(1, f[i])); o[i] = v < 0 ? v * 32768 : v * 32767; } return o; }
     return loadLame().then(function () {
       var ch = Math.min(2, b.numberOfChannels), enc = new lamejs.Mp3Encoder(ch, b.sampleRate, 160);
@@ -305,43 +313,50 @@
           var end = Math.min(L.length, pos + step), d = R ? enc.encodeBuffer(L.subarray(pos, end), R.subarray(pos, end)) : enc.encodeBuffer(L.subarray(pos, end));
           if (d.length) out.push(new Uint8Array(d));
           pos = end; onp(pos / L.length);
+          if (live && !live()) return ok(null);   // a newer file was chosen: stop encoding this one
           if (pos < L.length) setTimeout(go, 0); else { var f = enc.flush(); if (f.length) out.push(new Uint8Array(f)); ok(new Blob(out, { type: 'audio/mpeg' })); }
         })();
       });
     });
   }
   function fileError(t) { S.file = null; setState('empty'); $('[data-err]').textContent = t; paint(); }
+  function picker(on) { var i = $('input[type=file]'); if (i) i.disabled = !on; var d = $('.drop'); if (d) d.classList.toggle('off', !on); }
+  // Only the latest pick is kept: a file still being read when another one is chosen is dropped.
   function takeFile(f) {
     if (!f || S.busy) return;
-    var lim = LIMIT[key] || {};
+    var lim = LIMIT[key] || {}, pick = ++S.pick, live = function () { return pick === S.pick; };
     $('[data-err]').textContent = ''; say('');
     if (f.size > 400 * MB) return fileError('This file is too large.');
-    setState('loading'); $('[data-lmsg]').textContent = 'Opening…';
+    setState('loading'); $('[data-lmsg]').textContent = 'Opening…'; picker(false);
     var base = f.name.replace(/\.[^.]+$/, '') || 'sound', convert = NEEDS_MP3[key] && !/\.(mp3|wav)$/i.test(f.name);
     var job = convert
       ? decode(f).then(function (b) {
           if (lim.max && b.duration > lim.max) throw { tell: lim.long };
-          return toMp3(b, function (p) { $('[data-lmsg]').textContent = 'Getting your file ready… ' + Math.round(p * 100) + '%'; }).then(function (blob) {
+          if (!live()) throw { stale: true };
+          return toMp3(b, function (p) { if (live()) $('[data-lmsg]').textContent = 'Getting your file ready… ' + Math.round(p * 100) + '%'; }, live).then(function (blob) {
+            if (!blob) throw { stale: true };
             return { file: new File([blob], base + '.mp3', { type: 'audio/mpeg' }), dur: b.duration };
           });
         }, function () { throw { tell: 'We could not open this file. Try an MP3 or WAV file.' }; })
       : mediaSeconds(f).then(function (d) { return d > 0 ? d : decode(f).then(function (b) { return b.duration; }, function () { return 0; }); }).then(function (d) { return { file: f, dur: d }; });
     job.then(function (r) {
+      if (!live()) return;
+      picker(true);
       if (!(r.dur > 0)) throw { tell: 'We could not open this file. Try an MP3 or WAV file.' };
       if (lim.max && r.dur > lim.max) throw { tell: lim.long };
       if (lim.min && r.dur < lim.min) throw { tell: lim.short };
       if (r.file.size > (lim.bytes || MAX_BYTES)) throw { tell: 'This file is too large. The limit is ' + Math.round((lim.bytes || MAX_BYTES) / MB) + ' MB.' };
       S.file = r.file; S.dur = r.dur; S.base = base; S.over = null; S.rid = null; S.uploadId = null;
       $('[data-name]').textContent = f.name; $('[data-dur]').textContent = clock(r.dur) + ' · ' + (r.file.size / MB).toFixed(1) + ' MB';
-      var o = $('[data-orig]'); if (o.firstChild && o.firstChild.stop) o.firstChild.stop(); o.textContent = ''; o.appendChild(player('Your file', r.file));
+      var o = $('[data-orig]'); clearOut(o); o.appendChild(player('Your file', r.file));
       setState('ready'); paint();
-    }).catch(function (e) { fileError((e && e.tell) || 'We could not open this file. Try an MP3 or WAV file.'); });
+    }).catch(function (e) { if (!live()) return; picker(true); fileError((e && e.tell) || 'We could not open this file. Try an MP3 or WAV file.'); });
   }
 
   // ── credits that must come back (tts, speech to text, music, sound effect) ──
   // A charge is remembered until its run is settled, so a closed tab or a lost
   // connection still ends in a refund request the next time the page opens.
-  function owed(id, add) { var q = store('vb_ai_refunds') || []; q = q.filter(function (x) { return x.id !== id; }); if (add) q.push({ id: id, uid: A.user.uid, t: Date.now() }); store('vb_ai_refunds', q.length ? q : null); }
+  function owed(id, add) { var q = store('vb_ai_refunds') || []; q = q.filter(function (x) { return x.id !== id; }); if (add) q.push({ id: id, uid: me(), t: Date.now() }); store('vb_ai_refunds', q.length ? q : null); }
   // → 'yes' | 'pending' | 'no' | 'later'
   function refund(id) {
     return ask('/api/credits/refund', { json: { deviceId: S.wallet, chargeId: id } }).then(function (r) {
@@ -356,7 +371,58 @@
     no: 'The server did not return the credits. Write to us on the Support page and we will fix it.',
     later: 'We could not reach the server to return your credits yet. We try again when this page opens next.'
   };
+  // ── a charge that is taken at most once (the server keeps one charge per idempotencyKey) ──
+  // The key is written to vb_ai_pending BEFORE the request goes out, and stays until the answer is known. A
+  // request whose answer was lost is asked again with the same key; one that never got an answer is looked up
+  // with POST /api/credits/charge-status the next time a page opens, and a charge found there joins the
+  // refund list above. The list is shared with the editor (ve/ai.js).
+  var PENDING = 'vb_ai_pending', PEND_MAX = 6 * 3600 * 1000;
+  function pend(k, add, extra) {
+    var q = store(PENDING) || [], was = q.filter(function (x) { return x.k === k; })[0];
+    q = q.filter(function (x) { return x.k !== k && Date.now() - x.t < PEND_MAX; });
+    if (add) { var x = was || { k: k, uid: me(), t: Date.now() }; for (var n in extra || {}) x[n] = extra[n]; q.push(x); }
+    store(PENDING, q.length ? q : null);
+  }
+  // body: the charge request. → { ok, status, j } like ask(); throws { net } / { signedOut } when no answer came.
+  function chargeOnce(body) {
+    var k = uuid(); body.idempotencyKey = k;
+    pend(k, true, { tool: body.tool });
+    function attempt(n) {
+      return ask('/api/credits/charge', { json: body }).then(function (r) {
+        if (r.status === 409 && r.j.code === 'charge_in_progress' && n < 4) return sleep(1500 * n).then(function () { return attempt(n + 1); });
+        if (r.ok && r.j.chargeId) { owed(r.j.chargeId, true); pend(k, false); }
+        else if (r.status < 500 && r.status !== 409) pend(k, false);   // a clear "no": nothing was taken
+        else { pend(k, true, { lost: true }); if (r.status === 409) throw { net: true, key: k }; }   // unknown: settled by reconcile()
+        return r;
+      }, function (e) {
+        if (e && e.key) throw e;
+        if (n < 3 && !(e && e.signedOut)) return sleep(1200 * n).then(function () { return attempt(n + 1); });
+        pend(k, true, { lost: true }); e = e || {}; e.key = k; throw e;
+      });
+    }
+    return attempt(1);
+  }
+  // Charges whose answer never came: was the visitor charged? Then the credits come back through the refund list.
+  // A key younger than two minutes may still be in use by another tab, unless its own tab gave up on it.
+  // only: one key (this tab's own lost charge). → the chargeIds found charged (now on the refund list).
+  function reconcile(only) {
+    var found = [];
+    var mine = (store(PENDING) || []).filter(function (x) { return x.uid === me() && Date.now() - x.t < PEND_MAX && (only ? x.k === only : x.lost || Date.now() - x.t > 120000); });
+    return mine.reduce(function (p, x) {
+      return p.then(function () {
+        return ask('/api/credits/charge-status', { json: { deviceId: S.wallet, idempotencyKey: x.k } }).then(function (r) {
+          if (!r.ok || r.j.inProgress) return;
+          if (r.j.charged && !r.j.refunded && r.j.chargeId) { owed(r.j.chargeId, true); found.push(r.j.chargeId); }
+          pend(x.k, false);
+        }, function () {});
+      });
+    }, Promise.resolve()).then(function () { return found; });
+  }
   function flushRefunds() {
+    return reconcile().then(flushOwed);
+  }
+  function flushOwed() {
+    if (!A.user) return Promise.resolve();
     var q = (store('vb_ai_refunds') || []).filter(function (x) { return x.uid === A.user.uid && Date.now() - x.t < 6 * 3600 * 1000; });
     var others = (store('vb_ai_refunds') || []).filter(function (x) { return x.uid !== A.user.uid && Date.now() - x.t < 6 * 3600 * 1000; });
     store('vb_ai_refunds', q.concat(others).length ? q.concat(others) : null);
@@ -366,22 +432,29 @@
   function runTicket(o) {
     var cost = price();
     work('Starting…', null, 'Keep this page open.');
-    ask('/api/credits/charge', { json: { deviceId: S.wallet, platform: 'web', tool: o.tool, cost: cost, detail: o.detail } }).then(function (ch) {
+    chargeOnce({ deviceId: S.wallet, platform: 'web', tool: o.tool, cost: cost, detail: o.detail }).then(function (ch) {
       if (ch.status === 402) { setCredits(ch.j); return back(''); }
       if (!ch.ok || !ch.j.chargeId) return back(why(ch) + ' No credits were taken.');
       setCredits(ch.j);
-      var id = ch.j.chargeId; owed(id, true);
+      var id = ch.j.chargeId;   // already on the refund list (chargeOnce)
       return o.send(id).then(function (res) {
         if (res.ok) { owed(id, false); return o.ok(res); }
         return refund(id).then(function (rf) {
           if (res.status === 402 && res.j.cost > cost) { S.over = res.j.cost; return back('The price for this run is ' + credits(res.j.cost) + '. ' + REFUND[rf] + ' Press the button to run it at this price.'); }
           back(why(res) + ' ' + REFUND[rf]);
         });
-      }, function () {
+      }, function (e) {
+        if (e && e.signedOut) return back('You were signed out. ' + REFUND.later);
         return refund(id).then(function (rf) { back('The connection dropped before the result arrived. ' + REFUND[rf]); });
       });
-    }, function () {
-      back('The connection dropped before the run started. Check your credits below. If some were taken, write to us on the Support page.');
+    }, function (e) {
+      if (e && e.signedOut) return back('You were signed out. Sign in again to run it. If credits were taken, they come back when you do.');
+      // No answer to the charge: ask the server whether it went through and return the credits if it did.
+      return reconcile(e && e.key).then(function (ids) {
+        return ids.reduce(function (p, id) { return p.then(function () { return refund(id); }); }, Promise.resolve());
+      }).then(function () {
+        back('The connection dropped before the run started. If credits were taken, they are returned automatically, now or the next time this page opens.');
+      });
     });
   }
   // A JSON request that answers with sound.
@@ -440,7 +513,7 @@
         S.rid = null;
         if (r.status === 402) { if (r.j.cost) S.over = r.j.cost; setCredits(r.j); return back(''); }
         if (!r.ok || !r.j.jobId) return back(why(r) + taken(r));
-        store('vb_ai_job_' + key, { id: r.j.jobId, uid: A.user.uid, base: S.base, t: Date.now() });
+        store('vb_ai_job_' + key, { id: r.j.jobId, uid: me(), base: S.base, t: Date.now() });
         pollSplit(r.j.jobId);
       }, function () { back('The connection dropped while sending the file. Press the button to try again. You are not charged twice.'); });
     },
@@ -461,6 +534,9 @@
       });
     }
   };
+  // Signed out while a server run is going: stop asking, keep the run remembered (vb_ai_job_*) so it is picked up
+  // again after the next sign-in (openSession).
+  function signedOutMidRun() { back('Sign in again to see the result. Your run keeps going on our server.'); }
   var PART = { vocals: 'Voice', no_vocals: 'Music without the voice', drums: 'Drums', bass: 'Bass', other: 'Other sounds', guitar: 'Guitar', piano: 'Piano' };
   var SPLIT_PHASE = { compressing: 'Getting the song ready…', uploading: 'Getting the song ready…', processing: 'Splitting the song…', finalizing: 'Almost done…', done: 'Almost done…' };
   function splitDone(res, base) {
@@ -495,7 +571,7 @@
         if (r.stopped) { clear(); return back('Stopped. Your credits were returned.'); }
         if (r.ok && end(r.j)) return;
         halt = false; $('[data-cancel]').disabled = false; $('[data-wsub]').textContent = 'We could not stop it. It is still working.'; loop();
-      }, function () { halt = false; $('[data-cancel]').disabled = false; $('[data-wsub]').textContent = 'No connection. It is still working.'; loop(); });
+      }, function (e) { halt = false; if (e && e.signedOut) { over = true; return signedOutMidRun(); } $('[data-cancel]').disabled = false; $('[data-wsub]').textContent = 'No connection. It is still working.'; loop(); });
     });
     work('Splitting the song…', 2, 'You can leave this page open in another tab.');
     function loop() {
@@ -508,8 +584,9 @@
         if (end(r.j)) return;
         work(SPLIT_PHASE[r.j.phase] || 'Working…', +r.j.progress || 2, 'You can leave this page open in another tab.');
         return sleep(1500).then(loop);
-      }, function () {
+      }, function (e) {
         if (halt || over) return;
+        if (e && e.signedOut) { over = true; return signedOutMidRun(); }
         miss++; $('[data-wsub]').textContent = 'Connection lost. Trying again…';
         return sleep(Math.min(8000, 2000 + miss * 500)).then(loop);
       });
@@ -539,7 +616,7 @@
         if (r.j.code === 'bad_request' && r.j.error && !r.j.reason && r.status === 400) return back(r.j.error + '. No credits were taken.');
         if (!r.ok || !r.j.jobId) return back(why(r) + taken(r));
         if (r.j.balance != null) setCredits(r.j);
-        store('vb_ai_job_' + key, { id: r.j.jobId, uid: A.user.uid, base: S.base, t: Date.now() });
+        store('vb_ai_job_' + key, { id: r.j.jobId, uid: me(), base: S.base, t: Date.now() });
         pollJob(r.j.jobId);
       }, function () { back('The connection dropped. Press the button to try again. You are not charged twice.'); });
     }
@@ -602,7 +679,7 @@
         ask(path + '/cancel', { json: { deviceId: S.wallet } }).then(function (r) {
           if (r.ok && end(r.j)) return;
           halt = false; canCancel(null); $('[data-wsub]').textContent = 'It can no longer be stopped. It is still working.'; loop();
-        }, function () { halt = false; $('[data-cancel]').disabled = false; $('[data-wsub]').textContent = 'No connection. It is still working.'; loop(); });
+        }, function (e) { halt = false; if (e && e.signedOut) { over = true; return signedOutMidRun(); } $('[data-cancel]').disabled = false; $('[data-wsub]').textContent = 'No connection. It is still working.'; loop(); });
       });
       if (!v.cancellable && S.cancel) canCancel(null);
     }
@@ -617,8 +694,9 @@
         if (end(r.j)) return;
         show(r.j);
         return sleep(2000).then(loop);
-      }, function () {
+      }, function (e) {
         if (halt || over) return;
+        if (e && e.signedOut) { over = true; return signedOutMidRun(); }
         miss++; $('[data-wsub]').textContent = 'Connection lost. Trying again…';
         return sleep(Math.min(8000, 2000 + miss * 500)).then(loop);
       });
@@ -679,7 +757,7 @@
       return Promise.all(more).then(function () {
         paint();
         var j = store('vb_ai_job_' + key);   // a run that was still going when the page was closed
-        if (j && j.uid === A.user.uid && Date.now() - j.t < 47 * 3600 * 1000 && !S.busy) { say(''); (JOB[key] ? pollJob : pollSplit)(j.id); }
+        if (j && A.user && j.uid === A.user.uid && Date.now() - j.t < 47 * 3600 * 1000 && !S.busy) { say(''); (JOB[key] ? pollJob : pollSplit)(j.id); }
       });
     }).catch(function (e) {
       S.sessErr = true; if (window.vbCredits) window.vbCredits(null);
@@ -689,7 +767,7 @@
     });
   }
   function setUser(u) {
-    A.ready = true; A.error = false; A.user = u; S.wallet = null; S.credits = null; S.sessErr = false;
+    A.ready = true; A.error = false; A.user = u; S.wallet = null; S.credits = null; S.sessErr = false; if (u) S.uid = u.uid;
     if (!u && window.vbCredits) window.vbCredits(null);
     paint();
     if (u) openSession();
@@ -722,8 +800,9 @@
     if (t.hasAttribute('data-cancel')) { if (S.cancel) S.cancel(); return; }
     if (t.hasAttribute('data-change') || t.hasAttribute('data-again')) {
       if (playing) playing.pause();
+      clearOut($('[data-out]'));
       S.over = null; S.rid = null; say('');
-      if (isFile) { S.file = null; S.uploadId = null; $('input[type=file]').value = ''; $('[data-err]').textContent = ''; setState('empty'); } else setState('ready');
+      if (isFile) { S.pick++; picker(true); S.file = null; S.uploadId = null; $('input[type=file]').value = ''; $('[data-err]').textContent = ''; clearOut($('[data-orig]')); setState('empty'); } else setState('ready');
       return paint();
     }
     if (t.hasAttribute('data-pick')) {
@@ -759,6 +838,7 @@
       ['dragenter', 'dragover'].forEach(function (n) { drop.addEventListener(n, function (e) { e.preventDefault(); drop.classList.add('over'); }); });
       ['dragleave', 'drop'].forEach(function (n) { drop.addEventListener(n, function (e) { e.preventDefault(); drop.classList.remove('over'); }); });
       drop.addEventListener('drop', function (e) { var f = e.dataTransfer && e.dataTransfer.files[0]; if (f) takeFile(f); });
+      drop.addEventListener('keydown', function (e) { if ((e.key === 'Enter' || e.key === ' ') && e.target === drop) { e.preventDefault(); var i = $('input[type=file]'); if (!i.disabled) i.click(); } });
     }
     $$('input[type=range][data-k]').forEach(function (r) { S.opt[r.getAttribute('data-k')] = r.value; var o = $('[data-v="' + r.getAttribute('data-k') + '"]'); if (o) o.textContent = span(+r.value); });
     window.__ai = { state: S, take: takeFile };

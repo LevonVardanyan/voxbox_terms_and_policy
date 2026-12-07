@@ -49,6 +49,17 @@ TOOLS = [
 # these need Pro in the app, so on the web they play the result but saving needs Pro too
 PRO = {"equalizer", "effects", "voice"}
 
+# the saving step: a progress bar with the percent, and Cancel (lab.js, video.js and collage.js drive it)
+SAVING = ('<div class="s-saving"><p class="vb-pmsg"><span data-smsg data-msg>{msg}</span></p><div class="vb-bar"><i></i></div>'
+          '<b class="vb-pc" data-prog></b>{note}<button class="btn btn-white vb-cancel" data-cancel>Cancel</button></div>')
+HINT = ('<p class="small vb-keys"><span>Drag the white handles on the wave to set the start and end.</span>'
+        '<span class="kb"> Space plays and pauses. <kbd>I</kbd> and <kbd>O</kbd> set the start and end at the playhead.</span></p>')
+
+def related(tool_row, rel, slug):
+    """The "Do more in the VoxBox app" row, without the tool of this page; the grid gets as many columns as rows."""
+    items = [r for r in (tool_row(x) for x in rel) if f'href="/online/{slug}/"' not in r]
+    return f'<div class="rows cols n{len(items)}">{"".join(items)}</div>'
+
 PLAY = '<svg viewBox="0 0 24 24" fill="currentColor" class="i-play"><path d="M8 5v14l11-7z"/></svg><svg viewBox="0 0 24 24" fill="currentColor" class="i-stop"><path d="M7 7h10v10H7z"/></svg>'
 
 def controls(key):
@@ -66,8 +77,10 @@ def controls(key):
         return '<label class="chip" style="margin-top:10px">Add more files<input type="file" accept="audio/*,video/*" multiple hidden data-more></label><p class="err" data-err></p>'
     if key in ("trim", "ringtone"):
         fades = '<div class="chips"><button class="chip on" data-toggle="fadeIn">Fade in</button><button class="chip on" data-toggle="fadeOut">Fade out</button></div>' if key == "ringtone" else ""
-        return ('<div class="ctl"><div class="ctl-h"><b>Start</b><span data-start>0:00.0</span></div><input type="range" min="0" max="1000" value="0" data-k="start" aria-label="Start"></div>'
-                '<div class="ctl"><div class="ctl-h"><b>End</b><span data-end>0:00.0</span></div><input type="range" min="0" max="1000" value="1000" data-k="end" aria-label="End"></div>' + fades)
+        def tf(k, label):
+            return (f'<div class="ctl"><div class="ctl-h"><b>{label}</b><input class="tfield" data-t="{k}" value="0:00.0" inputmode="decimal" autocomplete="off" spellcheck="false" aria-label="{label} time (minutes:seconds)" title="Type a time, like 1:05.5"></div>'
+                    f'<input type="range" min="0" max="1000" value="{0 if k == "start" else 1000}" data-k="{k}" aria-label="{label}"></div>')
+        return tf("start", "Start") + tf("end", "End") + fades
     if key == "volume":
         return ('<div class="ctl"><div class="ctl-h"><b>Volume</b><span data-gain>100%</span></div><input type="range" min="0" max="300" value="100" data-k="gain" aria-label="Volume"></div>'
                 '<div class="chips"><button class="chip" data-toggle="fadeIn">Fade in</button><button class="chip" data-toggle="fadeOut">Fade out</button></div>')
@@ -102,10 +115,11 @@ def lab(key, accept):
             f'<div class="s-empty">{empty}</div>'
             '<div class="s-loading"><span class="spin"></span><p data-msg>Opening…</p></div>'
             '<div class="s-ready"><div class="col-a">' + ('<div data-list class="jlist"></div>' + controls(key) if key == "join" else '<div class="filecard"><span class="sq"><img src="/icons/mixer_tool.svg" alt=""></span><span class="t"><b data-name></b><span data-dur></span></span><button class="chip" data-again>Change</button></div>') +
-            f'<canvas></canvas></div><div class="col-b">{"" if key == "join" else controls(key)}'
+            ('<canvas class="trimwave"></canvas>' if key in ("trim", "ringtone") else '<canvas></canvas>') + f'{HINT if key in ("trim", "ringtone") else ""}</div><div class="col-b">{"" if key == "join" else controls(key)}'
             '<div class="ctl-h out"><b>Result</b><span data-len></span></div>'
-            f'<div class="lab-row">{fmts}<div class="lab-actions"><button class="play" data-play aria-label="Play">{PLAY}</button><button class="btn btn-grad" data-save>Save</button></div></div></div></div>'
-            '<div class="s-saving"><span class="spin"></span><p>Saving… <b data-prog>0%</b></p></div>'
+            f'<div class="lab-row">{fmts}<div class="lab-actions"><button class="play" data-play aria-label="Play">{PLAY}</button><button class="btn btn-grad" data-save>Save</button></div></div>'
+            + ('' if key == "join" else '<p class="err" data-err></p>') + '</div></div>'
+            + SAVING.format(msg="Saving…", note="") +
             '<div class="s-done"><span class="ms ok">check_circle</span><b>Saved</b><a class="dl" data-dl href="#"><span></span></a>'
             '<div class="lab-actions"><button class="btn btn-white" data-again>Do another</button></div></div>'
             + locked + '</div>')
@@ -154,7 +168,7 @@ def pages(head, FOOT, stores, tool_row, icon, ver, top_rows=""):
         pg += (f'<style>:root{{--max:1640px}}</style><div class="page-head tool-head"><div class="wrap"><a class="kicker" href="/online/">Free online tools /</a><h1 class="page-title">{html.escape(h1)}</h1><p class="lead">{html.escape(lead)}</p></div></div>'
                f'<section style="padding-top:6px"><div class="wrap"><div class="toolbox{" slim" if key == "metronome" else ""}">{st}{lab(key, acc)}</div>'
                '<p class="small" style="margin-top:12px;display:flex;gap:8px;align-items:center"><span class="ms" style="font-size:18px">lock</span>Works in your browser. Your file is not uploaded anywhere.</p>'
-               f'<div class="group-head" style="margin-top:32px">Do more in the VoxBox app</div><div class="rows cols">{"".join(tool_row(r) for r in rel)}</div>{tl}'
+               f'<div class="group-head" style="margin-top:32px">Do more in the VoxBox app</div>{related(tool_row, rel, slug)}{tl}'
                f'<div class="cta rv" style="margin-top:28px"><img class="app-icon" src="/media/icon-256.png" alt=""><h2 class="sec-title">Get VoxBox</h2><p class="lead">Free on the App Store and Google Play.</p>{stores()}</div>'
                f'<div class="group-head" style="margin-top:28px">More free tools</div><div class="ask-chips toc">{others}</div></div></section>'
                f'<script src="{ver("lab.js")}" defer></script>' + (f'<script src="{ver("pay.js")}" defer></script>' if key in PRO else ""))

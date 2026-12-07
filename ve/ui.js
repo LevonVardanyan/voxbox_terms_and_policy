@@ -6,11 +6,14 @@
   function h(html) { var d = document.createElement('div'); d.innerHTML = html; return d.firstElementChild; }
   function ic(n) { return '<i class="ms">' + n + '</i>'; }
   VE.h = h; VE.ic = ic;
+  var MAC = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent || ''), MOD = MAC ? '⌘' : 'Ctrl';
+  var KEYS = [['Space', 'Play or pause'], ['← →', 'Move one frame'], ['Shift ← →', 'Move one second'], [MOD + ' Z', 'Undo'], [MAC ? '⌘ ⇧ Z' : 'Ctrl Y', 'Redo'],
+    ['S', 'Split at the playhead'], ['Delete', 'Delete the selected item'], ['Esc', 'Close a panel or go back'], ['F', 'Focus mode'], ['?', 'Show the shortcuts']];
   var STAR = '<img class="ve-star" src="/icons/star.svg" alt="Pro">', GEM = '<img class="ve-star gem" src="/icons/credit.svg" alt="Credits">';   // gem: the tool is paid with credits
 
   // ── picker ──
   var fin = $('input[data-files]'), pickFor = null;   // null = add to the main track
-  function setState(s) { root.setAttribute('data-state', s); if (s === 'editor') requestAnimationFrame(function () { VE.tl.resize(); VE.pv.fit(); VE.pv.req(); }); }
+  function setState(s) { root.setAttribute('data-state', s); if (s === 'picker' && VE.focus) VE.focus(false); if (s === 'editor') requestAnimationFrame(function () { if (VE.layout) VE.layout(); VE.tl.resize(); VE.pv.fit(); VE.pv.req(); }); }
   VE.setState = setState;
   function openFiles(files, mode, at) {
     files = Array.prototype.slice.call(files || []).filter(function (f) { return /^(video|image)\//.test(f.type); }); if (!files.length) return Promise.resolve();
@@ -307,12 +310,20 @@
   var NAMES = { clip: 'Clip', audio: 'Audio', text: 'Text', overlay: 'Overlay', shape: 'Shape' };
   function insp() {
     var el = $('.ve-insp'); if (!el || !VE.desk) return; var s = sel();
-    if (!s) { el.innerHTML = '<div class="ve-ihint">' + ic('touch_app') + '<p>Select a clip, or pick a tool on the left</p></div>'; return; }
+    if (!s) {   // nothing selected: the project at a glance, the add buttons and the keys
+      var P = VE.P, cnt = function (k) { return P[k].reduce(function (n, t) { return n + t.length; }, 0); }, nc = P.clips.length;
+      var stat = function (v, l) { return '<span><b>' + v + '</b><em>' + l + '</em></span>'; };
+      el.innerHTML = '<b class="ve-ititle">Project</b><p class="ve-hint">Select a clip, or pick a tool on the left</p>' +
+        '<div class="ve-istats">' + stat(VE.fmtDur(VE.total()), 'Length') + stat(nc, nc === 1 ? 'Clip' : 'Clips') + stat(cnt('audio'), 'Audio') + stat(cnt('texts'), 'Text') + '</div>' +
+        '<b class="ve-lbl">Add</b><div class="ve-ilist"><button data-k="i:media">' + ic('add_photo_alternate') + '<span>Videos or photos</span></button><button data-k="m:audio">' + ic('music_note') + '<span>Audio</span></button><button data-k="addtext">' + ic('title') + '<span>Text</span></button></div>' +
+        '<b class="ve-lbl">Keyboard shortcuts</b>' + keysHtml();
+      return;
+    }
     var keys = quickKeys(s.type), nm = s.type === 'text' ? (s.it.text || 'Text') : s.type === 'shape' ? VE.shapeName(s.it.shape) : s.type === 'audio' ? (s.it.name || 'Audio') : (VE.media[s.it.mid] || {}).name || NAMES[s.type];
     el.innerHTML = '<b class="ve-ititle">' + NAMES[s.type] + '</b><p class="ve-hint">' + esc(nm) + ' · ' + VE.fmtDur(VE.idur(s.it)) + '</p><b class="ve-lbl">Quick Actions</b><div class="ve-ilist">' +
       keys.map(function (k) { var o = toolState(k, s); return o.hidden ? '' : '<button data-k="t:' + k + '"' + (o.disabled ? ' class="off"' : '') + '>' + ic(o.icon) + '<span>' + o.label + '</span></button>'; }).join('') + '<button data-k="more">' + ic('tune') + '<span>More</span></button></div>';
   }
-  $('.ve-insp').addEventListener('click', function (e) { var b = e.target.closest('[data-k]'); if (!b) return; var k = b.getAttribute('data-k'); if (k === 'more') VE.panels.quick(); else action(k); });
+  $('.ve-insp').addEventListener('click', function (e) { var b = e.target.closest('[data-k]'); if (!b) return; var k = b.getAttribute('data-k'); if (k === 'more') VE.panels.quick(); else if (k === 'i:media') ops.addClip(); else action(k); });
   function mainTools() {
     var P = VE.P, l = [{ k: 'm:edit', icon: 'content_cut', label: 'Edit clip' }, { k: 'm:audio', icon: 'music_note', label: 'Audio' }, { k: 'm:text', icon: 'title', label: 'Text' }, { k: 'm:captions', icon: 'closed_caption', label: 'Captions', gem: 1 }, { k: 'm:shape', icon: 'shapes', label: 'Shape' }, { k: 'm:ratio', icon: 'aspect_ratio', label: 'Ratio' }, { k: 'm:overlay', icon: 'layers', label: 'Overlay' }, { k: 'm:bg', icon: 'wallpaper', label: 'Background' }];
     if (P.texts.some(function (t) { return t.length; }) || P.overlays.some(function (t) { return t.length; }) || P.shapes.some(function (t) { return t.length; })) l.push({ k: 'm:layers', icon: 'stacks', label: 'Layers' });
@@ -466,29 +477,55 @@
     else if (a === 'zin') VE.tl.zoomTo(st.zoom * 1.4); else if (a === 'zout') VE.tl.zoomTo(st.zoom / 1.4); else if (a === 'zfit') VE.tl.fit();
     else if (a === 'guides') { if (b.classList.contains('off')) return VE.toast('Guidelines are only available for 9:16 ratio'); VE.panels.guides(); }
     else if (a === 'resize') VE.toast('Drag up or down to resize');
+    else if (a === 'focus') VE.focus();
+    else if (a === 'keys') keysDialog();
     else if (a === 'settings') VE.exportSettings();
     else if (a === 'export') VE.exportStart();
     else if (a === 'close') VE.store.close();   // saved, back to the list of projects
   });
   // long press on a control shows its name (new look)
-  var nameT = 0; $('.ve-ctl').addEventListener('pointerdown', function (e) { var b = e.target.closest('[title]'); if (!b) return; nameT = setTimeout(function () { VE.toast(b.getAttribute('title')); }, 500); });
+  var nameT = 0; $('.ve-ctl').addEventListener('pointerdown', function (e) { var b = e.target.closest('[data-tip],[title]'); if (!b || e.pointerType === 'mouse') return; nameT = setTimeout(function () { VE.toast(b.getAttribute('data-tip') || b.getAttribute('title')); }, 500); });
   ['pointerup', 'pointerleave', 'pointercancel'].forEach(function (n) { $('.ve-ctl').addEventListener(n, function () { clearTimeout(nameT); }); });
   // resize handle between preview and tracks: 0.15 .. 0.70
   (function () {
     var hd = $('[data-a="resize"]'), d = null;
     function apply() { $('.ve-ed').style.setProperty('--split', st.split); VE.tl.resize(); VE.pv.fit(); VE.pv.req(); }
+    // the sizes the person dragged to are remembered in this browser (web only): the split per layout, the side panel's width
+    function load(k) { try { var v = parseFloat(localStorage.getItem(k)); return isFinite(v) ? v : null; } catch (e) { return null; } }
+    function keep(k, v) { try { localStorage.setItem(k, String(Math.round(v * 1000) / 1000)); } catch (e) {} }
+    function splitKey() { return VE.desk ? 've_split_desk' : 've_split_phone'; }
+    function splitLim(v) { return VE.clamp(v, VE.desk ? 0.2 : 0.15, VE.desk ? 0.6 : 0.7); }
     [hd, $('.ve-div')].forEach(function (hd) {
-      hd.addEventListener('pointerdown', function (e) { hd.setPointerCapture(e.pointerId); d = { y: e.clientY, s: st.split, h: VE.desk ? $('.ve-ed').clientHeight : $('.ve-prev').clientHeight + $('.ve-tl').clientHeight }; });
-      hd.addEventListener('pointermove', function (e) { if (!d) return; st.split = VE.clamp(d.s - (e.clientY - d.y) / d.h, VE.desk ? 0.2 : 0.15, VE.desk ? 0.6 : 0.7); apply(); });
-      ['pointerup', 'pointercancel'].forEach(function (n) { hd.addEventListener(n, function () { d = null; }); });
+      hd.addEventListener('pointerdown', function (e) { hd.setPointerCapture(e.pointerId); hd.classList.add('drag'); d = { y: e.clientY, s: st.split, h: VE.desk ? $('.ve-ed').clientHeight : $('.ve-prev').clientHeight + $('.ve-tl').clientHeight }; });
+      hd.addEventListener('pointermove', function (e) { if (!d) return; st.split = splitLim(d.s - (e.clientY - d.y) / d.h); apply(); });
+      ['pointerup', 'pointercancel'].forEach(function (n) { hd.addEventListener(n, function () { if (d && d.s !== st.split) keep(splitKey(), st.split); d = null; hd.classList.remove('drag'); }); });
+      hd.addEventListener('dblclick', function () { st.split = VE.desk ? 0.34 : 0.353; keep(splitKey(), st.split); apply(); });   // double click: back to the app's split
     });
+    var ih = $('.ve-idiv'), id = null, ed = $('.ve-ed'), inspWant = load('ve_insp_w');   // the width asked for; the window may hold less
+    function inspLim(w) { var room = ed.clientWidth ? ed.clientWidth - 132 - 380 : 640; return Math.round(VE.clamp(w, 300, Math.max(300, Math.min(640, room)))); }
+    function inspSet(w) { if (w) ed.style.setProperty('--insw', inspLim(w) + 'px'); }
+    inspSet(inspWant);
+    ih.addEventListener('pointerdown', function (e) { ih.setPointerCapture(e.pointerId); ih.classList.add('drag'); id = { x: e.clientX, w: $('.ve-insp').offsetWidth || $('.ve-panel').offsetWidth || 380 }; });
+    ih.addEventListener('pointermove', function (e) { if (!id) return; inspWant = inspLim(id.w - (e.clientX - id.x)); inspSet(inspWant); VE.pv.fit(); VE.pv.req(); });
+    ['pointerup', 'pointercancel'].forEach(function (n) { ih.addEventListener(n, function () { if (id && inspWant) keep('ve_insp_w', inspWant); id = null; ih.classList.remove('drag'); }); });
+    ih.addEventListener('dblclick', function () { inspWant = null; ed.style.removeProperty('--insw'); try { localStorage.removeItem('ve_insp_w'); } catch (e) {} VE.pv.fit(); VE.pv.req(); });
     // desktop (from 1000 px): rail + inspector + header-column timeline, the workspace fills the window under the site header
     function mode() {
-      var was = VE.desk, w = root.parentNode.clientWidth || root.clientWidth; VE.desk = w >= 1000; root.classList.toggle('desk', VE.desk);
-      if (VE.desk) { var top = root.getBoundingClientRect().top + window.scrollY; root.style.height = Math.max(520, window.innerHeight - Math.max(top, 64) - 8) + 'px'; } else root.style.height = '';
-      if (was !== VE.desk) { st.split = VE.desk ? 0.34 : 0.353; VE.tl.setDesk(VE.desk); bar(); }
+      var was = VE.desk, foc = root.classList.contains('focus'), w = foc ? window.innerWidth : root.parentNode.clientWidth || root.clientWidth; VE.desk = w >= 1000; root.classList.toggle('desk', VE.desk);
+      if (foc && !VE.desk) return focus(false);   // focus mode is a desktop layout
+      if (VE.desk && !foc) { var top = root.getBoundingClientRect().top + window.scrollY; root.style.height = Math.max(520, window.innerHeight - Math.max(top, 64) - 8) + 'px'; } else root.style.height = '';
+      if (was !== VE.desk) { var sv = load(splitKey()); st.split = sv ? splitLim(sv) : VE.desk ? 0.34 : 0.353; VE.tl.setDesk(VE.desk); bar(); }
+      if (VE.desk) inspSet(inspWant);
       apply();
     }
+    // ── focus mode (web only, desktop): the editor takes the whole window, the site header and the page around it are hidden ──
+    function focus(on) {
+      on = on == null ? !root.classList.contains('focus') : !!on; if (on && !VE.desk) return;
+      root.classList.toggle('focus', on); document.documentElement.classList.toggle('ve-focus', on);
+      var b = $('[data-a="focus"]'); if (b) { b.querySelector('.ms').textContent = on ? 'close_fullscreen' : 'open_in_full'; b.setAttribute('data-tip', on ? 'Leave focus mode' : 'Focus mode'); b.setAttribute('aria-label', on ? 'Leave focus mode' : 'Focus mode'); b.classList.toggle('accent', on); }
+      mode();
+    }
+    VE.focus = focus; VE.layout = mode;
     window.addEventListener('resize', mode); mode(); setTimeout(mode, 400);
   })();
   root.addEventListener('click', function (e) { var b = e.target.closest('[data-p]'); if (!b) return; var a = b.getAttribute('data-p'); if (a === 'demo') VE.demo(); });
@@ -499,6 +536,7 @@
   // ── keyboard: Space, Delete, Ctrl/⌘+Z, Shift+Z, S ──
   document.addEventListener('keydown', function (e) {
     var tg = e.target, typing = tg.tagName === 'TEXTAREA' || tg.tagName === 'SELECT' || tg.isContentEditable || (tg.tagName === 'INPUT' && !/^(range|checkbox|radio|button|color|file)$/.test(tg.type));
+    if (!dlg.hidden && dlg.querySelector('.ve-keys') && (e.key === 'Escape' || e.key === '?')) { e.preventDefault(); dlg.hidden = true; return; }   // the shortcuts sheet
     if (typing || root.getAttribute('data-state') !== 'editor' || !dlg.hidden || !$('.ve-screen').hidden) return;
     var k = e.key, mod = e.ctrlKey || e.metaKey;
     if (tg.tagName === 'INPUT' && tg.type === 'range' && /^Arrow/.test(k)) return;   // arrows move a focused slider
@@ -508,7 +546,39 @@
     else if (mod) return;
     else if (k === 'Delete' || k === 'Backspace') { if (st.sel && !st.panelOpen) { e.preventDefault(); ops.del(); } }
     else if (k === 's' || k === 'S') { if (!st.panelOpen) { if (!st.sel) ops.editClip(); ops.split(); } }
-    else if (k === 'Escape') { if (st.full) $('[data-a="full"]').click(); else if (!quick.hidden) quick.hidden = true; else if (!sheet.hidden) closeSheet(); else if (st.panelOpen) VE.closePanel(); else back(); }
+    else if (k === 'Escape') { if (st.full) $('[data-a="full"]').click(); else if (!quick.hidden) quick.hidden = true; else if (!sheet.hidden) closeSheet(); else if (st.panelOpen) VE.closePanel(); else if (root.classList.contains('focus')) VE.focus(false); else back(); }
+    else if (k === '?') { e.preventDefault(); keysDialog(); }
+    else if ((k === 'f' || k === 'F') && !e.altKey) { if (VE.desk) { e.preventDefault(); VE.focus(); } }
     else if (k === 'ArrowLeft' || k === 'ArrowRight') { e.preventDefault(); VE.pause(); VE.seek(st.pos + (k === 'ArrowLeft' ? -1 : 1) * (e.shiftKey ? 1000 : 1000 / 30)); }
+  });
+  // ── keyboard shortcuts (web only): the cheat sheet (?), the list in the side panel, the names on hover ──
+  function keysHtml() { return '<dl class="ve-keys">' + KEYS.filter(function (k) { return VE.desk || k[0] !== 'F'; }).map(function (k) { return '<dt>' + k[0].split(' ').map(function (x) { return '<kbd>' + esc(x) + '</kbd>'; }).join('') + '</dt><dd>' + esc(k[1]) + '</dd>'; }).join('') + '</dl>'; }
+  function keysDialog() { VE.dialog({ title: 'Keyboard shortcuts', html: keysHtml(), buttons: [{ t: 'Close' }] }); }
+  VE.keysDialog = keysDialog;
+  var TIPS = { undo: ['Undo', MOD + ' Z'], redo: ['Redo', MAC ? '⌘ ⇧ Z' : 'Ctrl Y'], play: ['Play / Pause', 'Space'], full: ['Fullscreen', ''], frame: ['Save frame', ''], guides: ['Guidelines', ''],
+    kf: ['Keyframe', ''], interp: ['Interpolation', ''], zin: ['Zoom in', ''], zout: ['Zoom out', ''], zfit: ['Fit timeline', ''], resize: ['Resize (drag)', ''], focus: ['Focus mode', 'F'], keys: ['Keyboard shortcuts', '?'], close: ['Close project', ''] };
+  $$('[data-a]').forEach(function (b) {
+    var t = TIPS[b.getAttribute('data-a')]; if (!t) return;
+    b.setAttribute('data-tip', t[0]); if (!b.getAttribute('aria-label')) b.setAttribute('aria-label', t[0]); if (t[1]) b.setAttribute('aria-keyshortcuts', t[1].replace('⌘', 'Meta').replace('⇧', 'Shift').replace(/ /g, '+')); b.removeAttribute('title');
+  });
+  var tip = h('<div class="ve-tip" role="tooltip" hidden></div>'), tipFor = null, tipT = 0; root.appendChild(tip);
+  function tipHide() { clearTimeout(tipT); tipFor = null; tip.hidden = true; }
+  function tipShow(b) {
+    var t = TIPS[b.getAttribute('data-a')], key = t ? t[1] : '';
+    tip.innerHTML = esc(b.getAttribute('data-tip')) + (key ? ' ' + key.split(' ').map(function (x) { return '<kbd>' + esc(x) + '</kbd>'; }).join('') : ''); tip.hidden = false;
+    var R = root.getBoundingClientRect(), r = b.getBoundingClientRect(), tw = tip.offsetWidth, th = tip.offsetHeight, y = r.bottom - R.top + 6;
+    if (y + th > R.height - 4) y = r.top - R.top - th - 6;
+    tip.style.left = VE.clamp(r.left - R.left + r.width / 2 - tw / 2, 4, R.width - tw - 4) + 'px'; tip.style.top = Math.max(4, y) + 'px';
+  }
+  root.addEventListener('pointerover', function (e) {
+    if (e.pointerType && e.pointerType !== 'mouse') return; var b = e.target.closest('[data-tip]');
+    if (b === tipFor) return; tipHide(); if (!b || !root.contains(b)) return; tipFor = b; tipT = setTimeout(function () { if (tipFor === b && document.body.contains(b)) tipShow(b); }, 450);
+  });
+  root.addEventListener('pointerout', function (e) { if (tipFor && !tipFor.contains(e.relatedTarget)) tipHide(); });
+  root.addEventListener('pointerdown', tipHide, true); window.addEventListener('blur', tipHide);
+
+  // ── leaving the page while a video is exported or the microphone records loses that work: the browser asks first ──
+  window.addEventListener('beforeunload', function (e) {
+    if ((VE.exportBusy && VE.exportBusy()) || (VE.recActive && VE.recActive())) { e.preventDefault(); e.returnValue = ''; return ''; }
   });
 })();

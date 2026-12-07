@@ -2,6 +2,7 @@
 Listed on /online/ above the small tools. Each has its own script."""
 import html
 import ui
+from online import SAVING, related
 
 # slug, title, h1, lead, icon, script, related app tools, tutorial url
 APPS = [
@@ -129,7 +130,7 @@ def video_body(key):
             '<div class="s-ready"><div class="col-a"><div class="filecard"><span class="sq"><i class="ms">movie</i></span><span class="t"><b data-name></b><span data-dur></span></span><button class="chip" data-again>Change</button></div>'
             f'<video class="vprev" controls playsinline preload="metadata"></video></div><div class="col-b">{c}<p class="err" data-err></p>'
             '<div class="lab-actions" style="margin-top:14px"><button class="btn btn-grad" data-save>Save</button></div></div></div>'
-            '<div class="s-saving"><span class="spin"></span><p><span data-msg>Working…</span> <b data-prog></b></p><p class="small" style="margin-top:8px">Keep this page open.</p></div>'
+            + SAVING.format(msg="Working…", note='<p class="small vb-note">Keep this page open.</p>') +
             '<div class="s-done"><span class="ms ok">check_circle</span><b>Saved</b><div class="pv"></div><a class="dl" data-dl href="#"><span></span></a>'
             '<div class="lab-actions"><button class="btn btn-white" data-again>Do another</button></div></div>'
             '</div><p class="small" style="margin-top:12px;display:flex;gap:8px;align-items:center"><span class="ms" style="font-size:18px">lock</span>Works in your browser. Your video is not uploaded anywhere.</p>')
@@ -146,7 +147,7 @@ def collage_body():
             '<label class="chip cmore" style="margin-top:10px">Add more<input type="file" accept="video/*,image/*" multiple hidden></label>'
             '<p class="small" style="margin-top:10px" data-hint></p><p class="err" data-err></p>'
             '<div class="lab-actions" style="margin-top:14px"><button class="btn btn-grad" data-save>Save</button></div></div></div>'
-            '<div class="s-saving"><span class="spin"></span><p><span data-msg>Working…</span> <b data-prog></b></p><p class="small" style="margin-top:8px">Keep this page open. This can take a minute.</p></div>'
+            + SAVING.format(msg="Working…", note='<p class="small vb-note">Keep this page open. This can take a minute.</p>') +
             '<div class="s-done"><span class="ms ok">check_circle</span><b>Saved</b><div class="pv"></div><a class="dl" data-dl href="#"><span></span></a>'
             '<div class="lab-actions"><button class="btn btn-white" data-again>Make another</button></div></div>'
             '</div><p class="small" style="margin-top:12px;display:flex;gap:8px;align-items:center"><span class="ms" style="font-size:18px">lock</span>Works in your browser. Your files are not uploaded anywhere.</p>')
@@ -184,7 +185,7 @@ def pages(head, FOOT, stores, tool_row, icon, ver):
         st = ('<ol class="steps"><li><i>1</i>' + ("Choose videos or photos" if slug == "video-collage" else "Choose a video") + '</li><li><i>2</i>' + ("Pick a layout" if slug == "video-collage" else "Set it up") + '</li><li><i>3</i>Save</li></ol>') if slug in BODIES and slug not in ("mixer", "drum-pad", "video-editor") else ""
         pg += (f'<style>:root{{--max:1640px}}</style><div class="page-head tool-head"><div class="wrap"><a class="kicker" href="/online/">Free online tools /</a><h1 class="page-title">{html.escape(h1)}</h1><p class="lead">{html.escape(lead)}</p></div></div>'
                f'<section style="padding-top:6px"><div class="wrap"><div class="toolbox">{st}{BODIES[slug]()}</div></div><div class="wrap">'
-               f'<div class="group-head" style="margin-top:32px">Do more in the VoxBox app</div><div class="rows cols">{"".join(tool_row(r) for r in rel)}</div>{tl}'
+               f'<div class="group-head" style="margin-top:32px">Do more in the VoxBox app</div>{related(tool_row, rel, slug)}{tl}'
                f'<div class="cta rv" style="margin-top:28px"><img class="app-icon" src="/media/icon-256.png" alt=""><h2 class="sec-title">Get VoxBox</h2><p class="lead">Free on the App Store and Google Play.</p>{stores()}</div>'
                f'</div></section><script src="{ver("lab.js")}" defer></script>' + (f'<script src="{ver("video.js")}" defer></script>' if js in ("collage.js", "editor.js") else "") + f'<script src="{ver(js)}" defer></script>')
         if slug in PORTS:   # app-exact editor: its own stylesheet and scripts

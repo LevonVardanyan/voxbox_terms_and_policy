@@ -30,7 +30,8 @@ def body():
     # desktop only: what the inspector column shows while nothing is open in it
     idle = ('<div class="dp-idle"><b>Drum Pad</b>'
             '<p>' + mi("touch_app", "o") + '<span>Click a pad to play it. Right-click a pad, or hold it, to change its sound and color.</span></p>'
-            '<p>' + mi("keyboard", "o") + '<span>Keys 1 to 0 and Q to P play the pads. Space plays and stops the beat grid.</span></p>'
+            '<p>' + mi("keyboard", "o") + '<span>Keys 1 to 0 and Q to P play the pads. Space plays and stops the beat grid. Press ? for all shortcuts.</span></p>'
+            '<p>' + mi("add_circle", "o") + '<span>Drop an audio file on a pad to put it on that pad.</span></p>'
             '<p>' + mi("fiber_manual_record") + '<span>Record keeps what you play, to save as one sound file.</span></p></div>')
     # phone: the beat grid sits in the column, the panel and the chooser lie over the screen; desktop: all dock in this column
     side = '<div class="dp-side">' + beat + idle + '<div class="dp-panel" hidden></div><div class="dp-ch" hidden></div></div>'

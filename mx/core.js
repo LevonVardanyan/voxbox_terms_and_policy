@@ -17,6 +17,7 @@
   try { var sv = JSON.parse(localStorage.getItem('vb_mx_prefs') || '{}'); if (sv.settings) Object.assign(S.settings, sv.settings); if (sv.metro) { S.metro.bpm = sv.metro.bpm || 120; S.metro.beats = sv.metro.beats || 4; } if (sv.quick) S.quick = sv.quick; if (sv.order) S.order = sv.order; } catch (e) {}
   MX.savePrefs = function () { try { localStorage.setItem('vb_mx_prefs', JSON.stringify({ settings: S.settings, metro: { bpm: S.metro.bpm, beats: S.metro.beats }, quick: S.quick, order: S.order })); } catch (e) {} };
   var srcs = MX.srcs = {}, proc = MX.proc = {}, nid = 1, listeners = [];
+  MX.calm = function () { return !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches); }; MX.motion = function () { return MX.calm() ? 'auto' : 'smooth'; };
   MX.on = function (f) { listeners.push(f); }; MX.changed = function (what) { listeners.forEach(function (f) { f(what || 'all'); }); };
   MX.toast = function () {}; MX.busy = function () {};   // set by ui.js
 
@@ -186,6 +187,8 @@
     var blob = function (u, type) { return fetch(u).then(function (r) { return r.arrayBuffer(); }).then(function (ab) { return URL.createObjectURL(new Blob([ab], { type: type })); }); };
     return (coreUrls ? Promise.resolve(coreUrls) : Promise.all([blob(CORE + 'ffmpeg-core.js', 'text/javascript'), blob(CORE + 'ffmpeg-core.wasm', 'application/wasm')]).then(function (u) { coreUrls = u; return u; })).then(function (u) { return f.load({ coreURL: u[0], wasmURL: u[1] }); }).then(function () { return f; });
   }
+  // the job's files leave FFmpeg's memory whether the job worked or failed (a failed decode must not keep a whole song there)
+  function tidy(f, names, p) { var rm = function () { names.forEach(function (n) { try { f.deleteFile(n).catch(function () {}); } catch (e) {} }); }; return p.then(function (v) { rm(); return v; }, function (e) { rm(); throw e; }); }
   MX.ffKill = function () { if (ffCur && ffCur.loaded) try { ffCur.terminate(); } catch (e) {} };
   function runChain(b, plan, forceFF) {
     if (plan.simple && !forceFF) {
@@ -205,7 +208,7 @@
       if (plan.voice) p = p.then(function () { return step(cur, plan.voice, 'mx_v.f32'); }).then(function () { cur = 'mx_v.f32'; });
       if (plan.chain) p = p.then(function () { return plan.ir ? fetch('/mx/ir/' + plan.ir).then(function (r) { if (!r.ok) throw new Error('ir'); return r.arrayBuffer(); }).then(function (ab) { return f.writeFile('mx_ir.wav', new Uint8Array(ab)); }) : null; })
         .then(function () { return step(cur, plan.chain, 'mx_o.f32', plan.ir); }).then(function () { cur = 'mx_o.f32'; });
-      return p.then(function () { return f.readFile(cur); }).then(function (d) { ['mx_in.f32', 'mx_v.f32', 'mx_o.f32'].forEach(function (n) { f.deleteFile(n).catch(function () {}); }); return fromRaw(d); });
+      return tidy(f, ['mx_in.f32', 'mx_v.f32', 'mx_o.f32'], p.then(function () { return f.readFile(cur); })).then(fromRaw);
     });
   }
   // render a clip's effects (cached) and rescale its trims when the length changed, as EditorBloc does
@@ -333,7 +336,7 @@
   // ── adding audio ──
   MX.decode = function (ab) {
     return new Promise(function (ok, no) { var p = MX.ac().decodeAudioData(ab.slice(0), ok, no); if (p && p.catch) p.catch(function () {}); }).catch(function () {   // a container the browser cannot read: let FFmpeg try
-      return MX.ff(function (f) { return f.writeFile('mx_src', new Uint8Array(ab)).then(function () { return f.exec(['-y', '-i', 'mx_src', '-vn'].concat(RAW, ['mx_dec.f32'])); }).then(function (code) { if (code !== 0) throw new Error('decode'); return f.readFile('mx_dec.f32'); }).then(function (d) { f.deleteFile('mx_src').catch(function () {}); f.deleteFile('mx_dec.f32').catch(function () {}); return fromRaw(d); }); });
+      return MX.ff(function (f) { return tidy(f, ['mx_src', 'mx_dec.f32'], f.writeFile('mx_src', new Uint8Array(ab)).then(function () { return f.exec(['-y', '-i', 'mx_src', '-vn'].concat(RAW, ['mx_dec.f32'])); }).then(function (code) { if (code !== 0) throw new Error('decode'); return f.readFile('mx_dec.f32'); })).then(fromRaw); });
     });
   };
   MX.addFiles = function (files) {
@@ -361,25 +364,41 @@
 
   // ── recording: starts at the playhead, the take becomes a clip named "Recording" ──
   MX.headphones = function () { return navigator.mediaDevices && navigator.mediaDevices.enumerateDevices ? navigator.mediaDevices.enumerateDevices().then(function (ds) { return ds.some(function (d) { return d.kind === 'audiooutput' && /head|airpod|buds|earphone|bluetooth/i.test(d.label); }); }, function () { return false; }) : Promise.resolve(false); };
+  // The microphone is released on Stop, on Home / another project (MX.reset) and when the page goes away. A second tap while the
+  // browser still asks for the microphone does nothing: only one recorder is ever started.
+  var recAsk = 0, recGen = 0;
+  function micOff(stream) { if (stream) stream.getTracks().forEach(function (t) { try { t.stop(); } catch (e) {} }); }
+  MX.stopMic = function (discard) {   // discard: the take is dropped (leaving the project), otherwise it becomes a clip as usual
+    recGen++; recAsk = 0; var r = S.recording; if (!r) return; r.discard = !!discard; micOff(r.stream);
+    if (r.mr.state !== 'inactive') { try { r.mr.stop(); return; } catch (e) {} } r.done();
+  };
   MX.record = function () {
     if (S.recording) { if (S.recording.mr.state !== 'inactive') S.recording.mr.stop(); return; }
-    if (S.playing || S.floating || S.busy) return;
+    if (recAsk || S.playing || S.floating || S.busy) return;
     if (!navigator.mediaDevices || !window.MediaRecorder) return MX.toast('Microphone access required', 'err');
+    var gen = ++recGen; recAsk = gen;
     navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } }).then(function (stream) {
-      var chunks = [], mr = new MediaRecorder(stream), at = MX.playhead(), c = MX.ac(); c.resume();
+      if (recAsk === gen) recAsk = 0;
+      if (gen !== recGen || S.recording || S.playing || S.floating || S.busy) { micOff(stream); return; }   // left, or something else started meanwhile
+      var chunks = [], mr, at = MX.playhead(), c = MX.ac(); c.resume();
+      try { mr = new MediaRecorder(stream); } catch (e) { micOff(stream); return MX.toast('Microphone access required', 'err'); }
+      var rec = { mr: mr, stream: stream, at: at, t0: performance.now(), ms: 0, raf: 0, ended: false };
       mr.ondataavailable = function (e) { if (e.data.size) chunks.push(e.data); };
-      mr.onstop = function () {
-        stream.getTracks().forEach(function (t) { t.stop(); }); cancelAnimationFrame(S.recording.raf); var took = performance.now() - S.recording.t0; S.recording = null; if (S.playing) { halt(); S.playing = false; }
+      rec.done = mr.onstop = function () {
+        if (rec.ended) return; rec.ended = true; micOff(stream); cancelAnimationFrame(rec.raf); if (S.recording === rec) S.recording = null; else rec.discard = true;
+        if (rec.discard) { MX.changed(); return; }
+        if (S.playing) { halt(); S.playing = false; }
         S.busy = true; MX.busy('Saving the recording…'); MX.changed();
         var take = new Blob(chunks, { type: mr.mimeType }); take.arrayBuffer().then(MX.decode).then(function (b) { S.busy = false; MX.busy(null); MX.place(MX.newClip(MX.addSource(b, 'Recording', take), 'Recording', 'record', at), 'Add Sample'); MX.setPlayhead(at + Math.round(b.duration * 1000)); MX.changed(); },
           function () { S.busy = false; MX.busy(null); MX.toast('The recording could not be read', 'err'); MX.changed(); });
       };
-      S.recording = { mr: mr, at: at, t0: performance.now(), ms: 0, raf: 0 }; mr.start();
-      var step = function () { if (!S.recording) return; S.recording.ms = performance.now() - S.recording.t0; MX.setPlayhead(at + S.recording.ms); MX.changed('scroll'); S.recording.raf = requestAnimationFrame(step); }; step();
-      if (S.settings.playRec && MX.count()) (S.settings.playRecHead ? MX.headphones() : Promise.resolve(true)).then(function (ok) { if (ok && S.recording && !MX.muteProblem()) MX.play(true); });
+      S.recording = rec; mr.start();
+      var step = function () { if (S.recording !== rec) return; rec.ms = performance.now() - rec.t0; MX.setPlayhead(at + rec.ms); MX.changed('scroll'); rec.raf = requestAnimationFrame(step); }; step();
+      if (S.settings.playRec && MX.count()) (S.settings.playRecHead ? MX.headphones() : Promise.resolve(true)).then(function (ok) { if (ok && S.recording === rec && !MX.muteProblem()) MX.play(true); });
       MX.changed();
-    }).catch(function () { MX.toast('Microphone access required', 'err'); });
+    }).catch(function () { if (recAsk === gen) recAsk = 0; if (gen === recGen) MX.toast('Microphone access required', 'err'); });
   };
+  window.addEventListener('pagehide', function () { MX.stopMic(true); });
 
   // ── metronome: its own clicks, 1000 Hz, 1500 Hz on beat 1, 30 ms each ──
   var mt = { timer: 0, next: 0, n: 0 };
@@ -425,15 +444,15 @@
         if (o.format === 'mp3') a = a.concat(['-c:a', 'libmp3lame'], o.vbr != null ? ['-q:a', String(o.vbr)] : ['-b:a', o.kbps + 'k'], ['-compression_level', String(o.lame == null ? 7 : o.lame)]);
         else if (o.format === 'aac') a = a.concat(['-c:a', 'aac', '-b:a', o.kbps + 'k']); else if (o.format === 'flac') a = a.concat(['-c:a', 'flac']);
         VBV.hooks.prog = function (p) { if (onp) onp(p); };
-        return f.writeFile('mx_mix.f32', new Uint8Array(interleave(b).buffer)).then(function () { return f.exec(a.concat([out])); }).then(function (code) { if (code !== 0) throw new Error('export ' + code); return f.readFile(out); })
-          .then(function (d) { f.deleteFile('mx_mix.f32').catch(function () {}); f.deleteFile(out).catch(function () {}); return new Blob([d.buffer], { type: { mp3: 'audio/mpeg', aac: 'audio/mp4', flac: 'audio/flac', wav: 'audio/wav' }[o.format] }); });
+        return tidy(f, ['mx_mix.f32', out], f.writeFile('mx_mix.f32', new Uint8Array(interleave(b).buffer)).then(function () { return f.exec(a.concat([out])); }).then(function (code) { if (code !== 0) throw new Error('export ' + code); return f.readFile(out); }))
+          .then(function (d) { return new Blob([d.buffer], { type: { mp3: 'audio/mpeg', aac: 'audio/mp4', flac: 'audio/flac', wav: 'audio/wav' }[o.format] }); });
       });
     });
   };
 
   // a new project: two empty tracks. MX.reset() empties the editor again (Home), MX.reset(tracks) shows an opened project.
   MX.reset = function (tracks) {
-    if (S.playing) { halt(); S.playing = false; } if (S.metro.on) MX.metronome(false);
+    MX.stopMic(true); if (S.playing) { halt(); S.playing = false; } if (S.metro.on) MX.metronome(false);
     if (!tracks) { Object.keys(srcs).forEach(function (k) { delete srcs[k]; }); Object.keys(proc).forEach(function (k) { delete proc[k]; }); }
     S.sel = []; S.floating = null; S.multi = false; S.busy = false; MX.seekPos = null; MX.preview = null; S.scrollX = 0; S.scrollY = 0; S.ph = 0; S.zoom = 1;
     if (tracks) S.tracks = tracks; else { S.tracks = []; MX.addTrack(true); MX.addTrack(true); }

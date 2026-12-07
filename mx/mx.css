@@ -153,7 +153,7 @@
 
 /* ── desktop (1000 px and wider): an audio editor in the app's style — top bar with the transport, tool bar, track headers, timeline, docked inspector ── */
 .mx-zoom, .mx-time { display: none; }
-.mx.desk { display: grid; grid-template: "top top" auto "tools tools" auto "stage insp" minmax(0, 1fr) / minmax(0, 1fr) 380px; height: calc(100vh - 150px); border-radius: 14px; scroll-margin-top: 70px; }
+.mx.desk { display: grid; grid-template: "top top" auto "tools tools" auto "trans insp" auto "stage insp" minmax(0, 1fr) / minmax(0, 1fr) 380px; height: calc(100vh - 150px); border-radius: 14px; scroll-margin-top: 70px; }
 .mx.desk .mx-top { grid-area: top; height: 60px; flex-wrap: nowrap; padding: 10px 14px; align-content: center; gap: 8px; }
 .mx.desk .mx-top .brk { display: none; } .mx.desk .mx-top .g1 { order: 1; } .mx.desk .mx-fabs { order: 2; } .mx.desk .mx-top .g2 { order: 3; }
 .mx.desk [data-a="metro"], .mx.desk [data-a="settings"] { order: 4; } .mx.desk .mx-add { order: 5; } .mx.desk .mx-exp { order: 6; }
@@ -200,5 +200,25 @@
 .mx-saved { font-size: 12px; color: #ABABB3; margin-left: 4px; white-space: nowrap; flex: none; } .mx-saved.bad { color: #FFB74D; } .mx-saved:empty { display: none; }
 .mx.desk .mx-saved { margin-left: 6px; }
 /* Desktop: the "Recording 0:02" label must not widen the centred transport, or the stop button jumps away from under the pointer. */
-.mx.desk .mx-fabs { position: relative; }
-.mx.desk .mx-pill { position: absolute; left: 100%; top: 50%; transform: translateY(-50%); margin-left: 10px; white-space: nowrap; }
+/* Desktop: the transport has its own row over the timeline; Record and Play stay centred, the Recording label sits after the time */
+.mx.desk .mx-fabs { grid-area: trans; position: relative; inset: auto; display: grid; grid-template-columns: 1fr auto auto auto 1fr; align-items: center; gap: 10px; height: 52px; padding: 0 14px; background: #1C1C1F; border-top: 1px solid #222226; }
+.mx.desk .mx-fab.rec { grid-column: 2; } .mx.desk .mx-fab.play { grid-column: 3; } .mx.desk .mx-time { grid-column: 4; grid-row: 1; }
+.mx.desk .mx-fabs > .mx-pill { grid-column: 5; grid-row: 1; justify-self: start; position: static; transform: none; margin: 0; }
+.mx.floating.desk .mx-fabs { display: grid; visibility: hidden; }
+.mx.desk .mx-pill { white-space: nowrap; }
+
+/* keyboard shortcuts: the ? sheet, and the line in the empty inspector that opens it */
+.mx-keys { display: flex; flex-direction: column; gap: 2px; margin: 4px 0 0; max-height: 56vh; overflow-y: auto; }
+.mx-keys div { display: flex; align-items: center; gap: 12px; padding: 7px 0; font-size: 14px; color: rgba(255,255,255,.85); border-bottom: 1px solid #222226; } .mx-keys div:last-child { border-bottom: 0; }
+.mx kbd { flex: none; min-width: 92px; font: 600 12.5px/1 Roboto, system-ui, sans-serif; color: #fff; } .mx-keys kbd { padding: 6px 8px; border-radius: 8px; background: #2B2B30; text-align: center; }
+.mx-keyhint { margin-top: 10px; display: inline-flex !important; align-items: center; gap: 8px; color: #ABABB3 !important; font-size: 12.5px !important; } .mx-keyhint:hover { color: #fff !important; }
+.mx-keyhint kbd { min-width: 0; padding: 3px 7px; border-radius: 6px; background: #2B2B30; }
+.mx:not(.desk) .mx-keyhint { display: none !important; }
+.mx button:focus-visible { outline: 2px solid #5DB3E3; outline-offset: 2px; }
+
+/* reduced motion: no glow, wiggle or sliding panels; the spinner turns slowly so busy still reads as busy */
+@media (prefers-reduced-motion: reduce) {
+  .mx *, .mx *::before, .mx *::after { transition-duration: 0s !important; scroll-behavior: auto !important; }
+  .mx.empty .mx-add, .mx-tools.reo .mx-tool[data-tool] { animation: none !important; }
+  .mx-busy i { animation-duration: 2.4s !important; }
+}

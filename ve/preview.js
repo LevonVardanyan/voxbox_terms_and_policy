@@ -19,7 +19,14 @@
     ['Playfair Display', 'Serif'], ['Merriweather', 'Serif'], ['Lora', 'Serif'], ['Arvo', 'Serif'], ['Abril Fatface', 'Display'], ['Alfa Slab One', 'Display'], ['Anton', 'Display'], ['Bebas Neue', 'Display'], ['Lobster', 'Display'], ['Righteous', 'Display'],
     ['Pacifico', 'Handwriting'], ['Dancing Script', 'Handwriting'], ['Caveat', 'Handwriting'], ['Amatic SC', 'Handwriting'], ['Roboto Mono', 'Monospace'], ['Space Mono', 'Monospace'], ['Noto Sans Armenian', 'Armenian'], ['Noto Sans Georgian', 'Georgian'], ['Noto Sans Arabic', 'Arabic']];
   var fontState = { Roboto: 2 };
+  // Fonts the app names that Google Fonts does not serve (iOS system faces, CSS generic families): the closest Google Font stands in,
+  // generic and system names are used as they are and never requested from Google (that answers them with HTTP 400).
+  VE.FONTALIAS = { Copperplate: 'Marcellus SC', Didot: 'Bodoni Moda', cursive: 'Dancing Script' };
+  var LOCALFONT = /^(serif|sans-serif|monospace|cursive|fantasy|system-ui|ui-serif|ui-sans-serif|ui-monospace|ui-rounded|math|emoji|fangsong|Arial|Helvetica|Helvetica Neue|Times|Times New Roman|Georgia|Verdana|Tahoma|Courier New|Avenir|Menlo|Monaco|Copperplate|Didot|Futura|Gill Sans|Optima|Palatino)$/i;
+  VE.fontName = function (n) { return VE.FONTALIAS[n] || n || 'Roboto'; };
+  VE.fontCss = function (n) { n = VE.fontName(n); return (/^(serif|sans-serif|monospace|cursive|fantasy|system-ui)$/.test(n) ? n : '"' + n.replace(/"/g, '') + '"') + ', Roboto, sans-serif'; };
   VE.loadFont = function (name) {
+    name = VE.fontName(name); if (LOCALFONT.test(name) || !/^[A-Za-z0-9 ]+$/.test(name)) return Promise.resolve();
     if (fontState[name] === 2) return Promise.resolve(); if (fontState[name]) return fontState[name];
     var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=' + name.replace(/ /g, '+') + ':wght@400;700&display=swap'; document.head.appendChild(l);
     var done = function () { fontState[name] = 2; VE.emit('seek'); };
@@ -31,7 +38,7 @@
   };
   function rgba(hex, a) { var n = parseInt(hex.slice(1), 16); return 'rgba(' + (n >> 16) + ',' + (n >> 8 & 255) + ',' + (n & 255) + ',' + a + ')'; }
   VE.rgba = rgba;
-  function textFont(t) { var w = t.weight || ''; return (/italic/.test(w) ? 'italic ' : '') + (/bold/.test(w) ? '700 ' : '400 ') + t.size + 'px ' + (t.font === 'cursive' ? 'cursive' : '"' + t.font + '"') + ', Roboto, sans-serif'; }   // weight: normal | bold | italic | bolditalic
+  function textFont(t) { var w = t.weight || ''; return (/italic/.test(w) ? 'italic ' : '') + (/bold/.test(w) ? '700 ' : '400 ') + t.size + 'px ' + VE.fontCss(t.font); }   // weight: normal | bold | italic | bolditalic
   function layoutText(c, t) {   // in the app's 700-wide reference units
     c.font = textFont(t); try { c.letterSpacing = t.spacing + 'px'; } catch (e) {}
     var lines = [], maxW = 630;
@@ -494,7 +501,7 @@
   // saved frame at the export size
   VE.saveFrame = function () {
     var s = VE.exportSize(), c = document.createElement('canvas'); c.width = s.w; c.height = s.h; VE.render(c.getContext('2d'), s.w, s.h, st.pos, { maxSide: 1920 });
-    c.toBlob(function (b) { var a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'voxbox-frame.png'; a.click(); VE.toast('Frame saved'); }, 'image/png');
+    c.toBlob(function (b) { var a = document.createElement('a'); var u = a.href = URL.createObjectURL(b); a.download = 'voxbox-frame.png'; a.click(); setTimeout(function () { URL.revokeObjectURL(u); }, 10000); VE.toast('Frame saved'); }, 'image/png');
   };
   VE.RES = { '480P': 480, '720P': 720, '1080P': 1080 };
   VE.exportSize = function () {   // the resolution's height is the short edge, scaled to the ratio, even numbers

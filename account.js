@@ -25,7 +25,8 @@
     'auth/unauthorized-domain': 'Sign-in is not set up for this address yet.'
   };
   function show(s) { root.setAttribute('data-state', s); }
-  function say(t, good) { var e = $('[data-note]'); e.textContent = t || ''; e.classList.toggle('good', !!good); }
+  // Both the signed-out and the signed-in part have a note line; only the one on screen is seen.
+  function say(t, good) { root.querySelectorAll('[data-note]').forEach(function (e) { e.textContent = t || ''; e.classList.toggle('good', !!good); }); }
   function fail(e) { if (e && (e.code === 'auth/popup-closed-by-user' || e.code === 'auth/cancelled-popup-request')) return say(''); say((e && MSG[e.code]) || 'Something went wrong. Try again.'); }
   function busy(b) { root.classList.toggle('busy', !!b); root.querySelectorAll('button').forEach(function (x) { x.disabled = !!b; }); }
   function remember(u) { if (!u && window.vbSetPro) window.vbSetPro(null); try { if (u) localStorage.setItem('vb_user', JSON.stringify({ n: (u.displayName || u.email || '?').trim().charAt(0).toUpperCase() })); else localStorage.removeItem('vb_user'); } catch (e) {} if (window.vbUser) window.vbUser(); }
@@ -117,20 +118,35 @@
     });
   }
   function shopSay(t) { q('[data-shop-note]').textContent = t || ''; }
+  // Before deleting: does this account have a website subscription that will renew? → 'renews' | 'ok' | 'unknown'
+  function renewing() {
+    return call('/api/web-pay/me', { method: 'GET' }).then(function (r) {
+      if (r.ok) { S.me = r.j; bought(); stats(); return S.me.subscription && !S.me.subscription.ending ? 'renews' : 'ok'; }
+      if (r.j.error !== 'payments_off') return 'unknown';
+      // Buying is off on the server, so its subscription list cannot be read: judge by the account's own Pro.
+      return session().then(function (j) { return !j ? 'unknown' : S.pro && S.pro.active && S.pro.platform === 'web' && !S.pro.lifetime ? 'renews' : 'ok'; });
+    });
+  }
   function me() { return call('/api/web-pay/me', { method: 'GET' }).then(function (r) { S.me = r.ok ? r.j : null; bought(); stats(); }); }
   function account(u) {
     S.uid = u.uid; S.credits = null; S.pro = null; S.me = null; stats();
+    // The way back from a payment is handled on its own: it needs only the balance, not the catalog.
     var ret = returned();
+    if (ret) paid(ret);
     if (!window.vbPay) { $('[data-app-only]').hidden = false; return session(); }
-    return Promise.all([window.vbPay.catalog(), session()]).then(function (a) {
+    var tries = 0;
+    function shopUp(c) {
       if (S.uid !== u.uid) return;
-      S.cat = a[0];
+      // The catalog could not be reached: ask again a little later instead of saying "bought in the app".
+      if (c.failed) { if (++tries <= 3) setTimeout(function () { window.vbPay.catalog().then(shopUp); }, 4000 * tries); return; }
+      S.cat = c;
       $('[data-app-only]').hidden = S.cat.enabled; $('[data-to-buy]').hidden = !S.cat.enabled; shop.hidden = !S.cat.enabled;
       if (!S.cat.enabled) return;
       packs(); plans();
-      if (ret) paid(ret); else if (location.hash === '#buy') shop.scrollIntoView();
+      if (!ret && location.hash === '#buy') shop.scrollIntoView();
       return me();
-    });
+    }
+    return Promise.all([window.vbPay.catalog(), session()]).then(function (a) { return shopUp(a[0]); });
   }
   function signedOut() { if (window.vbCredits) window.vbCredits(null); S.uid = null; shop.hidden = true; $('[data-app-only]').hidden = true; $('[data-to-buy]').hidden = true; }
 
@@ -155,21 +171,25 @@
   // Back from Dodo Payments' checkout (?paid=1; Dodo adds payment_id or subscription_id and status,
   // docs.dodopayments.com/developer-resources/checkout-session "Handle the return"). The credits arrive by
   // Dodo's message to our server, usually within seconds: ask until the account shows them.
+  // The address keeps ?paid=… until the outcome has been shown (handled()), so a reload or a slow
+  // answer never loses it.
   function returned() {
     var sp = new URLSearchParams(location.search); if (!sp.has('paid') && !sp.has('payment_id') && !sp.has('subscription_id')) return null;
     var before = null; try { before = JSON.parse(sessionStorage.getItem('vb_pay_before')); } catch (e) {}
-    try { history.replaceState(null, '', location.pathname + '#buy'); } catch (e) {}
     if (/^(failed|cancelled)$/.test(sp.get('status') || '')) return { failed: true };
     return before && Date.now() - before.t < 3 * 3600000 ? before : {};
   }
+  function handled() {
+    try { sessionStorage.removeItem('vb_pay_before'); } catch (e) {}
+    try { history.replaceState(null, '', location.pathname + '#buy'); } catch (e) {}
+  }
   function banner(title, text, done) {
-    var b = q('[data-paid]'); b.hidden = false; b.classList.toggle('done', !!done);
-    q('[data-paid-spin]').hidden = !!done; q('[data-paid-ok]').hidden = !done;
-    q('[data-paid-title]').textContent = title; q('[data-paid-text]').textContent = text;
+    var b = $('[data-paid]'); b.hidden = false; b.classList.toggle('done', !!done);
+    $('[data-paid-spin]').hidden = !!done; $('[data-paid-ok]').hidden = !done;
+    $('[data-paid-title]').textContent = title; $('[data-paid-text]').textContent = text;
   }
   function paid(before) {
-    shop.scrollIntoView();
-    if (before.failed) { try { sessionStorage.removeItem('vb_pay_before'); } catch (e) {} banner('The payment did not go through', 'Nothing was charged. You can try again with the same or another card.', true); q('[data-paid-ok]').hidden = true; return; }
+    if (before.failed) { handled(); banner('The payment did not go through', 'Nothing was charged. You can try again with the same or another card.', true); $('[data-paid-ok]').hidden = true; $('[data-paid]').scrollIntoView(); return; }
     var known = before.c != null, tries = 0, uid = S.uid;
     function arrived() {
       if (!known) return null;
@@ -177,15 +197,16 @@
       if (!before.p && S.pro && S.pro.active) return ['Payment received', 'This account has Pro now.'];
       return null;
     }
-    function finish(a) { try { sessionStorage.removeItem('vb_pay_before'); } catch (e) {} banner(a[0], a[1], true); me(); }
+    function finish(a) { handled(); banner(a[0], a[1], true); if (S.cat && S.cat.enabled) me(); }
     function step() {
       if (S.uid !== uid) return;
       var a = arrived(); if (a) return finish(a);
       if (!known && tries >= 2) return finish(['Thank you', 'Your payment was sent. Your credits and Pro are shown above; a new purchase can take a minute to appear.']);
-      if (++tries > 30) return banner('Still confirming your payment', 'It is taking longer than usual. Reload this page in a minute. If it still does not show, write to us on the Support page: nothing is lost.', false), q('[data-paid-spin]').hidden = true;
+      if (++tries > 30) return banner('Still confirming your payment', 'It is taking longer than usual. Reload this page in a minute. If it still does not show, write to us on the Support page: nothing is lost.', false), $('[data-paid-spin]').hidden = true;
       setTimeout(function () { session().then(step); }, 2500);
     }
     banner('Confirming your payment…', 'This takes a few seconds. Keep this page open.', false);
+    $('[data-paid]').scrollIntoView();
     step();
   }
   shop.addEventListener('click', function (e) {
@@ -230,8 +251,14 @@
     if (t.hasAttribute('data-out')) return auth.signOut();
     if (t.hasAttribute('data-resend')) return auth.currentUser.sendEmailVerification().then(function () { say('We sent the email again.', true); }, fail);
     if (t.hasAttribute('data-del')) {
-      if (S.me && S.me.subscription && !S.me.subscription.ending) return say('This account has a Pro subscription that renews. Cancel it first with Manage subscription: deleting the account does not stop the payments.');
-      $('.del-ask').hidden = false; return;
+      // Always ask the server now: S.me may be missing (not loaded yet, failed, or the shop is off).
+      t.disabled = true; say('Checking your account…');
+      return renewing().then(function (st) {
+        t.disabled = false;
+        if (st === 'renews') return say('This account has a Pro subscription that renews. Cancel it first with Manage subscription: deleting the account does not stop the payments.');
+        if (st === 'unknown') return say('We could not check whether this account has a subscription that renews. Check your connection and press Delete account again.');
+        say(''); $('.del-ask').hidden = false;
+      });
     }
     if (t.hasAttribute('data-del-no')) { $('.del-ask').hidden = true; return; }
     if (t.hasAttribute('data-del-yes')) { busy(true); auth.currentUser.delete().catch(fail).then(function () { busy(false); }); }

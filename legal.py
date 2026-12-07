@@ -17,7 +17,7 @@ PLANS = [("Weekly", "5.99", "every week"), ("Monthly", "12.99", "every month"), 
 
 
 def _doc(head, FOOT, title, desc, path, h1, body, index=True):
-    pg = head(title, desc, path, None)
+    pg = head(title, desc, path, path)   # current page: lights its menu link (Pricing)
     if not index: pg = pg.replace('<link rel="canonical"', '<meta name="robots" content="noindex">\n<link rel="canonical"', 1)
     return (pg + f'<div class="page-head"><div class="wrap narrow"><h1 class="page-title">{h1}</h1></div></div>'
             f'<section style="padding-top:6px"><div class="wrap narrow"><div class="doc">{body}</div></div></section>' + FOOT)

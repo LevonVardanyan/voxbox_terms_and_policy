@@ -521,7 +521,7 @@
       var it = e.it;
       if (e.type === 'text') {
         var tx = (it.text || '').replace(/\n/g, ' ').trim(), w = it.weight || '', d = h('<span class="tx"></span>'); d.textContent = tx || kindLabel(e); VE.loadFont(it.font);
-        d.style.cssText = 'font-family:' + (it.font === 'cursive' ? 'cursive' : '"' + it.font + '"') + ',Roboto,sans-serif;font-weight:' + (/bold/.test(w) ? 700 : 400) + ';font-style:' + (/italic/.test(w) ? 'italic' : 'normal') + ';color:' + (it.color && it.color !== 'transparent' ? it.color : '#fff');
+        d.style.cssText = 'font-family:' + VE.fontCss(it.font).replace(/"/g, "'") + ';font-weight:' + (/bold/.test(w) ? 700 : 400) + ';font-style:' + (/italic/.test(w) ? 'italic' : 'normal') + ';color:' + (it.color && it.color !== 'transparent' ? it.color : '#fff');
         return d;
       }
       if (e.type === 'shape') { var s = h('<span class="sh"></span>'); if (it.fill && it.fill !== 'transparent' && it.fillOp !== 0) s.style.background = it.fill; return s; }
@@ -618,6 +618,7 @@
   // ── Record with the microphone ──
   P.record = function () {
     var rec = null, stream = null, chunks = [], t0 = 0, timer = 0, startPos = st.pos;
+    VE.recActive = function () { return !!rec && rec.state === 'recording'; };   // the page warns before it is left while this is true
     function stopAll() { clearInterval(timer); if (stream) stream.getTracks().forEach(function (t) { t.stop(); }); stream = null; }
     open({ title: 'Record', name: 'Record', hint: 'Record your voice. It is added at the playhead.', onClose: function () { if (rec && rec.state === 'recording') { rec.onstop = null; rec.stop(); } stopAll(); }, body: function (b) {
       b.innerHTML = ''; var time = h('<div class="ve-big">00:00</div>'), btn = h('<button class="ve-recbtn" aria-label="Record">' + ic('mic') + '</button>'), note = h('<p class="ve-info center">Tap to start</p>');
@@ -641,6 +642,8 @@
   var textTab = 'style', styleTab = 'text', fontCat = 'All';
   // ── text templates (data/caption_templates.dart: the built-in looks that are a style only; the 12 that need per-letter animation are left out) ──
   // [id, name, sample, font, size, weight, italic, align, color, stroke color, stroke width, background, its opacity, radius, pad H, pad V, letter spacing, line height]
+  // Three app looks name faces Google Fonts lacks (the app draws them with the iOS system face or Android's fallback): Copperplate -> Marcellus SC, cursive -> Dancing Script
+  // (Android's cursive face), Didot -> Bodoni Moda. VE.FONTALIAS maps the app names the same way for projects that still carry them.
   var TPL = [["classic_white_on_black","White on Black","Caption","Inter",40.0,600,0,"center","#FFFFFF",null,0,"#000000",1.0,0.0,12.0,6.0,0,1.2],
     ["classic_black_on_white","Black on White","Subtitle","Inter",40.0,600,0,"center","#000000",null,0,"#FFFFFF",1.0,0.0,12.0,6.0,0,1.2],
     ["classic_white_black_outline","White Outline","Hello","Archivo Black",40.0,700,0,"center","#FFFFFF","#000000",5.0,null,1.0,4,0,0,0,1.2],
@@ -668,7 +671,7 @@
     ["cine_01","Film Title","Story","Cormorant Garamond",40.0,700,0,"center","#FFFFFF",null,0,null,1.0,4,0,0,6.0,1.3],
     ["cine_02","Lower Third","Drama","Roboto",40.0,600,0,"center","#FFFFFF",null,0,"#1565C0",0.85,0.0,16.0,6.0,0,1],
     ["cine_03","Documentary","Hero","Cinzel",40.0,400,1,"center","#FFF9C4",null,0,"#000000",0.68,0.0,18.0,8.0,0,1.4],
-    ["cine_04","Vintage Cream","Title","Copperplate",40.0,500,0,"center","#D7CCC8","#3E2723",1.5,null,1.0,4,0,0,4.0,1],
+    ["cine_04","Vintage Cream","Title","Marcellus SC",40.0,500,0,"center","#D7CCC8","#3E2723",1.5,null,1.0,4,0,0,4.0,1],
     ["cine_05","News Ticker","Scene","Roboto",40.0,700,0,"center","#FFFFFF",null,0,"#B71C1C",0.95,0.0,30.0,8.0,0,1],
     ["cine_06","Silent Film","Frame","Cinzel",40.0,700,1,"center","#FFECB3",null,0,"#1A1A1A",0.9,12.0,28.0,14.0,0,1],
     ["cine_07","Widescreen","Mood","Roboto",40.0,400,0,"center","#FFFFFF",null,0,null,1.0,4,0,0,10.0,1.8],
@@ -686,7 +689,7 @@
     ["social_09","White Card","Story","Roboto",40.0,600,0,"center","#1A1A1A",null,0,"#FFFFFF",0.92,16.0,22.0,14.0,0,1.3],
     ["social_10","Teal Accent","Live","Roboto",40.0,800,0,"center","#FFFFFF",null,0,"#00897B",0.9,0.0,16.0,6.0,0,1],
     ["creative_01","Ultra Wide","Spark","Pacifico",40.0,300,0,"center","#FFFFFF",null,0,null,1.0,4,0,0,16.0,1],
-    ["creative_02","Handwritten","Dream","cursive",40.0,700,0,"center","#FFFFFF","#880E4F",2.0,null,1.0,4,0,0,0,1.3],
+    ["creative_02","Handwritten","Dream","Dancing Script",40.0,700,0,"center","#FFFFFF","#880E4F",2.0,null,1.0,4,0,0,0,1.3],
     ["creative_03","Typewriter","Magic","Lobster",40.0,500,0,"center","#ECEFF1",null,0,"#263238",0.85,0.0,16.0,10.0,1.5,1.6],
     ["creative_04","Invert","Shine","Roboto",40.0,900,0,"center","#000000",null,0,"#FFFFFF",1.0,0.0,8.0,2.0,0,1],
     ["creative_05","Retro Gold","Wild","Bungee Shade",40.0,700,0,"center","#FFD54F","#4E342E",2.5,null,1.0,4,0,0,3.0,1],
@@ -694,7 +697,7 @@
     ["creative_07","Neon Sign","Bloom","Sacramento",40.0,900,0,"center","#FF4081","#FF4081",1.0,null,1.0,4,0,0,2.0,1],
     ["creative_08","Chalk","Rise","Roboto",40.0,400,1,"center","#FFFFFF","#FFFFFF",1.0,null,1.0,4,0,0,0,1.4],
     ["creative_09","Comic","Beats","Roboto",40.0,900,0,"center","#FFEB3B","#000000",3.0,"#FFFFFF",0.9,24.0,20.0,12.0,0,1],
-    ["creative_10","Elegant Center","Flow","Didot",40.0,400,0,"center","#FFFFFF",null,0,"#000000",0.3,0.0,30.0,18.0,5.0,1.5]];
+    ["creative_10","Elegant Center","Flow","Bodoni Moda",40.0,400,0,"center","#FFFFFF",null,0,"#000000",0.3,0.0,30.0,18.0,5.0,1.5]];
   // the 12 "featured" looks (data/caption_templates.dart, _kFeaturedTemplates): a display font and a per-letter animation each. They come first in Text > Templates;
   // Auto Captions leaves out the looks that carry an animation, as the app does.
   // [id, name, sample, font, size, bold, italic, colour, stroke colour, stroke width, letter spacing, [letter animation, ms, stagger] in, the same out, background [colour, opacity, radius, pad h, pad v]]

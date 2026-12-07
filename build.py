@@ -18,9 +18,14 @@ import os, html, json
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 import hashlib
+# Old simple editors, replaced by the app ports (ve/, mx/, dp/). studio.py still names them, but the
+# port pages drop their script tag; the check after the build makes sure no page links them.
+RETIRED = {"mixer.js", "drum.js", "editor.js"}
 def ver(name):
     """File URL with its content hash, so browsers and the CDN never pair new pages with an old cached copy."""
-    return f"/{name}?v=" + hashlib.md5(open(os.path.join(ROOT, name), "rb").read()).hexdigest()[:8]
+    full = os.path.join(ROOT, name)
+    if name in RETIRED and not os.path.exists(full): return f"/{name}?v=retired"
+    return f"/{name}?v=" + hashlib.md5(open(full, "rb").read()).hexdigest()[:8]
 PLAY = "https://play.google.com/store/apps/details?id=com.zaza.beatbox"
 IOS = "https://apps.apple.com/app/voxbox-ai-video-audio-editor/id6758082200"
 MAIL = "development@zazavoxbox.com"
@@ -86,9 +91,11 @@ SLUGS = {"splitParts": "remove-vocals", "aiVideo": "ai-video-generator", "captio
 ICON_NAMES = sorted({t[4] for t in TOOLS if not t[4].startswith("svg:")} |
                     {"search", "arrow_forward", "school", "check_circle", "menu", "auto_awesome", "block", "tune", "4k", "library_music", "cloud_sync", "play_arrow", "language", "devices", "download", "video_call", "upload_file", "lock", "qr_code_2", "pause", "stop", "undo", "redo", "zoom_in", "zoom_out", "content_cut", "delete", "content_copy", "mic", "add", "volume_up", "skip_previous", "person", "logout", "close", "volume_off", "image", "videocam", "movie", "music_note", "volume_off", "content_cut", "headphones", "first_page", "last_page", "ios_share", "tune", "trending_up", "trending_down", "title", "aspect_ratio", "fit_screen", "arrow_back", "photo_library", "graphic_eq", "add_photo_alternate", "grid_on", "circle", "stop_circle"} |
                     # the video editor port (ve.py)
-                    {"ac_unit", "add", "add_photo_alternate", "animation", "arrow_back", "aspect_ratio", "audiotrack", "auto_awesome", "block", "blur_linear", "blur_on", "border_color", "brightness_high", "brightness_low", "change_history", "chevron_left", "chevron_right", "close", "colorize", "content_copy", "content_cut", "content_paste", "contrast", "crop", "delete", "device_thermostat", "download", "edit", "exposure", "filter_none", "find_replace", "fit_screen", "flip", "format_align_center", "format_align_left", "format_align_right", "format_color_fill", "fullscreen", "fullscreen_exit", "gradient", "grid_on", "grid_view", "image", "layers", "link_off", "mic", "movie", "music_note", "opacity", "open_in_full", "palette", "phone_android", "photo_camera", "play_circle", "redo", "remove", "restart_alt", "rotate_90_degrees_cw", "shuffle", "speed", "stacks", "swap_horiz", "sync_alt", "text_fields", "title", "tonality", "transform", "tune", "undo", "vignette", "volume_off", "volume_up", "wallpaper", "water_drop", "wb_sunny", "arrow_upward", "arrow_downward", "rotate_right", "rotate_left", "unfold_more", "unfold_less", "touch_app"})
+                    {"ac_unit", "add", "add_photo_alternate", "animation", "arrow_back", "aspect_ratio", "audiotrack", "auto_awesome", "block", "blur_linear", "blur_on", "border_color", "brightness_high", "brightness_low", "change_history", "chevron_left", "chevron_right", "close", "colorize", "content_copy", "content_cut", "content_paste", "contrast", "crop", "delete", "device_thermostat", "download", "edit", "exposure", "filter_none", "find_replace", "fit_screen", "flip", "format_align_center", "format_align_left", "format_align_right", "format_color_fill", "fullscreen", "fullscreen_exit", "gradient", "grid_on", "grid_view", "image", "layers", "link_off", "mic", "movie", "music_note", "opacity", "open_in_full", "palette", "phone_android", "photo_camera", "play_circle", "redo", "remove", "restart_alt", "rotate_90_degrees_cw", "shuffle", "speed", "stacks", "swap_horiz", "sync_alt", "text_fields", "title", "tonality", "transform", "tune", "undo", "vignette", "volume_off", "volume_up", "wallpaper", "water_drop", "wb_sunny", "arrow_upward", "arrow_downward", "rotate_right", "rotate_left", "unfold_more", "unfold_less", "touch_app"} |
+                    # site header, home, support, account
+                    {"expand_more", "account_circle", "toll", "workspace_premium", "save", "public", "storage", "error"})
 FONTS = ("https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700&display=swap",
-         "https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0&icon_names=" + ",".join(ICON_NAMES) + "&display=block")
+         "https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0&icon_names=" + ",".join(ICON_NAMES) + "&display=swap")
 
 def icon(spec, cls=""):
     if spec.startswith("svg:"):
@@ -141,11 +148,49 @@ def phone(src, alt):
 
 import tutorials as _tut0
 TUT_INDEX = [[t['title'], f"/tutorials/{a['slug']}/{t['slug']}/", a['name']] for a in _tut0.load() for t in a['tutorials']]
-NAV = [("/online/", "Online tools"), ("/ai/", "AI tools"), ("/tutorials/", "Tutorials"), ("/app/", "The app"), ("/tools/", "App tools"), ("/models/", "AI models"), ("/app/#pricing", "Pricing"), ("/support/", "Support")]
-WORD = '<a class="word" href="/"><b>VoxBox</b><small>AI Media Editor</small></a>'
+import legal as _legal0, online as _on0, studio as _st0, ai as _ai0
+# The header: one "Tools" menu (three columns: free in the browser / AI tools with credits / in the
+# phone app), then Tutorials, The app, Pricing, Support. Names and lines come from the tool lists
+# (studio.py / online.py, ai.py, TOOLS above); the online lines are shortened for the menu.
+_ONLINE_ALL = {a[0]: (a[2].replace(" online", ""), a[4]) for a in _st0.APPS + _st0.VIDEO}
+_ONLINE_ALL.update({t[0]: (t[3].replace(" online", ""), t[5]) for t in _on0.TOOLS})
+MENU_ONLINE = [("video-editor", "Clips, text and music in one video"), ("mixer", "Songs and your voice on tracks"), ("drum-pad", "Play and record beats"),
+               ("audio-trimmer", "Cut the part you need"), ("video-to-mp3", "Save the sound of a video")]
+MENU_AI = ["remove-vocals", "remove-noise", "text-to-speech", "song", "music"]
+MENU_APP = [("/ai-video-generator/", "aiVideo"), ("/talking-photo/", "talkingPhoto"), ("/auto-captions/", "captions"), ("/tools/#dubVideo", "dubVideo")]
+ONLINE_N = len(_on0.TOOLS) + len(_st0.APPS) + len(_st0.VIDEO)
+PRICING_HREF = "/pricing/" if _legal0.WEB_PAY_LIVE else "/app/#pricing"
+TOOL_PATHS = ("/online/", "/ai/", "/tools/", "/models/")
+NAV = [("/tutorials/", "Tutorials"), ("/app/", "The app"), (PRICING_HREF, "Pricing", "/pricing/"), ("/support/", "Support")]
+WORD = '<a class="word" href="/" aria-label="VoxBox home"><b>VoxBox</b><small>AI Media Editor</small></a>'
+
+def _mi(href, ic, name, line):
+    return f'<a class="mi" href="{href}"><span class="mi-ic">{icon(ic)}</span><span class="mi-t"><b>{html.escape(name)}</b><span>{html.escape(line)}</span></span></a>'
+
+def _mega():
+    _ai_t = {t[0]: t for t in _ai0.TOOLS}
+    col1 = "".join(_mi(f"/online/{s}/", _ONLINE_ALL[s][1], _ONLINE_ALL[s][0], line) for s, line in MENU_ONLINE)
+    col2 = "".join(_mi(f"/ai/{s}/", _ai_t[s][5], _ai_t[s][3], _ai_t[s][4]) for s in MENU_AI)
+    col3 = "".join(_mi(h, T[t][4], T[t][1], T[t][2]) for h, t in MENU_APP) + _mi("/models/", "movie", "AI video models", "Gemini Omni, Kling, Grok, Seedance")
+    def col(head_, sub, items, all_href, all_text):
+        return (f'<div class="mega-col"><p class="mega-h">{head_}</p><p class="mega-s">{sub}</p>{items}'
+                f'<a class="mega-all" href="{all_href}">{all_text}<span class="ms" aria-hidden="true">arrow_forward</span></a></div>')
+    return ('<div class="mega" id="tools-menu">'
+            + col("Free online", "In your browser, no install", col1, "/online/", f"All {ONLINE_N} online tools")
+            + col('AI tools <img src="/icons/credit.svg" alt="" width="14" height="14">', "In your browser, paid with credits", col2, "/ai/", "All AI tools")
+            + col("In the app", "iPhone, iPad and Android", col3, "/tools/", f"All {len(TOOLS)} app tools")
+            + '</div>')
+MEGA = None
 
 def head(title, desc, path, current=None):
-    links = "".join(f'<a href="{h}"{" aria-current=\"page\"" if h == current else ""}>{t}</a>' for h, t in NAV)
+    global MEGA
+    if MEGA is None: MEGA = _mega()
+    def link(n):
+        h, t = n[0], n[1]
+        on = current is not None and current in (h, n[2] if len(n) > 2 else h)
+        return f'<a href="{h}"{" aria-current=\"page\"" if on else ""}>{t}</a>'
+    links = "".join(link(n) for n in NAV)
+    tools_on = " on" if current in TOOL_PATHS else ""
     url = "https://zazavoxbox.com" + path
     return f'''<!DOCTYPE html>
 <html lang="en">
@@ -170,19 +215,24 @@ def head(title, desc, path, current=None):
 <link rel="stylesheet" href="{FONTS[0]}">
 <link rel="stylesheet" href="{FONTS[1]}">
 <link rel="stylesheet" href="{ver("styles.css")}">
+<script>(function(d){{d.classList.add('js');var k=0,ok=function(){{if(!k){{k=1;d.classList.add('ms-ok')}}}};try{{document.fonts.load('24px "Material Symbols Outlined"').then(ok,ok)}}catch(e){{ok()}}setTimeout(ok,2500)}})(document.documentElement)</script>
 </head>
 <body>
+<a class="skip" href="#main">Skip to content</a>
 <header class="top">
   <div class="wrap top-row">
     {WORD}
-    <nav class="nav" aria-label="Main">{links}</nav>
-    <a class="pill get" data-get href="/#download"><span class="ms" style="font-size:20px">download</span>Get the app</a>
+    <nav class="nav" id="site-nav" aria-label="Main">
+      <div class="nav-tools"><button class="nav-btn{tools_on}" type="button" aria-expanded="false" aria-controls="tools-menu">Tools<span class="ms" aria-hidden="true">expand_more</span></button>{MEGA}</div>
+      {links}
+    </nav>
+    <a class="pill get" data-get href="/#download"><span class="ms" aria-hidden="true" style="font-size:20px">download</span>Get the app</a>
     <a class="hdr-cred" href="/account/" hidden><img src="/icons/credit.svg" alt=""><b></b></a>
-    <a class="acct-btn" href="/account/" aria-label="Account" title="Account"><span class="ms">person</span><b></b></a>
-    <button class="menu" aria-label="Menu" aria-expanded="false"><span class="ms">menu</span></button>
+    <a class="acct-btn" href="/account/" aria-label="Account" title="Account"><span class="ms" aria-hidden="true">person</span><b></b></a>
+    <button class="menu" type="button" aria-label="Menu" aria-expanded="false" aria-controls="site-nav"><span class="ms" aria-hidden="true">menu</span></button>
   </div>
 </header>
-<main>
+<main id="main">
 '''
 
 FOOT = f'''</main>
@@ -190,7 +240,7 @@ FOOT = f'''</main>
   <div class="wrap">
     <div class="foot-grid">
       <div>{WORD}<p>AI video and audio editor for iPhone, iPad and Android, by Zaza Media Apps.</p></div>
-      <div><h4>App</h4><a href="/tools/">All tools</a><a href="/online/">Free online tools</a><a href="/tutorials/">Tutorials</a><a href="/models/">AI video models</a><a href="/app/">About the app</a><a href="/app/#pricing">Pro and credits</a><a href="/get">Download</a></div>
+      <div><h4>App</h4><a href="/tools/">All tools</a><a href="/online/">Free online tools</a><a href="/ai/">AI tools online</a><a href="/tutorials/">Tutorials</a><a href="/models/">AI video models</a><a href="/app/">About the app</a><a href="/app/#pricing">Pro and credits</a><a href="/get">Download</a></div>
       <div><h4>Help</h4><a href="/faq/">FAQ</a><a href="/support/">Support</a><a href="/press/">Press</a></div>
       <div><h4>Legal</h4><a href="/privacy-policy/">Privacy policy</a><a href="/terms-of-use/">Terms of use</a><a href="/refund-policy/">Refund policy</a><a href="/acceptable-use/">Acceptable use</a><a href="/app-ads.txt">app-ads.txt</a></div>
     </div>
@@ -198,11 +248,24 @@ FOOT = f'''</main>
   </div>
 </footer>
 <a class="float-get" data-get href="/#download"><img src="/media/icon-256.png" alt=""><span>VoxBox<small>Free on iPhone and Android</small></span><span class="btn btn-grad">Get</span></a>
-<script>window.TUTS = {json.dumps(TUT_INDEX)};window.TOOLS = {json.dumps([{"id": t[0], "n": t[1], "l": t[2], "i": t[4], "k": t[6], "w": t[7], "o": WEB.get(t[0], "")} for t in TOOLS])};</script>
+<script>window.TUTS = {json.dumps(TUT_INDEX)};window.TOOLS = {json.dumps([{"id": t[0], "n": t[1], "l": t[2], "i": t[4], "k": t[6], "w": t[7], "o": WEB.get(t[0], ""), "a": _ai0.WEB_AI.get(t[0], "")} for t in TOOLS])};</script>
 <script src="{ver("site.js")}" defer></script>
 </body>
 </html>
 '''
+
+# The online tools for the searches on Home and /tools/ (site.js): name, line, icon and the words people
+# type (titles + online.py EXTRA_WORDS + a few file types the tools take or save, from lab.js/video.js/ve).
+SEARCH_EXTRA = {"video-editor": "mp4", "video-trimmer": "mp4", "mute-video": "mp4", "add-music-to-video": "mp4", "video-collage": "mp4",
+                "video-to-mp3": "mp4 mov", "video-to-gif": "mp4", "audio-converter": "mp4 to mp3"}
+def _online_search():
+    out = []
+    for a in _st0.APPS + _st0.VIDEO:
+        out.append({"s": a[0], "n": a[2].replace(" online", ""), "l": a[3], "i": a[4], "w": " ".join([a[1], _on0.EXTRA_WORDS.get(a[0], ""), SEARCH_EXTRA.get(a[0], "")])})
+    for t in _on0.TOOLS:
+        out.append({"s": t[0], "n": t[3].replace(" online", ""), "l": t[4], "i": t[5], "w": " ".join([t[2], _on0.EXTRA_WORDS.get(t[0], ""), SEARCH_EXTRA.get(t[0], "")]), "p": int(t[1] in _on0.PRO)})
+    return out
+ONLINE_JS = f'<script>window.ONLINE = {json.dumps(_online_search())};</script>'
 
 LANGS = ["English", "Español", "Français", "Deutsch", "Italiano", "Português", "Русский", "Українська", "Polski", "Nederlands",
          "Türkçe", "العربية", "فارسی", "हिन्दी", "Bahasa Indonesia", "Tiếng Việt", "ไทย", "日本語", "한국어", "简体中文", "繁體中文"]
@@ -222,8 +285,8 @@ def demo_audio(id_, tid, tracks, modes, title, lead, quote="", wide=False):
 
 ASK_CHIPS = ["remove vocals", "make a song", "subtitles", "voiceover", "noise", "animate a photo"]
 
-home = head("VoxBox — AI Video & Audio Editor for iPhone and Android",
-            "VoxBox is one app to make videos, songs and voiceovers with AI, remove vocals and noise, add captions, and edit audio and video. Free for iPhone, iPad and Android.",
+home = head("VoxBox — Online Video & Audio Editor with AI Tools",
+            "Edit video and audio in your browser: a video editor, an audio mixer, a drum pad and quick tools, plus AI tools that remove vocals and make voices and songs.",
             "/")
 import online as _on_early, studio as _st_early
 ONLINE_COUNT = len(_on_early.TOOLS) + len(_st_early.APPS) + len(_st_early.VIDEO)
@@ -233,34 +296,42 @@ ONLINE_PICKS = [(s,) + _all_online[s] for s in ["video-editor", "mixer", "drum-p
 # Home is the hub of the online tools; everything that describes the phone app lives on /app/.
 def _oc(slug, h1, lead, ic, pro=False):
     return ui.card(f"/online/{slug}/", h1.replace(" online", ""), lead, ui.tool_media(slug, icon(ic)), '<span class="need"><img src="/icons/star.svg" alt="">Pro</span>' if pro else "")
+HOME_CHIPS = ["cut a video", "remove vocals", "video to mp3", "add music to video", "ringtone", "text to speech"]
+def ask_box(placeholder, chips):
+    return (f'<div class="ask" id="ask" role="search"><label class="ask-field"><span class="ms" aria-hidden="true">search</span>'
+            f'<input type="search" placeholder="{placeholder}" aria-label="{placeholder}" autocomplete="off"></label>'
+            f'<div class="ask-chips">{"".join(f"<button class=chip type=button>{c}</button>" for c in chips)}</div>'
+            '<div class="ask-results" aria-live="polite"></div></div>')
+# Home = the web product (online tools + AI tools in the browser); the phone app's pitch is /app/.
+# The picture is a real screenshot of /online/video-editor/ with its demo clips (VE.demo()).
 HOME_HERO = f'''
-<section class="hero">
+<section class="hero home-web">
   <div class="wrap hero-grid">
     <div>
-      <h1 class="page-title">Online video and audio editor, with AI.</h1>
-      <p class="lead">Make videos, songs and voices with AI. VoxBox is one app for everything you hear and see: create with AI, fix your recordings, and finish your clip in a real audio and video editor.</p>
-      <div class="hero-web"><a class="btn btn-grad" href="#online"><span class="ms">play_arrow</span>Use the tools online</a><span>{ONLINE_COUNT} tools work right here in your browser. No install.</span></div>
-      <p class="small hero-or">Or get the app for everything:</p>
-      {stores()}
+      <h1 class="page-title">Edit video and audio online, with AI.</h1>
+      <p class="lead">A video editor, an audio mixer, a drum pad and {ONLINE_COUNT - 3} quick tools that run in your browser, free and with no install. Plus AI tools that remove vocals and noise and make voices, songs and music, paid with credits.</p>
+      <div class="hero-cta"><a class="btn btn-grad" href="/online/video-editor/"><span class="ms" aria-hidden="true">videocam</span>Open the video editor</a><a class="btn btn-soft" href="/online/">All online tools</a></div>
+      {ask_box("What do you want to do?", HOME_CHIPS)}
       <div class="facts">
-        <span class="fact"><span class="ms" style="font-size:18px">download</span><b>1M+</b> downloads on Google Play</span>
-        <span class="fact"><span class="ms" style="font-size:18px">devices</span>iPhone, iPad, Android</span>
-        <span class="fact"><span class="ms" style="font-size:18px">language</span><b>21</b> languages</span>
+        <span class="fact"><span class="ms" aria-hidden="true">lock</span>Free tools keep your files on your device</span>
+        <a class="fact" href="/ai/"><img src="/icons/credit.svg" alt="" width="16" height="16">AI tools with credits</a>
+        <a class="fact" href="/app/"><span class="ms" aria-hidden="true">devices</span>Also an app for iPhone and Android</a>
       </div>
     </div>
-    <div class="hero-phone rv">{phone("home", "VoxBox Home screen")}</div>
+    <div class="hero-shot rv"><div class="browser"><div class="browser-bar" aria-hidden="true"><i></i><i></i><i></i><span>zazavoxbox.com/online/video-editor/</span></div>
+      <a href="/online/video-editor/"><img src="/media/web/hero-video-editor.webp" width="1216" height="678" alt="The VoxBox online video editor with demo clips on its timeline" fetchpriority="high"></a></div></div>
   </div>
 </section>
 '''
-def _shot(slug, alt):
-    return f'<img class="shot" src="/media/web/{slug}.jpg" alt="{alt}" loading="lazy" style="object-position:0 0">'
 _olinks = [(a[0], a[2], a[4]) for a in _st_early.VIDEO] + [(t[0], t[3], t[5]) for t in _on_early.TOOLS]
 HOME_ONLINE = f'''
 <section id="online" style="padding-top:20px">
   <div class="wrap">
     <div class="sec-head"><h2 class="sec-title">Edit right here in your browser</h2><p class="lead">Three full editors and {ONLINE_COUNT - 3} quick tools. No install, and your files stay on your device.</p></div>
-    {ui.cards([ui.card(f"/online/{a[0]}/", a[2].replace(" online", ""), a[3], _shot(a[0], a[2]), '<span class="need web">Open</span>') for a in _st_early.APPS], "tiles three")}
-    <div class="olinks">{"".join(f'<a href="/online/{s}/">{icon(ic)}<span>{h.replace(" online", "")}</span></a>' for s, h, ic in _olinks)}<a class="all" href="/online/">All online tools<span class="ms">arrow_forward</span></a></div>
+    {ui.cards([ui.card(f"/online/{a[0]}/", a[2].replace(" online", ""), a[3], ui.tool_media(a[0], icon(a[4])), '<span class="need web">Open</span>') for a in _st_early.APPS], "tiles three")}
+    <div class="olinks">{"".join(f'<a href="/online/{s}/">{icon(ic)}<span>{h.replace(" online", "")}</span></a>' for s, h, ic in _olinks)}<a class="all" href="/online/">All online tools<span class="ms" aria-hidden="true">arrow_forward</span></a></div>
+    <div class="sec-head" style="margin-top:44px"><h2 class="sec-title">AI tools, in your browser too</h2><p class="lead">They run on our server and use credits from your VoxBox account, the same credits as in the app. Each tool shows its price before it runs.</p></div>
+    <div class="olinks">{"".join(f'<a href="/ai/{t[0]}/">{icon(t[5])}<span>{t[3]}</span></a>' for t in _ai0.TOOLS)}<a class="all" href="/ai/">All AI tools<span class="ms" aria-hidden="true">arrow_forward</span></a></div>
   </div>
 </section>
 '''
@@ -421,7 +492,8 @@ DEMO_SCRIPTS = f'''<script>window.CAP_WORDS = {json.dumps(CAP_WORDS)};</script>
 '''
 import re as _re
 _home_promo = _re.sub(r'<div class="editors">.*?</div>\n', '', PROMO[:PROMO.index('<section id="editors">')], count=1, flags=_re.S)
-home += HOME_HERO + HOME_ONLINE + _home_promo + DOWNLOAD + DEMO_SCRIPTS
+_home_promo = _home_promo.replace('<div class="banner rv">', '<div class="sec-head"><h2 class="sec-title">Even more in the VoxBox app</h2><p class="lead">AI video, talking photos, auto captions and the full editors, on iPhone, iPad and Android. <a href="/app/">About the app →</a></p></div><div class="banner rv">', 1)
+home += HOME_HERO + HOME_ONLINE + _home_promo + DOWNLOAD + DEMO_SCRIPTS + ONLINE_JS
 app_page = head("The VoxBox app — AI video and audio editor for iPhone and Android",
                 "VoxBox is one app to make videos, songs and voiceovers with AI, remove vocals and noise, add captions, and edit audio and video. Free for iPhone, iPad and Android.",
                 "/app/", "/app/")
@@ -448,13 +520,13 @@ home += FOOT
 tools = head("All tools — VoxBox", "Every tool in VoxBox: AI video, songs, voices, remove vocals, captions, noise removal, voice effects, trim, convert and more.", "/tools/", "/tools/")
 tools += f'''<div class="page-head"><div class="wrap"><h1 class="page-title">All tools</h1>
 <p class="lead">{len(TOOLS)} tools in five groups, as in the app. <span class="gem" style="vertical-align:2px"><img src="/icons/credit.svg" alt="">Credits</span> tools run on our servers and show their price first. <span class="star" style="vertical-align:2px"><img src="/icons/star.svg" alt="">Pro</span> tools are free to try and need Pro to export.</p>
-<div class="ask" id="ask"><label class="ask-field"><span class="ms">search</span><input type="search" placeholder="Search tools" aria-label="Search tools" autocomplete="off" data-filter></label></div></div></div>
-<section style="padding-top:10px"><div class="wrap"><div id="tool-groups">'''
+<div class="ask" id="ask" role="search"><label class="ask-field"><span class="ms" aria-hidden="true">search</span><input type="search" placeholder="Search tools" aria-label="Search tools" autocomplete="off" data-filter></label></div></div></div>
+<section style="padding-top:10px"><div class="wrap"><div class="tg-online" id="online-hits" hidden><div class="group-head big">Free online tools</div><p class="small" style="margin:-6px 0 10px">These work right here in your browser.</p><div class="rows cols"></div></div><div id="tool-groups">'''
 for g, gname in GROUPS:
     tools += f'<div class="rv tg-group"><div class="group-head big">{gname}</div>' + ui.cards([tool_card(t[0]) for t in TOOLS if t[3] == g]) + '</div>'
 tools += f'''</div><p class="ask-none" id="no-tools" hidden>No tool matches. Try “vocals”, “video” or “voice”.</p></div></section>
 <section><div class="wrap"><div class="cta rv"><img class="app-icon" src="/media/icon-256.png" alt=""><h2 class="sec-title">Try them all for free</h2><p class="lead">Every tool is one tap away on Home.</p>{stores()}</div></div></section>
-'''
+''' + ONLINE_JS
 tools += FOOT
 
 # ─────────────────────────────── Models ───────────────────────────────
@@ -534,7 +606,14 @@ support += f'''<div class="page-head"><div class="wrap"><h1 class="page-title">S
     <div class="card rv"><h3>Cancel a subscription</h3><p>iPhone: Settings → your name → Subscriptions. Android: Google Play → Payments &amp; subscriptions → Subscriptions.</p></div>
     <div class="card rv"><h3>Restore Pro</h3><p>Use the same Apple ID or Google account, open the Pro screen and tap Restore.</p></div>
     <div class="card rv"><h3>Credits missing</h3><p>Failed generations are refunded automatically. If your balance still looks wrong, email us.</p></div>
-    <div class="card rv"><h3>Export problems</h3><p>Make sure there is free space on your phone and keep VoxBox open until the export finishes.</p></div>
+    <div class="card rv"><h3>Export problems in the app</h3><p>Make sure there is free space on your phone and keep VoxBox open until the export finishes.</p></div>
+  </div>
+  <div class="faq-group" style="max-width:none;margin-left:0">On the website</div>
+  <div class="cards">
+    <div class="card rv"><h3>Export fails in the browser</h3><p>Videos are made inside your browser, so keep the tab open until the export finishes. The first export downloads the video engine: if it could not be loaded, check your connection and try again. Long videos need a lot of memory; on a phone, export a shorter part or use a computer.</p></div>
+    <div class="card rv"><h3>Where are my browser projects?</h3><p>The video editor, the audio mixer and the drum pad keep your projects in this browser, on this device. They are not uploaded and do not move to another browser or device. Clearing the site’s data, or closing a private window, removes them, so save the finished video or mix as a file.</p></div>
+    <div class="card rv"><h3>Which browsers work?</h3><p>Recent Chrome, Edge, Safari and Firefox, on computers and phones. The tools use the browser’s Web Audio for sound, its recorder for the microphone, and a WebAssembly build of FFmpeg to make video files. A computer is faster for long videos.</p></div>
+    <div class="card rv"><h3>AI tools on the website</h3><p>They run on our server and use the credits of your VoxBox account, the same balance as in the app. The price shows before a run starts, and a failed run gives its credits back.</p></div>
   </div>
   <p style="margin-top:24px"><a href="/faq/">More answers in the FAQ →</a></p>
 </div></section>
@@ -659,6 +738,18 @@ PAGES.update(_online.pages(head, FOOT, stores, tool_row, icon, ver, _studio.rows
 PAGES.update(_studio.pages(head, FOOT, stores, tool_row, icon, ver))
 import account as _account
 PAGES.update(_account.pages(head, FOOT, ver))
+# /account/: a side panel next to the sign-in card on wide screens — what an account gives (facts from
+# account.js: Pro from the app is shown and counts here; ai.py: credits are shared with the app; online.py: no sign-up).
+ACCT_SIDE = ('<aside class="acct-side" aria-labelledby="acct-side-h"><h2 id="acct-side-h">With a VoxBox account</h2><ul>'
+             '<li><span class="as-ic"><img src="/icons/credit.svg" alt="" width="20" height="20"></span><span><b>One credit balance</b>The same credits on this website and in the VoxBox app. Sign in to the app with the same account.</span></li>'
+             '<li><span class="as-ic"><span class="ms" aria-hidden="true">auto_awesome</span></span><span><b>AI tools on the web</b>Remove vocals or noise, text to speech, speech to text, AI music and songs, in your browser. A failed run gives its credits back.</span></li>'
+             '<li><span class="as-ic"><img src="/icons/star.svg" alt="" width="20" height="20"></span><span><b>Pro</b>Pro from the app counts here too. It lets you save from the Pro tools (Equalizer, Reverb and echo, Voice changer) and export videos that use Pro features in the online editor.</span></li>'
+             '</ul><p class="small">The free online tools work without an account.</p></aside>')
+_ak = "account/index.html"
+if _ak in PAGES and '<div class="wrap narrow"><div id="acct"' in PAGES[_ak]:
+    PAGES[_ak] = PAGES[_ak].replace('<div class="wrap narrow"><div id="acct"', '<div class="wrap narrow acct-wrap">' + ACCT_SIDE + '<div id="acct"', 1)
+else:
+    print("NOTE: /account/ markup changed; the side panel was not added")
 import ai as _ai
 PAGES.update(_ai.pages(head, FOOT, stores, tool_row, icon, ver))
 import legal as _legal
@@ -678,6 +769,7 @@ for p, s in PAGES.items():
     with open(full, "w", encoding="utf-8") as f:
         f.write(s)
     print("wrote", p, len(s))
+    for _r in RETIRED: assert f'/{_r}?' not in s, f"{p} links the retired {_r}"
 # sitemap: every generated page, plus the hand-kept pages already listed
 import re as _re
 _sm = os.path.join(ROOT, "sitemap.xml")

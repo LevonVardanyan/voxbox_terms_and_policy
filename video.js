@@ -26,13 +26,17 @@
     }).catch(function (e) { loading = null; throw e; }));
   }
 
-  window.VBV = { engine: engine, hooks: hooks, loaded: function () { return !!ff; } };
+  // Cancel: stop the engine where it is (the next job loads it again)
+  function cancel() { var f = ff; ff = null; loading = null; if (f) { try { f.terminate(); } catch (e) {} } }
+  // delete work files; a stopped engine has none left
+  function clean(f, names) { names.forEach(function (n) { if (!n || !f || !f.loaded) return; try { f.deleteFile(n).catch(function () {}); } catch (e) {} }); }
+  window.VBV = { engine: engine, hooks: hooks, loaded: function () { return !!ff; }, cancel: cancel, clean: clean };
   var root = document.getElementById('vlab'); if (!root) return;
   var tool = root.getAttribute('data-tool');
   var $ = function (s) { return root.querySelector(s); };
-  var file = null, music = null, dur = 0, url = '';
+  var file = null, music = null, dur = 0, url = '', job = 0;
   hooks.msg = function (t) { root.querySelectorAll('[data-msg]').forEach(function (e) { e.textContent = t; }); };
-  hooks.prog = function (p) { $('[data-prog]').textContent = Math.round(p * 100) + '%'; };
+  hooks.prog = function (p) { if (root.getAttribute('data-state') === 'saving') VBT.prog(root, p); };
   var st = { start: 0, end: 1, cut: 'exact', mode: 'replace', vol: 100, gstart: 0, glen: 4, gw: 480 };
   var vid = $('video');
 
@@ -48,8 +52,13 @@
     if (tool === 'vgif') { $('[data-gstart]').textContent = fmt(st.gstart); $('[data-glen]').textContent = st.glen + ' s'; }
     if (tool === 'vmusic') { $('[data-vol]').textContent = st.vol + '%'; $('[data-mname]').textContent = music ? music.name : 'No music chosen yet'; $('[data-save]').disabled = !music; }
   }
+  var AUD = /\.(mp3|wav|m4a|aac|ogg|oga|opus|flac|aif|aiff|caf|amr|wma)$/i;
+  function isAudio(f) { return /^audio\//.test(f.type) || (!/^video\//.test(f.type) && AUD.test(f.name)); }
+  function setMusic(f) { music = f || null; err(''); info(); }
   function open(f) {
     if (!f) return; err('');
+    if (tool === 'vmusic' && file && isAudio(f)) return setMusic(f);   // a song dropped on the page with a video open: it is the music
+    if (isAudio(f)) return err('“' + f.name + '” is a sound, not a video. Choose a video file.');
     if (f.size > 900 * 1048576) return err('This video is too big for the browser. Use the VoxBox app for long videos.');
     file = f; if (url) URL.revokeObjectURL(url); url = URL.createObjectURL(f); show('loading'); msg('Opening ' + f.name + '…');
     vid.onloadedmetadata = function () {
@@ -58,7 +67,7 @@
       root.querySelectorAll('input[data-k]').forEach(function (i) { var k = i.getAttribute('data-k'); if (k === 'start') i.value = 0; if (k === 'end') i.value = 1000; if (k === 'gstart') { i.max = Math.max(0, Math.floor((dur - 1) * 10)); i.value = 0; } if (k === 'glen') { i.max = Math.min(10, Math.max(1, Math.floor(dur))); i.value = st.glen; } });
       $('[data-name]').textContent = f.name; $('[data-dur]').textContent = fmt(dur) + ' · ' + (f.size / 1048576).toFixed(1) + ' MB'; show('ready'); info();
     };
-    vid.onerror = function () { show('empty'); err('This video could not be opened. Try an MP4, MOV or WebM file.'); };
+    vid.onerror = function () { file = null; show('empty'); err('“' + f.name + '” could not be opened. Try an MP4, MOV or WebM file.'); };
     vid.src = url;
   }
   function args(inN, outN, musN, webm) {
@@ -71,38 +80,49 @@
     return ['-i', inN, '-i', musN, '-map', '0:v:0', '-map', '1:a:0', '-c:v', 'copy'].concat(ac, ['-af', 'volume=' + v, '-t', dur.toFixed(3), outN]);
   }
   function save() {
-    if (!file) return; vid.pause(); show('saving'); $('[data-prog]').textContent = ''; msg('Getting ready…');
+    if (!file) return; vid.pause(); err(''); show('saving'); VBT.prog(root, -1); msg('Getting ready…');
     var e = ext(file.name, 'mp4'), webm = e === 'webm', inN = 'in.' + e, outE = tool === 'vgif' ? 'gif' : webm && !(tool === 'vtrim' && st.cut === 'exact') ? 'webm' : 'mp4', outN = 'out.' + outE, musN = music ? 'music.' + ext(music.name, 'mp3') : '';
-    var f;
-    engine().then(function (x) { f = x; msg('Working…'); return file.arrayBuffer(); })
-      .then(function (ab) { return f.writeFile(inN, new Uint8Array(ab)); })
-      .then(function () { return music ? music.arrayBuffer().then(function (ab) { return f.writeFile(musN, new Uint8Array(ab)); }) : null; })
-      .then(function () { return f.exec(args(inN, outN, musN, webm)); })
+    var f, my = ++job, CANCEL = {}, live = function (v) { if (my !== job) throw CANCEL; return v; };
+    engine().then(function (x) { live(); f = x; msg('Working…'); return file.arrayBuffer(); })
+      .then(function (ab) { live(); return f.writeFile(inN, new Uint8Array(ab)); })
+      .then(function () { live(); return music ? music.arrayBuffer().then(function (ab) { return f.writeFile(musN, new Uint8Array(ab)); }) : null; })
+      .then(function () { live(); return f.exec(args(inN, outN, musN, webm)); })
       .then(function (code) {   // a video without sound cannot be mixed: put the music on instead
+        live();
         if (code !== 0 && tool === 'vmusic' && st.mode === 'mix') { st.mode = 'replace'; var a = args(inN, outN, musN, webm); st.mode = 'mix'; return f.exec(a); }
         return code;
       })
-      .then(function (code) { if (code !== 0) throw new Error('ffmpeg ' + code); return f.readFile(outN); })
+      .then(function (code) { live(); if (code !== 0) throw new Error('ffmpeg ' + code); return f.readFile(outN); })
       .then(function (data) {
-        var blob = new Blob([data.buffer], { type: outE === 'gif' ? 'image/gif' : 'video/' + outE }), u = URL.createObjectURL(blob), a = $('[data-dl]');
-        a.href = u; a.download = file.name.replace(/\.[^.]+$/, '') + '-voxbox.' + outE; a.querySelector('span').textContent = a.download + ' · ' + (blob.size / 1048576).toFixed(1) + ' MB';
+        live(); clean(f, [inN, outN, musN]);
+        var blob = new Blob([data.buffer], { type: outE === 'gif' ? 'image/gif' : 'video/' + outE });
+        var u = VBT.done(root, blob, file.name.replace(/\.[^.]+$/, '').replace(/-voxbox$/, '') + '-voxbox.' + outE, outE === 'gif' ? 'gif' : 'video');
         var pv = $('.s-done .pv'); pv.innerHTML = ''; var el = document.createElement(outE === 'gif' ? 'img' : 'video'); el.src = u; if (outE !== 'gif') { el.controls = true; el.playsInline = true; } pv.appendChild(el);
-        [inN, outN, musN].forEach(function (n) { if (n) f.deleteFile(n).catch(function () {}); });
-        show('done'); a.click();
+        show('done'); $('[data-dl]').click();
       })
-      .catch(function () { show('ready'); err(ff ? 'This video could not be processed here. Try another file, or use the VoxBox app.' : 'The video engine could not be loaded. Check your connection and try again.'); });
+      .catch(function (x) {
+        clean(f, [inN, outN, musN]); if (x === CANCEL || my !== job) return;
+        show('ready'); err(ff ? 'This video could not be processed here. Try another file, or use the VoxBox app.' : 'The video engine could not be loaded. Check your connection and try again.');
+      });
   }
+  function cancelJob() { job++; cancel(); show(file ? 'ready' : 'empty'); }
+  function again() { vid.pause(); file = null; music = null; input.value = ''; if (mi) mi.value = ''; err(''); VBT.clear(root); $('.s-done .pv').innerHTML = ''; if (url) { vid.onerror = vid.onloadedmetadata = null; vid.removeAttribute('src'); vid.load(); URL.revokeObjectURL(url); url = ''; } show('empty'); }
 
-  var input = $('input[data-video]'), dz = $('.drop');
+  var input = $('input[data-video]');
   input.addEventListener('change', function () { open(input.files[0]); });
-  ['dragover', 'dragenter'].forEach(function (n) { dz.addEventListener(n, function (ev) { ev.preventDefault(); dz.classList.add('over'); }); });
-  ['dragleave', 'drop'].forEach(function (n) { dz.addEventListener(n, function (ev) { ev.preventDefault(); dz.classList.remove('over'); }); });
-  dz.addEventListener('drop', function (ev) { open(ev.dataTransfer.files[0]); });
-  var mi = $('input[data-music]'); if (mi) mi.addEventListener('change', function () { music = mi.files[0] || null; err(''); info(); });
+  function busy() { var s = root.getAttribute('data-state'); return s === 'saving' || s === 'loading'; }
+  VBT.pageDrop(function (fs) {   // Add music: a video and a song dropped together go to their places
+    var list = Array.prototype.slice.call(fs), v = list.filter(function (x) { return !isAudio(x); })[0], a = list.filter(isAudio)[0];
+    if (tool === 'vmusic' && v && a) { open(v); return setMusic(a); }
+    open(v || a);
+  }, busy);
+  VBT.guard(function () { return root.getAttribute('data-state') === 'saving'; });
+  var mi = $('input[data-music]'); if (mi) mi.addEventListener('change', function () { setMusic(mi.files[0]); });
   root.addEventListener('click', function (e) {
-    var t = e.target.closest('[data-save],[data-again],[data-pick]'); if (!t || t.disabled) return;
+    var t = e.target.closest('[data-save],[data-again],[data-pick],[data-cancel]'); if (!t || t.disabled) return;
     if (t.hasAttribute('data-save')) save();
-    else if (t.hasAttribute('data-again')) { vid.pause(); file = null; music = null; input.value = ''; if (mi) mi.value = ''; err(''); show('empty'); }
+    else if (t.hasAttribute('data-cancel')) cancelJob();
+    else if (t.hasAttribute('data-again')) again();
     else { var k = t.getAttribute('data-pick'), v = t.getAttribute('data-v'); st[k] = k === 'gw' ? +v : v; root.querySelectorAll('[data-pick="' + k + '"]').forEach(function (b) { b.classList.toggle('on', b === t); }); }
   });
   root.addEventListener('input', function (e) {
@@ -115,5 +135,5 @@
     info();
   });
   if (tool === 'vtrim') vid.addEventListener('timeupdate', function () { if (!vid.paused && vid.currentTime >= st.end * dur) { vid.pause(); vid.currentTime = st.start * dur; } });
-  window.__vlab = { open: open, state: st, save: save, setMusic: function (f) { music = f; info(); } };
+  window.__vlab = { open: open, state: st, save: save, setMusic: setMusic, cancel: cancelJob };
 })();

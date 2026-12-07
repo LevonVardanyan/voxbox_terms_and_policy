@@ -302,7 +302,10 @@
 
   function reload(ff) {   // after a cancel the engine has to be started again
     function blobUrl(u, type) { return fetch(u).then(function (r) { return r.arrayBuffer(); }).then(function (ab) { return URL.createObjectURL(new Blob([ab], { type: type })); }); }
-    return Promise.all([blobUrl(CORE + 'ffmpeg-core.js', 'text/javascript'), blobUrl(CORE + 'ffmpeg-core.wasm', 'application/wasm')]).then(function (u) { return ff.load({ coreURL: u[0], wasmURL: u[1] }); }).then(function () { dead = false; return ff; });
+    return Promise.all([blobUrl(CORE + 'ffmpeg-core.js', 'text/javascript'), blobUrl(CORE + 'ffmpeg-core.wasm', 'application/wasm')]).then(function (u) {
+      function free() { u.forEach(function (x) { try { URL.revokeObjectURL(x); } catch (e) {} }); }   // the engine has read them once it is loaded
+      return ff.load({ coreURL: u[0], wasmURL: u[1] }).then(function (r) { free(); return r; }, function (e) { free(); throw e; });
+    }).then(function () { dead = false; return ff; });
   }
   function statusFor(p) { return p < 5 ? 'Mixing audio...' : p < 30 ? 'Rendering video...' : p < 70 ? 'Encoding frames...' : p < 95 ? 'Finalizing...' : 'Almost done...'; }
 
@@ -346,6 +349,7 @@
       }).then(function () { if (ff && !dead) { ff.off('log', onLog); written.concat(['out.mp4']).forEach(function (n) { ff.deleteFile(n).catch(function () {}); }); } });
   }
   VE.exportRun = run;
+  VE.exportBusy = function () { return !!running; };
   // ── Export on one clip (clip_export_builder.dart, clip_export_options_sheet.dart): the clip alone, with what lies over it if wanted ──
   function clipProject(c, opt) {
     var i = VE.P.clips.indexOf(c), s0 = VE.starts()[i], e0 = s0 + VE.dur(c), Q = JSON.parse(VE.snap()), cc = Q.clips[i];
@@ -384,6 +388,7 @@
     } });
   };
   function doneScreen(blob, clip) {
+    if (VE.lastExport) { try { URL.revokeObjectURL(VE.lastExport.url); } catch (e) {} }   // the previous result's screen is gone: its file is let go
     var url = URL.createObjectURL(blob), name = clip ? 'voxbox-clip.mp4' : 'voxbox-video.mp4'; VE.lastExport = { blob: blob, url: url };
     show('done', '<div class="ve-shead"><button class="ve-x" data-c="back" aria-label="Back">' + ic('arrow_back') + '</button><b>' + (clip ? 'Clip exported' : 'Export Complete') + '</b></div><div class="ve-xbody"><video controls playsinline src="' + url + '"></video><p class="stt">Saved to your downloads · ' + (blob.size / 1048576).toFixed(1) + ' MB</p>' +
       '<div class="ve-dbtns col"><a class="ve-btn grad" download="' + name + '" href="' + url + '">' + ic('download') + 'Save</a><button class="ve-btn" data-c="back">Keep editing</button></div></div>');
