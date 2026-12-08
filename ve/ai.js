@@ -59,21 +59,16 @@
       return r.json().catch(function () { return {}; }).then(function (j) { return { ok: false, status: r.status, j: j || {} }; });
     });
   };
-  A.upload = function (path, form, onProgress, ctl) {   // a file upload with real progress → { ok, status, j }; throws { net: true, sent }
+  // A file upload with real progress (the site's xfer.js). onProgress gets { phase: 'up' | 'wait', loaded, total }; ctl gets abort() (any time)
+  // and cancel() (only while the file is still being sent → true). → { ok, status, j }; throws { net: true, sent, aborted }
+  A.upload = function (path, form, onProgress, ctl) {
     return token().catch(function () { throw { net: true, sent: false }; }).then(function (tok) {
-      return new Promise(function (ok, no) {
-        var x = new XMLHttpRequest(), sent = false;
-        x.open('POST', API + path); x.setRequestHeader('Authorization', 'Bearer ' + tok);
-        x.upload.onprogress = function (e) { if (e.lengthComputable && onProgress) onProgress(e.loaded / e.total); };
-        x.upload.onload = function () { sent = true; if (onProgress) onProgress(1); };
-        x.onload = function () { var j = {}; try { j = JSON.parse(x.responseText) || {}; } catch (e) {} ok({ ok: x.status >= 200 && x.status < 300, status: x.status, j: j }); };
-        x.onerror = x.onabort = x.ontimeout = function () { no({ net: true, sent: sent }); };
-        if (ctl) ctl.abort = function () { try { x.abort(); } catch (e) {} };
-        x.send(form);
-      });
+      return window.vbXfer.upload({ url: API + path, token: tok, form: form, onProgress: onProgress, ctl: ctl });
     });
   };
-  A.fetchBlob = function (url) { return fetch(url).then(function (r) { if (!r.ok) throw new Error('get'); return r.blob(); }); };   // a result file (public link on our server)
+  A.fetchBlob = function (url, onProgress) { return window.vbXfer.download(url, onProgress); };   // a result file (public link on our server); onProgress gets 'down' states
+  // A transfer state on a working view (A.work): "Uploading 3.1 / 7.0 MB · 44%" / "Processing…" / "Downloading …", with the bar. sub: the line under it.
+  A.show = function (w, s, sub) { var X = window.vbXfer; w.say(X.label(s), sub); w.bar(X.frac(s)); };
   // Plain words for an answer that is not a success.
   A.why = function (r) {
     var c = r.j.code, s = r.status, reason = r.j.reason;
@@ -188,7 +183,8 @@
       setCredits(ch.j); var id = ch.j.chargeId;   // already remembered by chargeOnce
       if (ctl.cancelled) return refund(id).then(function (rf) { throw { kind: 'cancel', msg: REFUND[rf] }; });
       return o.send(id).then(function (res) {
-        if (ctl.cancelled) return refund(id).then(function (rf) { throw { kind: 'cancel', msg: REFUND[rf] }; });
+        // keepDone: a result that arrived before the cancel took effect is used, not refunded
+        if (ctl.cancelled && !(o.keepDone && res.ok)) return refund(id).then(function (rf) { throw { kind: 'cancel', msg: REFUND[rf] }; });
         if (res.ok) { owed(id, false); if (res.j && res.j.balance != null) setCredits(res.j); else A.balance(); return res; }
         return refund(id).then(function (rf) {
           if (res.status === 402 && res.j.cost > o.cost) throw { kind: 'fail', cost: res.j.cost, msg: 'The price for this run is ' + res.j.cost + ' credits. ' + REFUND[rf] };
@@ -273,11 +269,12 @@
     }
     return w;
   };
-  // The "working" view of a panel: spinner, what is happening, Cancel. → { el, say(text, sub), bar(0..1 | null), cancelling() }
+  // The "working" view of a panel: spinner, what is happening, Cancel. → { el, say(text, sub), bar(0..1 | null), cancel(fn | null) (offer Cancel now, or take it away) }
   A.work = function (o) {
-    var el = h('<div class="ve-work"><i class="ve-spin"></i><b data-wmsg></b><span data-wsub></span><div class="ve-wbar" hidden><i></i></div><span class="keep">Please keep this screen open.</span><button class="ve-btn" data-cancel>Cancel</button></div>'), cb = el.querySelector('[data-cancel]');
-    if (!o.cancel) cb.hidden = true; else cb.addEventListener('click', function () { cb.disabled = true; el.querySelector('[data-wmsg]').textContent = 'Cancelling…'; el.querySelector('.keep').hidden = true; o.cancel(); });
+    var el = h('<div class="ve-work"><i class="ve-spin"></i><b data-wmsg></b><span data-wsub></span><div class="ve-wbar" hidden><i></i></div><span class="keep">Please keep this screen open.</span><button class="ve-btn" data-cancel>Cancel</button></div>'), cb = el.querySelector('[data-cancel]'), onCancel = o.cancel || null;
+    cb.hidden = !onCancel; cb.addEventListener('click', function () { if (!onCancel) return; cb.disabled = true; el.querySelector('[data-wmsg]').textContent = 'Cancelling…'; el.querySelector('.keep').hidden = true; onCancel(); });
     return { el: el, say: function (t, sub) { if (!cb.disabled) el.querySelector('[data-wmsg]').textContent = t; el.querySelector('[data-wsub]').textContent = sub || ''; },
+      cancel: function (fn) { onCancel = fn || null; cb.hidden = !onCancel; cb.disabled = false; el.querySelector('.keep').hidden = false; },
       bar: function (p) { var b = el.querySelector('.ve-wbar'); b.hidden = p == null; if (p != null) b.firstChild.style.width = Math.round(VE.clamp(p, 0, 1) * 100) + '%'; } };
   };
   // A sound of the project (a clip's or an item's playing part) as a file for the server. src: { mid, a, b } in source ms.

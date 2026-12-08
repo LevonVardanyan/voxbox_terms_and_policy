@@ -89,9 +89,18 @@
     if (src.sec * 44100 * (mono ? 2 : 4) <= 95 * MB) return A.cut(src, 44100, mono ? 1 : 2).then(function (b) { return { blob: b, name: 'sound.wav' }; });
     return mp3(src).then(function (b) { return { blob: b, name: 'sound.mp3' }; });
   }
-  function fetchSound(url, name) {   // a result file → a media of the project
+  function fetchSound(url, name, onProgress) {   // a result file → a media of the project
     var u = /^https?:/.test(url) ? url : A.api + (String(url)[0] === '/' ? '' : '/') + url, ext = (String(url).split('?')[0].match(/\.(mp3|wav|m4a|flac|ogg)$/i) || ['.wav'])[0];
-    return A.fetchBlob(u).then(function (b) { return VE.addBlobMedia(b, name + ext, 'audio'); });
+    return A.fetchBlob(u, onProgress).then(function (b) { return VE.addBlobMedia(b, name + ext, 'audio'); });
+  }
+  // The download of several result files as one line: "Downloading 2.0 / 5.1 MB · 39%" (the total once every file has told its size).
+  function downLine(w, n) {
+    var got = [], tot = [];
+    return function (i) { return function (s) {
+      got[i] = s.loaded; tot[i] = s.total; var L = 0, T = 0;
+      for (var k = 0; k < n; k++) { L += got[k] || 0; T = T >= 0 && tot[k] > 0 ? T + tot[k] : -1; }
+      A.show(w, { phase: 'down', loaded: L, total: T > 0 ? T : 0 }, '');
+    }; };
   }
   function dropMedia(m) { try { URL.revokeObjectURL(m.url); } catch (e) {} delete VE.media[m.id]; }
   // The app's spliceProcessedIntoOriginal: the tool was given only the part a..b (ms) of the sound `baseMid`; what came back (`got`) is put
@@ -159,9 +168,17 @@
     A.fail('It did not work', e.msg || 'Something went wrong on our side.');
   }
   function pct(text, p) { return text + ' · ' + Math.round(VE.clamp(p, 0, 1) * 100) + '%'; }
-  function send(path, fd, job) {   // the upload of a run that the server charges itself
-    var w = job.work; w.say(pct(PH.up, 0)); w.bar(0);
-    return A.upload(path, fd, function (p) { if (p < 1) { w.say(pct(PH.up, p)); w.bar(p); } else { w.bar(null); w.say(PH.work + '…', 'This can take a minute or two.'); } }, job.ctl).then(null, function (e) {
+  // The upload of a run that the server charges itself: "Uploading 3.1 / 7.0 MB · 44%", then "Processing…". Cancel is offered while the
+  // file is still being sent (the server has charged nothing yet); once it is all there the answer is awaited and used.
+  function send(path, fd, job) {
+    var w = job.work, ctl = job.ctl;
+    w.cancel(function () { if (!ctl.cancel || !ctl.cancel()) w.cancel(null); });
+    return A.upload(path, fd, function (s) {
+      if (s.phase === 'wait') w.cancel(null);
+      A.show(w, s, s.phase === 'wait' ? 'This can take a minute or two.' : '');
+    }, ctl).then(function (r) { w.cancel(null); return r; }, function (e) {
+      w.cancel(null);
+      if (e && e.aborted && !e.sent) throw { kind: 'cancel', msg: 'No credits were taken.' };
       throw { kind: 'fail', msg: e && e.sent ? 'The connection dropped before the result arrived. Check your credits: if they went down, the run finished but the result did not reach you. Write to us on the Support page.' : 'The connection dropped while sending the file. No credits were taken. Try again.' };
     });
   }
@@ -240,8 +257,9 @@
     var f = VE.find(rec.type, id); if (!f) { wput(pid, k, null); if (old) endJob(old); refresh(); return Promise.resolve(); }
     var job = old || newJob(id, rec.tool), w = job.work; job.jobId = null; job.stop = null; job.mode = rec.mode; if (rec.parts) job.parts = rec.parts; w.bar(null); w.say(PH.down + '…', ''); refresh();
     var it = f.it, br = res(it, rec.base), bm = br ? br.mid : firstMid(rec.type, it), lost = rec.base.length && !br;   // lost: the sound it was made from is gone — the result is used as it is
-    return Promise.all(rec.urls.map(function (u) {
-      return fetchSound(u.url, u.n || TOOL[rec.tool]).then(function (m) {
+    var dl = downLine(w, rec.urls.length);
+    return Promise.all(rec.urls.map(function (u, i) {
+      return fetchSound(u.url, u.n || TOOL[rec.tool], dl(i)).then(function (m) {
         if (rec.tool === 'sep' || lost) return { u: u, m: m, off: rec.off };
         return splice(bm, rec.a, rec.b, m, u.n || TOOL[rec.tool]).then(function (x) { return { u: u, m: x.m, off: x.whole ? rec.off : rec.off - rec.a }; });
       }, function (e) { if (rec.tool === 'vi' && u.k !== rec.mode) return null; throw e; });   // the other half of Isolate voice is a bonus

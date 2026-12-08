@@ -102,19 +102,18 @@
       return r.text().then(function (t) { var j = {}; try { j = JSON.parse(t) || {}; } catch (e) {} return { ok: r.ok, status: r.status, j: j }; }, function () { throw { net: true }; });
     });
   }
-  // A file upload with real progress. → { ok, status, j }; throws { net: true, sent: bool }.
-  function upload(path, form, onProgress) {
+  // A file upload with real progress (xfer.js), shown on the working screen: "Uploading 3.1 / 7.0 MB · 44%", then
+  // "Processing…" with `sub` under it. Cancel is offered while the file is still being sent; once it is all on the server
+  // the answer is awaited and used. → { ok, status, j }; throws { net: true, sent, aborted (Cancel was pressed) }.
+  function upload(path, form, sub) {
+    var X = window.vbXfer, ctl = {};
     return token().catch(function (e) { throw { net: true, sent: false, signedOut: !!(e && e.signedOut) }; }).then(function (tok) {
-      return new Promise(function (ok, no) {
-        var x = new XMLHttpRequest(), sent = false;
-        x.open('POST', API + path); x.setRequestHeader('Authorization', 'Bearer ' + tok);
-        x.upload.onprogress = function (e) { if (e.lengthComputable && onProgress) onProgress(e.loaded / e.total); };
-        x.upload.onload = function () { sent = true; if (onProgress) onProgress(1); };
-        x.onload = function () { var j = {}; try { j = JSON.parse(x.responseText) || {}; } catch (e) {} ok({ ok: x.status >= 200 && x.status < 300, status: x.status, j: j }); };
-        x.onerror = x.onabort = x.ontimeout = function () { no({ net: true, sent: sent }); };
-        x.send(form);
-      });
-    });
+      canCancel(function () { if (ctl.cancel && ctl.cancel()) $('[data-cancel]').disabled = true; else canCancel(null); });
+      return X.upload({ url: API + path, token: tok, form: form, ctl: ctl, onProgress: function (s) {
+        if (s.phase === 'wait') { canCancel(null); work(X.label(s), null, sub || 'Keep this page open.'); return; }
+        var f = X.frac(s); work(X.label(s), f == null ? null : f * 100, 'Keep this page open.'); $('[data-pct]').textContent = '';
+      } });
+    }).then(function (r) { canCancel(null); return r; }, function (e) { canCancel(null); throw e; });
   }
   // Plain words for an answer that is not a success.
   function why(r) {
@@ -238,7 +237,10 @@
       dl.onclick = function () {
         if (typeof src !== 'string') return save(src, fileName);
         dl.disabled = true;
-        fetch(url).then(function (r) { if (!r.ok) throw 0; return r.blob(); }).then(function (b) { save(b, fileName); }, function () { window.open(url, '_blank', 'noopener'); }).then(function () { dl.disabled = false; });
+        var X = window.vbXfer, words = dl.lastChild;
+        X.download(url, function (s) { words.textContent = X.label(s, true); dl.setAttribute('aria-label', X.label(s)); })
+          .then(function (b) { save(b, fileName); }, function () { window.open(url, '_blank', 'noopener'); })
+          .then(function () { dl.disabled = false; words.textContent = 'Save'; dl.setAttribute('aria-label', 'Save ' + label); });
       };
       row.appendChild(dl);
     }
@@ -445,7 +447,7 @@
         });
       }, function (e) {
         if (e && e.signedOut) return back('You were signed out. ' + REFUND.later);
-        return refund(id).then(function (rf) { back('The connection dropped before the result arrived. ' + REFUND[rf]); });
+        return refund(id).then(function (rf) { back((e && e.aborted ? 'Stopped.' : 'The connection dropped before the result arrived.') + ' ' + REFUND[rf]); });
       });
     }, function (e) {
       if (e && e.signedOut) return back('You were signed out. Sign in again to run it. If credits were taken, they come back when you do.');
@@ -495,8 +497,7 @@
         var fd = new FormData(), lang = $('select[data-k="language"]').value;
         fd.append('deviceId', S.wallet); fd.append('platform', 'web'); fd.append('purpose', 'stt'); if (lang) fd.append('language', lang);
         fd.append('chargeId', id); fd.append('clientRequestId', uuid()); fd.append('audio', S.file, S.file.name);
-        work('Sending your file…', 0);
-        return upload('/api/ai/stt', fd, function (p) { if (p < 1) work('Sending your file…', p * 100); else work('Listening and writing…', null, 'This can take a minute. Keep this page open.'); });
+        return upload('/api/ai/stt', fd, 'Listening and writing. This can take a minute. Keep this page open.');
       }, ok: function (res) {
         var t = String(res.j.text || '').trim() || (res.j.words || []).map(function (w) { return w.word; }).join(' ');
         done('Your text is ready', [textBox('Text', t, wordFiles(t, res.j.words, S.base))]);
@@ -508,27 +509,26 @@
       if (!S.rid) S.rid = uuid();
       fd.append('stems', S.opt.stems); fd.append('engine', 'demucs'); fd.append('async', 'true'); fd.append('deviceId', S.wallet); fd.append('platform', 'web');
       fd.append('clientRequestId', S.rid); fd.append('audio', S.file, S.file.name);
-      work('Sending your file…', 0, 'Keep this page open.');
-      upload('/api/spleeter/process', fd, function (p) { if (p < 1) work('Sending your file…', p * 100); else work('Starting…', null); }).then(function (r) {
+      upload('/api/spleeter/process', fd, 'Starting the split. Keep this page open.').then(function (r) {
         S.rid = null;
         if (r.status === 402) { if (r.j.cost) S.over = r.j.cost; setCredits(r.j); return back(''); }
         if (!r.ok || !r.j.jobId) return back(why(r) + taken(r));
         store('vb_ai_job_' + key, { id: r.j.jobId, uid: me(), base: S.base, t: Date.now() });
         pollSplit(r.j.jobId);
-      }, function () { back('The connection dropped while sending the file. Press the button to try again. You are not charged twice.'); });
+      }, function (e) { back(e && e.aborted ? 'Stopped. No credits were taken.' : 'The connection dropped while sending the file. Press the button to try again. You are not charged twice.'); });
     },
     // POST /api/denoise/process (multipart: audio, deviceId, platform) → { files: [{ name, url }] }; one long request
     denoise: function () {
       var fd = new FormData();
       fd.append('deviceId', S.wallet); fd.append('platform', 'web'); fd.append('audio', S.file, S.file.name);
-      work('Sending your file…', 0, 'Keep this page open.');
-      upload('/api/denoise/process', fd, function (p) { if (p < 1) work('Sending your file…', p * 100); else work('Removing the noise…', null, 'This can take a minute or two. Keep this page open.'); }).then(function (r) {
+      upload('/api/denoise/process', fd, 'Removing the noise. This can take a minute or two. Keep this page open.').then(function (r) {
         if (r.status === 402) { if (r.j.cost) S.over = r.j.cost; setCredits(r.j); return back(''); }
         var f = r.ok && r.j.files && r.j.files[0];
         if (!f || !f.url) return back((r.ok ? 'Something went wrong on our side.' : why(r)) + taken(r.ok ? { status: 500 } : r));
         var ext = (String(f.name || '').match(/\.[a-z0-9]+$/i) || ['.wav'])[0];
         done('The noise is removed', [player('Clean recording', f.url, S.base + ' - clean' + ext)], KEEP);
       }, function (e) {
+        if (e.aborted && !e.sent) return back('Stopped. No credits were taken.');
         back(e.sent ? 'The connection dropped before the result arrived. Check your credits below. If they went down, the run finished but the result did not reach you: write to us on the Support page.'
                     : 'The connection dropped while sending the file. No credits were taken. Try again.');
       });
@@ -623,15 +623,14 @@
     if (!isFile || S.uploadId) return submit();
     // POST /api/tools/upload (multipart: file, deviceId, role) → { uploadId, durationSeconds }
     var fd = new FormData(); fd.append('deviceId', S.wallet); fd.append('role', 'audio'); fd.append('file', S.file, S.file.name);
-    work('Sending your file…', 0, 'Keep this page open.');
-    upload('/api/tools/upload', fd, function (p) { if (p < 1) work('Sending your file…', p * 100); else work('Checking the file…', null); }).then(function (r) {
+    upload('/api/tools/upload', fd, 'Checking the file. Keep this page open.').then(function (r) {
       if (!r.ok || !r.j.uploadId) return back(why(r) + ' No credits were taken.');
       S.uploadId = r.j.uploadId;
       if (r.j.durationSeconds > 0) S.dur = r.j.durationSeconds;   // the server's own measure: the price it will charge
       var now = price();
       if (now > shown) return back('The price for this file is ' + credits(now) + '. No credits were taken. Press the button to run it at this price.');
       submit();
-    }, function () { back('The connection dropped while sending the file. No credits were taken. Try again.'); });
+    }, function (e) { back(e && e.aborted ? 'Stopped. No credits were taken.' : 'The connection dropped while sending the file. No credits were taken. Try again.'); });
   }
   function jobDone(res, base) {
     var d = (res && res.data) || {}, url = res && res.url;

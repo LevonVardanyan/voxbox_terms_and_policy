@@ -3,7 +3,7 @@ studio.py plugs this in: body() is the page part, SCRIPTS are loaded in order af
 import sys
 
 CSS = "ve/ve.css"
-SCRIPTS = ["ve/core.js", "ve/media.js", "ve/fx.js", "ve/timeline.js", "ve/preview.js", "ve/ui.js", "ve/panels.js", "ve/audio.js", "ve/stt_langs.js", "ve/ai.js", "ve/captions.js", "ve/aitools.js", "ve/export.js", "ve/store.js"]
+SCRIPTS = ["ve/core.js", "ve/media.js", "ve/fx.js", "ve/timeline.js", "ve/preview.js", "ve/ui.js", "ve/panels.js", "ve/audio.js", "ve/stt_langs.js", "xfer.js", "ve/ai.js", "ve/captions.js", "ve/aitools.js", "ve/export.js", "ve/store.js"]
 
 # Material Symbols the editor uses (build.py's ICON_NAMES carries them too; here they are loaded with the FILL axis,
 # because the app draws its toolbar icons filled).

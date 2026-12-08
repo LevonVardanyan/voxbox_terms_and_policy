@@ -149,7 +149,7 @@ def cards(icon, only=None):
 def pages(head, FOOT, stores, tool_row, icon, ver):
     out = {}
     css = f'<link rel="stylesheet" href="{ver("ai.css")}">'
-    js = f'<script src="{ver("ai.js")}" defer></script><script src="{ver("pay.js")}" defer></script>'
+    js = f'<script src="{ver("xfer.js")}" defer></script><script src="{ver("ai.js")}" defer></script><script src="{ver("pay.js")}" defer></script>'
     idx = head("AI tools online — VoxBox", "Remove vocals, remove noise, text to speech, speech to text, AI music and songs, in your browser with your VoxBox credits.", "/ai/", "/ai/")
     idx += (f'{css}<style>:root{{--max:1640px}}</style><div class="page-head tool-head"><div class="wrap"><h1 class="page-title">AI tools</h1>'
             '<p class="lead">The AI tools of the VoxBox app, here in your browser. They run on our server and use credits from your VoxBox account.</p></div></div>'

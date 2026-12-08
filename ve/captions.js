@@ -153,11 +153,10 @@
           if (ctl.cancelled) throw { kind: 'cancel' };
           if (blob.size > 190 * 1048576) throw { kind: 'fail', msg: 'Audio file too large for transcription. Try trimming the clip. No credits were taken.' };
           var cid = null;
-          return A.ticket({ tool: 'auto_captions', cost: cost, detail: Math.round(secs(sc)), ctl: ctl, send: function (id) {
+          return A.ticket({ tool: 'auto_captions', cost: cost, detail: Math.round(secs(sc)), ctl: ctl, keepDone: true, send: function (id) {
             cid = id; var fd = new FormData(); fd.append('deviceId', A.wallet); fd.append('platform', 'web'); fd.append('purpose', 'captions'); fd.append('language', lang);
             fd.append('chargeId', id); fd.append('clientRequestId', A.uuid()); fd.append('audio', blob, 'captions.wav');
-            work.say('Converting audio...', sub); work.bar(0);
-            return A.upload('/api/ai/stt', fd, function (p) { if (p < 1) work.bar(p); else { work.bar(null); work.say('Transcribing...', sub); } }, ctl);
+            return A.upload('/api/ai/stt', fd, function (s) { A.show(work, s, s.phase === 'wait' ? (sub ? sub + ' · ' : '') + 'Transcribing...' : sub); }, ctl);
           } }).then(function (res) {
             work.say('Creating captions...', sub);
             var words = (res.j.words || []).map(function (w) { return { word: String(w.word == null ? '' : w.word).trim(), start: +w.start || 0, end: +w.end || 0 }; }).filter(function (w) { return w.word; });
