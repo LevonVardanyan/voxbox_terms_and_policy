@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Unsing: AI Vocal Remover & Karaoke Maker</title>
+    <meta name="description" content="Unsing removes vocals from any song or video with AI. Make karaoke tracks, acapellas and instrument parts on iPhone and Android.">
+    <meta name="theme-color" content="#0B0B0F">
+    <link rel="canonical" href="https://zazavoxbox.com/unsing/">
+    <link rel="icon" href="/unsing/icon.png">
+    <link rel="apple-touch-icon" href="/unsing/apple-touch-icon.png">
+    <style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; line-height: 1.6; color: #F4F4F7; background: #0B0B0F; }
+.container { max-width: 760px; margin: 0 auto; padding: 20px 16px 8px; }
+header { padding: 28px 4px 22px; }
+header .brand { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; }
+header .brand img { width: 44px; height: 44px; border-radius: 11px; }
+header .brand span { font-weight: 700; font-size: 1.1em; }
+h1 { font-size: 2em; line-height: 1.2; margin-bottom: 8px; letter-spacing: -0.5px; }
+.subtitle { color: #A9A9B6; font-size: 1.05em; }
+.section { background: #15151B; padding: 22px 20px; margin-bottom: 16px; border-radius: 16px; }
+h2 { margin-bottom: 12px; font-size: 1.25em; }
+h3 { margin: 18px 0 6px; font-size: 1.02em; }
+p, li { color: #A9A9B6; }
+p { margin-bottom: 12px; }
+p:last-child { margin-bottom: 0; }
+ul { margin: 0 0 12px 20px; }
+li { margin-bottom: 4px; }
+strong { color: #F4F4F7; }
+a { color: #FF4F7B; }
+.back { display: inline-block; padding: 6px 0; text-decoration: none; color: #A9A9B6; font-size: 0.95em; }
+.updated { color: #A9A9B6; font-size: 0.9em; margin-bottom: 14px; }
+.links { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 18px; }
+.button { display: inline-block; background: #FF4F7B; color: #fff; padding: 13px 22px; border-radius: 14px; text-decoration: none; font-weight: 700; text-align: center; min-width: 160px; }
+.button.secondary { background: #1E1E26; color: #F4F4F7; }
+.teal { color: #3DD6C3; }
+footer { text-align: center; color: #A9A9B6; font-size: 0.9em; padding: 18px 0 32px; }
+footer a { margin: 0 8px; color: #A9A9B6; }
+.hero h1 { font-size: 2.3em; }
+.steps { list-style: none; margin: 0; counter-reset: s; }
+.steps li { counter-increment: s; position: relative; padding: 0 0 14px 44px; }
+.steps li::before { content: counter(s); position: absolute; left: 0; top: 0; width: 30px; height: 30px; border-radius: 50%; background: #1E1E26; color: #3DD6C3; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+.plans { display: grid; gap: 12px; }
+.plan { background: #1E1E26; border-radius: 16px; padding: 18px; }
+.plan h3 { margin-top: 0; }
+.plan.pro h3 { color: #FF4F7B; }
+.plan ul { margin-bottom: 0; }
+@media (min-width: 600px) { .plans { grid-template-columns: 1fr 1fr; } .hero h1 { font-size: 2.8em; } }
+
+    </style>
+</head>
+<body>
+    <div class="container">
+
+        <header class="hero">
+            <div class="brand"><img src="/unsing/apple-touch-icon.png" alt="Unsing app icon" width="44" height="44"><span>Unsing</span></div>
+            <h1>Remove vocals from any song</h1>
+            <p class="subtitle">Make karaoke tracks, pull out the acapella, or split a song into <span class="teal">drums, bass, guitar, piano</span> and more.</p>
+            <div class="links">
+                <!-- TODO: placeholder store URLs; replace with the real App Store id and confirm the Play package once the listings exist -->
+                <a class="button" href="https://apps.apple.com/app/id0000000000">App Store</a>
+                <a class="button" href="https://play.google.com/store/apps/details?id=com.zaza.vocalremover">Google Play</a>
+            </div>
+        </header>
+        <div class="section">
+            <h2>How it works</h2>
+            <ol class="steps">
+                <li><strong>Pick a song or a video</strong>, or record with the microphone. A demo song is there to try first.</li>
+                <li><strong>AI splits it</strong> into vocals + music, or into 4 parts (vocals, drums, bass, other) or 6 parts (+ guitar, piano).</li>
+                <li><strong>Play, mix and save.</strong> Mute, solo or set the volume of each part, use No vocals / Vocals only / Original, change the key (&plusmn;6 semitones) and speed, then save or share.</li>
+            </ol>
+            <p>No account, no sign-in, no ads. Available in 12 languages.</p>
+        </div>
+        <div class="section">
+            <h2>Free and Pro</h2>
+            <div class="plans">
+                <div class="plan">
+                    <h3>Free</h3>
+                    <ul>
+                        <li>3 songs</li>
+                        <li>Full MP3 export</li>
+                        <li>Songs up to 10 minutes</li>
+                    </ul>
+                </div>
+                <div class="plan pro">
+                    <h3>Pro</h3>
+                    <ul>
+                        <li>Unlimited songs (fair use)</li>
+                        <li>Songs up to 20 minutes</li>
+                        <li>Lossless WAV export</li>
+                        <li>Your songs go first in the queue</li>
+                    </ul>
+                </div>
+            </div>
+            <p style="margin-top:14px">Pro is a weekly or yearly subscription. Or buy a one-time pack of 10 songs that never expire.</p>
+        </div>
+        <div class="section">
+            <h2>Your songs</h2>
+            <p>Songs are split on our server and deleted from it automatically within 48 hours. The finished parts stay on your phone. Read the <a href="/unsing/privacy-policy/">Privacy Policy</a> for details.</p>
+            <div class="links">
+                <a class="button secondary" href="/unsing/support/">Help &amp; support</a>
+                <a class="button secondary" href="/unsing/terms-of-use/">Terms of Use</a>
+            </div>
+        </div>
+        <footer>
+            <a href="/unsing/support/">Support</a>
+            <a href="/unsing/privacy-policy/">Privacy Policy</a>
+            <a href="/unsing/terms-of-use/">Terms of Use</a>
+            <br>&copy; Zaza Apps
+        </footer>
+    </div>
+</body>
+</html>
