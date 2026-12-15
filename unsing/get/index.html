@@ -17,8 +17,7 @@
 // anything else stays on this page with both buttons. ?src=<name> goes to
 // Google Play as the install referrer (utm_source).
 (function () {
-  // TODO: placeholder store URLs; replace with the real App Store id and confirm the Play package once the listings exist
-  var ios = 'https://apps.apple.com/app/id0000000000';
+  var ios = 'https://apps.apple.com/app/id6847749394';
   var play = 'https://play.google.com/store/apps/details?id=com.zaza.vocalremover';
   var src = (new URLSearchParams(location.search).get('src') || 'link').replace(/[^a-z0-9_-]/gi, '').slice(0, 40);
   play += '&referrer=' + encodeURIComponent('utm_source=' + src + '&utm_medium=link');
@@ -47,8 +46,7 @@
     <h1>Unsing</h1>
     <p>Remove vocals from any song. On iPhone and Android.</p>
     <div class="btns">
-      <!-- TODO: placeholder store URLs (same as the script above) -->
-      <a class="btn" href="https://apps.apple.com/app/id0000000000">App Store</a>
+      <a class="btn" href="https://apps.apple.com/app/id6847749394">App Store</a>
       <a class="btn" id="play" href="https://play.google.com/store/apps/details?id=com.zaza.vocalremover">Google Play</a>
     </div>
   </main>
